@@ -24,6 +24,8 @@ W0 ตาม [WEEK-0](WEEK-0.md) มาก่อน `S00`; ระหว่าง
 
 ## ด่าน A — W3–W5, candidate W6 / buffer W7
 
+> **Trello Pivot ธ.ค. 2569** ([Trello-Pivot-2026-12](spec/Trello-Pivot-2026-12.md), `D-TP-1`–`D-TP-15`): การ์ด Trello เป็นต้นทางของทุกงาน ผู้ใช้เฉพาะทีม GM คนนอกดูอย่างเดียว — task ที่ติด **(หยุดไว้: Trello Pivot …)** ห้ามเริ่มจนกว่าคำถามที่ระบุจะตอบ; build plan ใหม่แทน A15–A27 และด่าน B (brief ขั้น 2.3) ทำหลังตอบ D1–D13 / Q-TP ที่เกี่ยวข้อง ยังไม่ลบ task เดิม
+
 | ID | Depends | งาน/เจ้าของ | Acceptance test เฉพาะงาน |
 |---|---|---|---|
 | A01 | S12 | BL: API auth + create command persistence/outbox atomic | unauth/disabled deny; command retry หนึ่งงาน; notification fail ไม่ rollback งาน |
@@ -37,17 +39,17 @@ W0 ตาม [WEEK-0](WEEK-0.md) มาก่อน `S00`; ระหว่าง
 | A09 | S12,A01 | BL: Google login/4 roles/route shell | corporate active เท่านั้น; no account contact; nav repair 1 tap; mobile form route เตรียมซ่อน nav |
 | A10 | A09 | BL: Admin people CSV/role settings UI | preview duplicate/invalid; active roles; changes server-authorized; Directory API optional |
 | A11 | A09 | BL: Admin locations/areas/QR/company calendar | ครบ 5 สถานที่; QR `/q/:qr_id` custom domain; disable QR safe; holiday validate ไม่ silent date guess |
-| A12 | A09,A11 | BL: public QR landing + repair step 1–3 | prelogin ไม่ private; no-account contact; correct QR place/area; <=4 steps เมื่อไม่ duplicate |
-| A13 | A12,A01 | BL: duplicate watch backend + interstitial UI | match public open location/area/symptom; “อื่นๆ”/secret excluded; repeat watch ไม่เพิ่ม; watcher no detail/confirm |
-| A14 | A12,A13 | BL: repair step 4 + submission/retry/title | auto title immutable `requester`; free text อยู่ private; final duplicate recheck override ยังสร้างได้หนึ่งงาน |
-| A15 | A14,S12 | BL: photo client compression/picker/progress | 1600 px target; Thai picker; per-image fail ไม่บล็อกงาน; pending/orphan/finalize ACL server |
-| A16 | A09,A03,A06 | BL: my requests/related-summary/unread UI | `requester` details vs watcher summary; unseen dots viewed clears; home pending count ถูกต้อง; link back `origin` |
-| A17 | A16,A15 | BL: details/comments/history presentation | foreign request deny; private attachments no public URL; submission comment ไม่ reset GM stale; ย้อนกลับจริง |
+| A12 | A09,A11 | **(Trello Pivot: ทำแล้ว — ตัดหรือปิดหลัง feature flag, D3)** BL: public QR landing + repair step 1–3 | prelogin ไม่ private; no-account contact; correct QR place/area; <=4 steps เมื่อไม่ duplicate |
+| A13 | A12,A01 | **(Trello Pivot: ทำแล้ว — ตัดหรือปิดหลัง feature flag, D3)** BL: duplicate watch backend + interstitial UI | match public open location/area/symptom; “อื่นๆ”/secret excluded; repeat watch ไม่เพิ่ม; watcher no detail/confirm |
+| A14 | A12,A13 | **(Trello Pivot: ทำแล้ว — ตัดหรือปิดหลัง feature flag, D3)** BL: repair step 4 + submission/retry/title | auto title immutable `requester`; free text อยู่ private; final duplicate recheck override ยังสร้างได้หนึ่งงาน |
+| A15 | A14,S12 | **(หยุดไว้: Trello Pivot — เสนอตัด รูปอยู่บนการ์ด, D3)** BL: photo client compression/picker/progress | 1600 px target; Thai picker; per-image fail ไม่บล็อกงาน; pending/orphan/finalize ACL server |
+| A16 | A09,A03,A06 | **(หยุดไว้: Trello Pivot — ไม่มี requester; เปลี่ยนเป็นหน้ารายละเอียดจากการ์ด, แผน 2.3)** BL: my requests/related-summary/unread UI | `requester` details vs watcher summary; unseen dots viewed clears; home pending count ถูกต้อง; link back `origin` |
+| A17 | A16,A15 | **(หยุดไว้: Trello Pivot — รายละเอียดอ่านจากการ์ดซิงก์, แผน 2.3)** BL: details/comments/history presentation | foreign request deny; private attachments no public URL; submission comment ไม่ reset GM stale; ย้อนกลับจริง |
 | A18 | A09,A03,S09 | BL: mobile GM board/status groups/filter sheet | 360 first card full;390 three cards; chips/unassigned/filter removable; actions>=44 px; no horizontal page |
 | A19 | A18 | BL: desktop Kanban/bounded listener pagination |1366 three open cols visible; <1536 closed collapsed/badge; >=1536 five; 7 day closed/cancel; pending confirm always; unsubscribe |
 | A20 | A18,A03,A04 | BL: card quick accept/follow/complete + `waiting` sheet | common actions<=2 taps; `waiting`/person start empty; validation block; notify/grant only after selected; secret confirm separate |
 | A21 | A09,A01,A04 | BL: GM create cross-team + on-behalf form | <1 min create;7 categories empty required; related persons; initial `waiting` validation; text `requester` close ทันที |
-| A22 | A17,A04 | BL: `waiting`-party response UI | current recipients button+optional note; badge owner notify; no status/stale change; external no button |
+| A22 | A17,A04 | **(หยุดไว้: Trello Pivot — เสนอตัด, D13)** BL: `waiting`-party response UI | current recipients button+optional note; badge owner notify; no status/stale change; external no button |
 | A23 | A09,A06,S07 | BL: home focus/presence/company contact FAQ + **กล่องสรุป GM จากข้อมูลที่มี (SC-9)** | pinned→latest `in_progress`→empty; secret fallback; leave/end; live focus; Admin edit static FAQ; confirm banner; **GM เห็นกล่องสรุป แจ้งซ่อมค้าง / รอผู้อื่น / ยังไม่มอบหมาย / ไม่ขยับ ตัวเลขตรงกับบอร์ด (ไม่รวมงานลับที่ผู้ดูไม่มีสิทธิ์), พนักงานทั่วไปไม่เห็นกล่อง, ไม่มีกล่องของข้อมูลที่ยังไม่มี (ต่ออายุ/PM อยู่ B33)** |
 | A24 | A19,A23,A02 | BL: notification degraded-mode + privacy transitions E2E | Slack only/Gmail only/neither approved; secret flip removes public summary/search/focus/cache epoch; no duplicate grants |
 | A25 | A15,A20,A22,A24 | BL+GM: mobile/accessibility/regression gate | 4 viewports; F1–F6/P1–P2/reduced motion/contrast; year-end unit cases; console error 0; whole flow request/watch/secret |
@@ -60,8 +62,8 @@ W0 ตาม [WEEK-0](WEEK-0.md) มาก่อน `S00`; ระหว่าง
 
 | ID | Depends | งาน/เจ้าของ | Acceptance test เฉพาะงาน |
 |---|---|---|---|
-| B01 | A27,S02,S03 | BL: SLA attach/evaluate/snapshot persistence | coordinate 1 BD power/internet; general repair setting; others no SLA; original / planned separate; pause ends response |
-| B02 | B01,A11 | BL+GM: site calendar/SLA Admin UI | workweek Sat/Sun possible; edit new only; openold snapshot stable; planned change reason required |
+| B01 | A27,S02,S03 | **(Trello Pivot: นโยบาย SLA เปลี่ยนเป็นหัวข้อ × priority, D-TP-15 / D2 / D4 / D7)** BL: SLA attach/evaluate/snapshot persistence | coordinate 1 BD power/internet; general repair setting; others no SLA; original / planned separate; pause ends response |
+| B02 | B01,A11 | **(Trello Pivot: หน้า Admin SLA = `/admin/sla` หัวข้อ × priority, D-TP-15)** BL+GM: site calendar/SLA Admin UI | workweek Sat/Sun possible; edit new only; openold snapshot stable; planned change reason required |
 | B03 | B01 | BL: SLA cohort/metrics calculation tests | numerator/eligible denominator/cancel / reopen/breach ตาม PRD 6.7+Part 6; fixture hand count |
 | B04 | B03,A24 | BL: worker aggregate generation/cache/privacy scopes | Viewer public only vs GM; epoch invalidate; clients no rawjoin; duplicate aggregate tick ไม่ loop |
 | B05 | B04 | BL: Dashboard UI charts/filters/home `waiting` bottleneck | 5 statuses denominator; workload/stale/waitwho; BD integer/<1; Viewer all panels but no secret facts |
@@ -96,13 +98,13 @@ W0 ตาม [WEEK-0](WEEK-0.md) มาก่อน `S00`; ระหว่าง
 | B25 | B02,B05,B06,B08,B09,B10,B11,B12,B13,B24,B28,B29,B30,B32,B33,B34,B35 | BL: B release regression/load/cost | scopes/calendar/cohort/งานตามรอบ 3 แบบ 200 รายการ + ช่าง;3 GM live; bounded query; disable providers; loops/usage budget; complete B checklist; B10/B12/B13 ออกจาก deps ถ้า Q-SC-5 ยืนยันย้าย |
 | B26 | B25 | Tim+GM Admin: B release/metrics handoff | admin prod deploy rollback/smoke; actual assumptions confirmed; SLA/Scorecard metrics start; before Q4 deadline |
 
-## Milestone ท้าย — หลัง B, ไม่เป็น release gate
+## Milestone ท้าย — หลัง B, ไม่เป็น release gate (ถูกแทนโดย Trello Pivot `D-TP-2`: Trello สองทางเป็นแกนของ Phase 1)
 
 | ID | Depends | งาน/เจ้าของ | Acceptance test |
 |---|---|---|---|
-| T01 | B26 | **(รอยืนยัน: เสนอย้าย Phase 2 — SC-9 / Q-SC-5; ยังไม่ลบ)** BL+GM: label mapping/secret review fixtures | type `gm_task`, source `trello`; external involved mustweb; labels-only no Custom Fields |
-| T02 | T01 | **(รอยืนยัน: เสนอย้าย Phase 2 — SC-9 / Q-SC-5; ยังไม่ลบ)** BL: webhook/catch-up idempotent readonly projection | signature/secret validation; duplicate event one update; web actions disabled; secret never public |
-| T03 | T02 | **(รอยืนยัน: เสนอย้าย Phase 2 — SC-9 / Q-SC-5; ยังไม่ลบ)** BL+GM: Trello badge/openlink/UI smoke | readonly works; failure does not block repair; defer Phase 2 if time insufficient |
+| T01 | B26 | **(แทนที่: Trello Pivot `D-TP-2` — ไม่ย้าย Phase 2; read-only เปลี่ยนเป็นซิงก์สองทาง 3 ขั้น ช่วง 3 ของ brief, แผน 2.3; ยังไม่ลบ)** BL+GM: label mapping/secret review fixtures | type `gm_task`, source `trello`; external involved mustweb; labels-only no Custom Fields |
+| T02 | T01 | **(แทนที่: Trello Pivot `D-TP-2` — ไม่ย้าย Phase 2; read-only เปลี่ยนเป็นซิงก์สองทาง 3 ขั้น ช่วง 3 ของ brief, แผน 2.3; ยังไม่ลบ)** BL: webhook/catch-up idempotent readonly projection | signature/secret validation; duplicate event one update; web actions disabled; secret never public |
+| T03 | T02 | **(แทนที่: Trello Pivot `D-TP-2` — ไม่ย้าย Phase 2; read-only เปลี่ยนเป็นซิงก์สองทาง 3 ขั้น ช่วง 3 ของ brief, แผน 2.3; ยังไม่ลบ)** BL+GM: Trello badge/openlink/UI smoke | readonly works; failure does not block repair; defer Phase 2 if time insufficient |
 
 ## DoD ทุก session
 
