@@ -4,7 +4,9 @@
 
 เอกสารที่ใหม่กว่าในลำดับการยืนยันของผู้ใช้ชนะเอกสารเก่า ไม่ใช้ filesystem modified time เป็นลำดับนโยบาย **C1–C11 ชนะ CH-01–CH-09 เสมอ** แม้พบ CH ในไฟล์ที่ timestamp ใหม่กว่า
 
-ลำดับที่ใช้: **Scope Addendum พ.ย. 2569 (SC-1–SC-9)** → Part 7 directives → infrastructure/budget + R1–R5 → F1–F6 + UX carryovers → P1–P2 → U1–U5 → Part 3 UI spec → A1–A4 → C1–C11 → Part 1/2 เนื้อหาเดิม เฉพาะเรื่องที่แก้; Part 6 เป็นการสังเคราะห์เทคนิคใต้ข้อกำหนดเหล่านี้ ไม่ลบข้อกำหนดผู้ใช้ การ clean Part 6 เปลี่ยนรูปแบบเท่านั้น ไม่เพิ่มความใหม่ของนโยบาย
+ลำดับที่ใช้: **Trello Pivot ธ.ค. 2569 (D-TP-1–D-TP-15)** → **Scope Addendum พ.ย. 2569 (SC-1–SC-9)** → Part 7 directives → infrastructure/budget + R1–R5 → F1–F6 + UX carryovers → P1–P2 → U1–U5 → Part 3 UI spec → A1–A4 → C1–C11 → Part 1/2 เนื้อหาเดิม เฉพาะเรื่องที่แก้; Part 6 เป็นการสังเคราะห์เทคนิคใต้ข้อกำหนดเหล่านี้ ไม่ลบข้อกำหนดผู้ใช้ การ clean Part 6 เปลี่ยนรูปแบบเท่านั้น ไม่เพิ่มความใหม่ของนโยบาย
+
+[Trello Pivot ธ.ค. 2569](Trello-Pivot-2026-12.md) (brief 19 ธ.ค. 2569: การ์ด Trello เป็นต้นทางของทุกงาน, ซิงก์สองทาง, ผู้ใช้เฉพาะทีม GM, หน้า `/maintenance` + SLA หัวข้อ × priority) **ชนะ Scope Addendum, Part 7, C1–C11, Part 1–3, Part 6 และ ACL-MATRIX ในเรื่องที่ทับกัน**; คำถาม D1–D13 และ Q-TP-1 ถึง Q-TP-11 ยังไม่มีผล ใช้ spec เดิมจนกว่าจะตัดสิน — งานที่พึ่งข้อเหล่านี้ (เช่น ฟอร์มแจ้งซ่อม, A15) **หยุดไว้ก่อน**
 
 [Scope Addendum พ.ย. 2569](Scope-Addendum-2026-11.md) (ประชุมพี่ป๊อป 3 พ.ย. 2569) **ชนะ Part 6 และ Part 7 (directives + Build Plan) ในเรื่องที่ทับกัน** และรวม/แทนที่ R1–R5 ในส่วนที่ทับกัน; ข้อที่ระบุ “รอยืนยัน” ยังไม่มีผล ใช้ spec เดิมจนกว่าจะยืนยัน (คำถาม Q-SC-1 ถึง Q-SC-16 ในเอกสารนั้น)
 
@@ -26,6 +28,7 @@
 | Cascade layers/laptop columns | [P1–P2](Part-4-Patch.md) | P1–P2 ชนะ entry/layout เดิม |
 | Approved prototype/mock flows | [Part 5 Guide](Part-5-Guide.md) / [QA](Part-5-QA.md) | [prototype](../../reference/Part-5-Prototype.html); mock ไม่ใช่ implementation |
 | Mobile filters/cards/wait input/copy/photo/nav | [F1–F6](Part-5-Patch.md) | F1–F6; ภายหลังผู้ใช้ยืนยัน Chromium ผ่าน |
+| **Trello สองทาง, label master, priority, `on_hold`, หน้างานซ่อมบำรุง + SLA หัวข้อ × priority, ผู้ใช้เฉพาะทีม GM** | [Trello Pivot ธ.ค. 2569](Trello-Pivot-2026-12.md) | ทุกหัวข้อ; ชนะ §6.9/US-15, Part 6 Trello, P7-TRELLO-01, C1 ส่วนแจ้งซ่อม/QR; คำถาม D1–D13, Q-TP-1–11 |
 | **งานตามรอบ (ต่ออายุ / ภาระประจำ / PM), รับเรื่องและการเตือน, นำเข้าชีท, สิทธิ์, หน้าแรก GM desktop, วันลา, ช่าง, ผังสถานที่, แผน B/Phase 2** | [Scope Addendum พ.ย. 2569](Scope-Addendum-2026-11.md) | SC-1–SC-9 + ตาราง “จุดที่เปลี่ยน spec เดิม”; `D-SC-*`; ชนะ R1–R5 / Part 6 / Part 7 ที่ทับกัน |
 | Infrastructure/budget/renewal scope | [Infrastructure + R](Infrastructure-Budget-and-Renewals.md) | Infrastructure, Budget, R1–R5 (ส่วนที่ทับกับ SC-1–SC-3 ใช้ Scope Addendum); หมายเหตุผู้ส่งล่าสุดดู D4 |
 | Renewal UI spec สั้น | [Part 6 clean](Part-6-Technical-Spec-Clean.md) | ก่อน §6.1: UI/flow ต่ออายุ; ไม่ต้องสร้าง prototype ใหม่ — ส่วนที่ขัดกับ SC-1–SC-4 ใช้ [Scope Addendum](Scope-Addendum-2026-11.md) |
@@ -34,7 +37,7 @@
 | Commands/counters/races/idempotency | [Part 6 clean](Part-6-Technical-Spec-Clean.md) | §6.6; implement [S08](../sessions/S08.md) |
 | Pure time snapshots/test examples | [Part 6 clean](Part-6-Technical-Spec-Clean.md) | §6.7; S01–S07 |
 | Renewal cycles/import/Scorecard/tick | [Part 6 clean](Part-6-Technical-Spec-Clean.md) | §6.8–6.9; B14–B24 (เขียนใหม่ตาม SC-1–SC-3; การเตือนใช้ SC-2 แทน §6.8 ข้อ 5–8) |
-| Slack/Gmail/photo/QR/search/PWA/Trello | [Part 6 clean](Part-6-Technical-Spec-Clean.md) | §6.10; Gmail sender overridden by D4 |
+| Slack/Gmail/photo/QR/search/PWA/Trello | [Part 6 clean](Part-6-Technical-Spec-Clean.md) | §6.10; Gmail sender overridden by D4; **ส่วน Trello ถูกแทนด้วย [Trello Pivot](Trello-Pivot-2026-12.md)** |
 | Query/listener/index/server aggregates/metrics | [Part 6 clean](Part-6-Technical-Spec-Clean.md) | §6.11; A19/B03–06/B11/B23 |
 | Cost/free quota/US-vs-SG buckets | [Part 6 clean](Part-6-Technical-Spec-Clean.md) | §6.12 + sources S01–S24; actual SKU/quota Tim confirms W0 |
 | IAM/deploy/backup/operations | [Part 6 clean](Part-6-Technical-Spec-Clean.md) | §6.13; [WEEK-0](../WEEK-0.md) overrides mail gate |

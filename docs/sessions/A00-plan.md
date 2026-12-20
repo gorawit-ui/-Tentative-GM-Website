@@ -63,3 +63,15 @@
 - **รอยืนยันย้าย Phase 2** (ยังอยู่ในแผน ไม่ลบ): B10 ฟอร์มขอ/ส่งเอกสาร, B12 ประกาศ, B13 PWA, T01–T03 Trello (Q-SC-5)
 - จำนวน session ด่าน B: เดิม 26 → **35** (ถ้าย้าย B10/B12/B13 → 32); Build Plan เดิมวาง 26 sessions ใน W8–W11 — ส่วนที่เพิ่มต้องให้ GM Admin/Tim ตัดสิน capacity หรือขอบเขต (Part 7 §7.3)
 
+
+## Trello Pivot ธ.ค. 2569 — ผลต่อแผน (19 ธ.ค. 2569)
+
+ที่มา: GM OSS Brief (19 ธ.ค. 2569) → [Trello-Pivot-2026-12](../spec/Trello-Pivot-2026-12.md), `D-TP-1`–`D-TP-15` ใน [DECISIONS](../spec/DECISIONS.md)
+
+- **รอบนี้ทำ brief ขั้น 2.1 เท่านั้น** (เอกสาร): ไม่แก้โค้ด, ไม่แก้ CLAUDE.md (Q-TP-8), ไม่ลบ task เดิม
+- **หยุดไว้**: A15, A16, A17, A22 และการต่อยอดฟอร์มแจ้งซ่อม/QR (FU-51, FU-42) จนกว่าจะตอบ D3 / D13; A12–A14 ทำแล้ว รอ D3 ว่าตัดหรือปิดหลัง feature flag
+- **ทำได้โดยไม่รอ**: งานที่ไม่ขึ้นกับฟอร์ม/requester เช่น domain สถานะ `on_hold` และ SLA หัวข้อ × priority ใน `packages/domain`/`packages/time` (test-first) — เริ่มหลังตอบ Q-TP-1 / Q-TP-5 / D2 เพราะกระทบ lifecycle
+- **ลำดับถัดไป**: brief 2.2 (แก้โค้ดตาม §6 ของ Trello-Pivot) → 2.3 (แผน task ใหม่แทน A15–A27, B, T01–T03) → ช่วง 3 ซิงก์สองทาง; ทีม GM ทำ 0.1–0.4 (label master, bot, Inbox list) คู่ขนาน
+- คำถามที่ขวางมากที่สุด: D2, D3, D11, D12, Q-TP-1, Q-TP-3 (สิทธิ์งานลับ — หยุดงานที่พึ่งข้อนี้ตาม CLAUDE.md), Q-TP-4, Q-TP-7
+
+**อัปเดต 20 ธ.ค. 2569:** ตอบคำถามแล้ว `D-TP-16`–`D-TP-30` (CLAUDE.md บรรทัดเป้าหมายแก้แล้ว, เริ่มใช้ปี 2570) — **ปลดล็อก brief 2.2**: domain `on_hold` (พัก SLA), `priority`/`topic`/`source`, Complete = ปิด, การ์ดลับ Member = รอยืนยัน, feature flag ปิดฟอร์ม/QR — ทำแบบ test-first ได้เลย; ยังเปิด: D11 (ข้อเสนอ Trello-Pivot §8.1), Q-TP-7 (FU-52), Q-TP-12 (login ทีม GM), Q-TP-13 (กรอบเวลา priority กับ SLA)

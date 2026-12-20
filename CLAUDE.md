@@ -1,6 +1,6 @@
 # GM One Stop Service
 
-เป้าหมาย: งาน GM ข้ามทีมเข้าระบบ ติดตามได้เองและไม่รั่วข้อมูล เปิด Pilot A ก่อน แล้วจบด่าน B ภายใน Q4 2026; Trello ไม่เป็น release gate
+เป้าหมาย: งานของทีม GM จากการ์ด Trello (ซิงก์สองทาง) ติดตามได้และไม่รั่วข้อมูล; คนนอกทีมดูอย่างเดียว; เริ่มใช้งานปี 2570 ([Trello Pivot](docs/spec/Trello-Pivot-2026-12.md))
 
 Stack: TypeScript, React/Vite, Tailwind v4.3.3 reference; Firebase Hosting/Auth Google, Firestore Standard `(default)`, private GCS; Cloud Run API/worker, Cloud Tasks, Scheduler เดียว; Workspace Gmail, Slack และ Trello เดิมของบริษัท
 
