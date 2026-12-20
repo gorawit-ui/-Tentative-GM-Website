@@ -73,3 +73,5 @@
 - **ทำได้โดยไม่รอ**: งานที่ไม่ขึ้นกับฟอร์ม/requester เช่น domain สถานะ `on_hold` และ SLA หัวข้อ × priority ใน `packages/domain`/`packages/time` (test-first) — เริ่มหลังตอบ Q-TP-1 / Q-TP-5 / D2 เพราะกระทบ lifecycle
 - **ลำดับถัดไป**: brief 2.2 (แก้โค้ดตาม §6 ของ Trello-Pivot) → 2.3 (แผน task ใหม่แทน A15–A27, B, T01–T03) → ช่วง 3 ซิงก์สองทาง; ทีม GM ทำ 0.1–0.4 (label master, bot, Inbox list) คู่ขนาน
 - คำถามที่ขวางมากที่สุด: D2, D3, D11, D12, Q-TP-1, Q-TP-3 (สิทธิ์งานลับ — หยุดงานที่พึ่งข้อนี้ตาม CLAUDE.md), Q-TP-4, Q-TP-7
+
+**อัปเดต 20 ธ.ค. 2569:** ตอบคำถามแล้ว `D-TP-16`–`D-TP-30` (CLAUDE.md บรรทัดเป้าหมายแก้แล้ว, เริ่มใช้ปี 2570) — **ปลดล็อก brief 2.2**: domain `on_hold` (พัก SLA), `priority`/`topic`/`source`, Complete = ปิด, การ์ดลับ Member = รอยืนยัน, feature flag ปิดฟอร์ม/QR — ทำแบบ test-first ได้เลย; ยังเปิด: D11 (ข้อเสนอ Trello-Pivot §8.1), Q-TP-7 (FU-52), Q-TP-12 (login ทีม GM), Q-TP-13 (กรอบเวลา priority กับ SLA)
