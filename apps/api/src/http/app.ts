@@ -6,8 +6,8 @@
 // no-store; errors carry a code (and a field path for contract errors), never request data. The log
 // line per request has the route name, status and code only.
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { ContractRejected, parseAdminCommand, parseCommand, parsePeopleImportBody } from '@gm/contracts';
-import { LifecycleRejected, RequestRejected, requireGmAdmin, type DeploymentEnvironment } from '@gm/domain';
+import { ContractRejected, adminCommandNeedsRepairIntake, commandNeedsRepairIntake, parseAdminCommand, parseCommand, parsePeopleImportBody } from '@gm/contracts';
+import { DEFAULT_FEATURES, LifecycleRejected, RequestRejected, requireGmAdmin, type DeploymentEnvironment, type FeatureFlags } from '@gm/domain';
 import { executeAdminCommand } from '../admin/commands';
 import { randomAreaId, randomQrId } from '../admin/ids';
 import { importPeople, linkAccount, previewPeople, readPeople, readUnlisted, runReleaseJob } from '../admin/people';
@@ -69,6 +69,8 @@ export interface HttpDeps {
   readonly newAreaId?: () => string;
   /** A11: a new QR code ID — 128 random bits, base64url (default `crypto.randomBytes`). */
   readonly newQrId?: () => string;
+  /** TP03 (D-TP-18): absent = DEFAULT_FEATURES (repair intake off). */
+  readonly features?: FeatureFlags;
 }
 
 
@@ -172,6 +174,11 @@ const actorOf = (caller: Caller) => ({ personId: caller.viewer.personId, role: c
 
 function routes(deps: HttpDeps): readonly Route[] {
   const { api } = deps;
+  const features = deps.features ?? DEFAULT_FEATURES;
+  /** TP03 (D-TP-18): checked before any request, place or catalog data is read or written. */
+  const requireRepairIntake = () => {
+    if (!features.repairIntake) throw new ApiError(404, 'FEATURE_DISABLED');
+  };
   const publicContacts = publicContactSource(api);
   return [
     {
@@ -267,6 +274,7 @@ function routes(deps: HttpDeps): readonly Route[] {
         const actor = actorOf(await authenticate(api, token));
         requireGmAdmin(actor);
         const command = parseAdminCommand(await body());
+        if (adminCommandNeedsRepairIntake(command)) requireRepairIntake();
         const outcome = await executeAdminCommand(deps.commandStore, command, {
           actor,
           now: api.now(),
@@ -289,6 +297,7 @@ function routes(deps: HttpDeps): readonly Route[] {
       async handle({ token, body }) {
         const caller = await authenticate(api, token);
         const command = parseCommand(await body());
+        if (commandNeedsRepairIntake(command)) requireRepairIntake();
         const outcome = await executeCommand(deps.commandStore, command, {
           actor: { personId: caller.viewer.personId, role: caller.viewer.role },
           now: api.now(),
@@ -314,20 +323,29 @@ function routes(deps: HttpDeps): readonly Route[] {
       name: 'repair.options',
       method: 'GET',
       pattern: /^\/api\/repair\/options$/,
-      handle: async ({ token }) => ({ status: 200, body: await readRepairOptions(api, token) }),
+      handle: async ({ token }) => {
+        requireRepairIntake();
+        return { status: 200, body: await readRepairOptions(api, token) };
+      },
     },
     {
       // A13 / U1: open public repairs matching the place, area and symptom chosen (A14 asks again).
       name: 'repair.duplicates',
       method: 'GET',
       pattern: /^\/api\/repair\/duplicates$/,
-      handle: async ({ token, query }) => ({ status: 200, body: await readRepairDuplicates(api, token, query) }),
+      handle: async ({ token, query }) => {
+        requireRepairIntake();
+        return { status: 200, body: await readRepairDuplicates(api, token, query) };
+      },
     },
     {
       name: 'repair.qr',
       method: 'GET',
       pattern: new RegExp(`^/api/repair/qr/${SEGMENT}$`),
-      handle: async ({ token, params }) => ({ status: 200, body: await readQrState(api, token, params[0] ?? '') }),
+      handle: async ({ token, params }) => {
+        requireRepairIntake();
+        return { status: 200, body: await readQrState(api, token, params[0] ?? '') };
+      },
     },
     {
       name: 'requests.detail',
@@ -377,7 +395,10 @@ function routes(deps: HttpDeps): readonly Route[] {
       name: 'me.requests',
       method: 'GET',
       pattern: /^\/api\/me\/requests$/,
-      handle: async ({ token }) => ({ status: 200, body: { items: await listMyRequests(api, token) } }),
+      handle: async ({ token }) => {
+        requireRepairIntake();
+        return { status: 200, body: { items: await listMyRequests(api, token) } };
+      },
     },
     {
       // A06: the screen showed the request up to this unread step (Part 2 Addendum A1.1).

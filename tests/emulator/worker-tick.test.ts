@@ -526,6 +526,7 @@ describe('FU-20: pending entries left by a failed queue hand-off are swept by th
           peopleDirectory: transactionPeopleDirectory(),
           routingDirectory: transactionRoutingDirectory(),
           taskQueue: { enqueue: async () => Promise.reject(new Error('queue unavailable')) },
+          features: { repairIntake: true },
         }),
       );
       await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));

@@ -1,0 +1,29 @@
+// TP03 (D-TP-18): the repair intake — repair form, QR, areas, duplicate check and “คำขอของฉัน” — sits
+// behind one switch that is off unless a deployment turns it on. The code and its tests stay.
+import { describe, expect, it } from 'vitest';
+import { DEFAULT_FEATURES, REPAIR_INTAKE_ADMIN_SECTIONS, REPAIR_INTAKE_AREAS, parseFeatureFlag } from './index';
+
+describe('parseFeatureFlag', () => {
+  it.each([undefined, '', '  ', 'off', 'OFF'])('%j → off', (raw) => {
+    expect(parseFeatureFlag(raw, 'GM_REPAIR_INTAKE')).toBe(false);
+  });
+
+  it.each(['on', ' ON '])('%j → on', (raw) => {
+    expect(parseFeatureFlag(raw, 'GM_REPAIR_INTAKE')).toBe(true);
+  });
+
+  it.each(['true', '1', 'yes', 'enabled'])('%j is refused (one spelling only, so a typo never turns it on or off silently)', (raw) => {
+    expect(() => parseFeatureFlag(raw, 'GM_REPAIR_INTAKE')).toThrow(/GM_REPAIR_INTAKE/);
+  });
+});
+
+describe('what the switch covers', () => {
+  it('is off by default', () => {
+    expect(DEFAULT_FEATURES).toEqual({ repairIntake: false });
+  });
+
+  it('the requester form, the GM on-behalf repair form, “คำขอของฉัน” and the QR admin page', () => {
+    expect(REPAIR_INTAKE_AREAS).toEqual(['my_requests', 'repair', 'gm_on_behalf']);
+    expect(REPAIR_INTAKE_ADMIN_SECTIONS).toEqual(['qr']);
+  });
+});

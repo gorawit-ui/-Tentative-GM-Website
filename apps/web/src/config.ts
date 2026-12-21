@@ -2,6 +2,8 @@
 // real project (FU-37), a build can only run against the local emulators of a `demo-*` project: every
 // endpoint must be on this machine, so no real Google Cloud / Firebase project is ever reached.
 
+import { parseFeatureFlag } from '@gm/domain';
+
 export interface WebConfig {
   readonly projectId: string;
   /** Any value works with the Auth emulator; not a secret. */
@@ -19,6 +21,8 @@ export interface WebConfig {
    * confirmed by the administrators at P7-INFRA-01). Unset → every printed QR is a sample.
    */
   readonly prodBaseUrl?: string;
+  /** TP03 (D-TP-18): repair form, QR, areas, “คำขอของฉัน” — off unless VITE_GM_REPAIR_INTAKE=on. */
+  readonly repairIntake: boolean;
 }
 
 export type WebEnv = Readonly<Record<string, string | undefined>>;
@@ -74,5 +78,6 @@ export function resolveWebConfig(env: WebEnv): WebConfig {
     apiBaseUrl: localUrl(value(env, 'VITE_GM_API_BASE_URL', 'http://127.0.0.1:8787'), 'VITE_GM_API_BASE_URL'),
     ...(value(env, 'VITE_GM_PUBLIC_BASE_URL', '') === '' ? {} : { publicBaseUrl: publicOrigin(value(env, 'VITE_GM_PUBLIC_BASE_URL', ''), 'VITE_GM_PUBLIC_BASE_URL') }),
     ...(value(env, 'VITE_GM_PROD_BASE_URL', '') === '' ? {} : { prodBaseUrl: publicOrigin(value(env, 'VITE_GM_PROD_BASE_URL', ''), 'VITE_GM_PROD_BASE_URL') }),
+    repairIntake: parseFeatureFlag(env.VITE_GM_REPAIR_INTAKE, 'VITE_GM_REPAIR_INTAKE'),
   };
 }

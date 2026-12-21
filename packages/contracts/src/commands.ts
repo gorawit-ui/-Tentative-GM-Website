@@ -519,3 +519,13 @@ export function parseRelatedPreview(body: unknown): { readonly person_ids: reado
   requiredField(object, '', 'person_ids');
   return { person_ids: optionalPersonIdList(object, '', 'person_ids') ?? [] };
 }
+
+/**
+ * TP03 (D-TP-18): commands of the repair intake, refused by the API while it is switched off — the
+ * requester repair form and a GM repair for someone else. A document request made for someone, a GM
+ * task and every command on an existing request are not part of it.
+ */
+export function commandNeedsRepairIntake(command: CommandEnvelope): boolean {
+  if (command.type === 'create_maintenance') return true;
+  return command.type === 'create_on_behalf' && command.payload.details.type === 'maintenance';
+}

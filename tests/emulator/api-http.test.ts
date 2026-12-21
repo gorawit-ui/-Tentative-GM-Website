@@ -72,6 +72,8 @@ async function start(overrides: Partial<HttpDeps> = {}): Promise<Running> {
     peopleDirectory: transactionPeopleDirectory(),
     routingDirectory: transactionRoutingDirectory(),
     taskQueue: okQueue,
+    // TP03: these tests use the repair intake (D-TP-18 switch on).
+    features: { repairIntake: true },
     ...overrides,
   };
   const server: Server = createServer(createApiHandler(deps));

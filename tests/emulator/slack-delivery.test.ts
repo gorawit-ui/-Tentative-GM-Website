@@ -676,6 +676,7 @@ describe('“ยังไม่มอบหมาย”: every GM hears it when 
           peopleDirectory: transactionPeopleDirectory(),
           routingDirectory: transactionRoutingDirectory(),
           taskQueue: { enqueue: async () => undefined },
+          features: { repairIntake: true },
         }),
       );
       await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));

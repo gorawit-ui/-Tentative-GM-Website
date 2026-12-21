@@ -208,3 +208,10 @@ function releaseCount(payload: Readonly<Record<string, unknown>>, path: string):
   }
   return count;
 }
+
+/** TP03 (D-TP-18): the Admin's area and QR commands belong to the repair intake; places stay. */
+const REPAIR_INTAKE_ADMIN_COMMANDS: ReadonlySet<AdminCommandType> = new Set(['add_area', 'rename_area', 'set_area_active', 'create_qr', 'move_qr', 'set_qr_active']);
+
+export function adminCommandNeedsRepairIntake(command: AdminCommand): boolean {
+  return REPAIR_INTAKE_ADMIN_COMMANDS.has(command.type);
+}

@@ -10,6 +10,7 @@ import { Link, NavLink, useLocation } from 'react-router';
 import { navigationFor, type AdminSection, type AppArea, type Role } from '@gm/domain';
 import { Icon, type IconName } from '../components/Icon';
 import { ADMIN_LABELS, AREA_LABELS, MOBILE_AREA_LABELS, ROLE_LABELS } from '../labels';
+import { features } from '../features';
 import { AREA_PATHS, adminPath, hidesBottomNav, type AppRoute } from '../routes';
 import { useSession } from '../session-context';
 
@@ -71,7 +72,7 @@ interface ShellProps {
 export function AppShell({ route, role, name, email, children }: ShellProps) {
   const { leave } = useSession();
   const location = useLocation();
-  const navigation = navigationFor({ role, enabled: true });
+  const navigation = navigationFor({ role, enabled: true }, features);
   const primary = navigation.primary.filter(isMenuArea);
   const gm = navigation.gm.filter(isMenuArea);
   const showBottomNav = !hidesBottomNav(route);
@@ -163,10 +164,12 @@ export function AppShell({ route, role, name, email, children }: ShellProps) {
                 {AREA_LABELS[area]}
               </Link>
             ))}
-            <Link to={AREA_PATHS.repair} className="gm-btn gm-btn--primary gm-desktop-only">
-              <Icon name="repair" />
-              {AREA_LABELS.repair}
-            </Link>
+            {primary.includes('repair') && (
+              <Link to={AREA_PATHS.repair} className="gm-btn gm-btn--primary gm-desktop-only">
+                <Icon name="repair" />
+                {AREA_LABELS.repair}
+              </Link>
+            )}
             <button
               type="button"
               className="gm-btn gm-btn--secondary gm-mobile-only min-h-touch px-3 text-caption font-semibold"

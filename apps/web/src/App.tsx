@@ -4,6 +4,7 @@
 // the API and Rules check every read and command again.
 import { Navigate, Route, Routes, useLocation, useSearchParams } from 'react-router';
 import { canOpenArea, type Role } from '@gm/domain';
+import { features } from './features';
 import { AREA_LABELS } from './labels';
 import { CalendarPage } from './admin/CalendarPage';
 import { HealthPage } from './admin/HealthPage';
@@ -42,7 +43,7 @@ function LoginRoute() {
 
 function Page({ route, role, name }: { readonly route: AppRoute; readonly role: Role; readonly name: string }) {
   if (route.area === 'not_found') return <NotFoundPage />;
-  if (!canOpenArea({ role, enabled: true }, route.area)) return <ForbiddenPage role={role} />;
+  if (!canOpenArea({ role, enabled: true }, route.area, features)) return <ForbiddenPage role={role} />;
   switch (route.area) {
     case 'home':
       return <HomePage name={name} role={role} />;
@@ -68,6 +69,8 @@ function Page({ route, role, name }: { readonly route: AppRoute; readonly role: 
 
 /** A11 + A10: the Admin pages that exist; content (A23) stays “ยังไม่เปิดใช้งาน”. */
 function AdminSectionPage({ route }: { readonly route: Extract<AppRoute, { area: 'admin' }> }) {
+  // TP03 (D-TP-18): with the repair intake off there are no area or QR pages (places stay).
+  if (!features.repairIntake && (route.section === 'qr' || (route.section === 'locations' && route.itemId !== undefined))) return <NotFoundPage />;
   switch (route.section) {
     case 'locations':
       return route.itemId === undefined ? <LocationsPage /> : <LocationDetailPage key={route.itemId} locationId={route.itemId} />;

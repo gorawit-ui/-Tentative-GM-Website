@@ -7,7 +7,7 @@ import { initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
 import { getStorage } from 'firebase-admin/storage';
-import { REQUEST_NUMBER_PREFIXES, type DeploymentEnvironment } from '@gm/domain';
+import { REQUEST_NUMBER_PREFIXES, parseFeatureFlag, type DeploymentEnvironment } from '@gm/domain';
 import { firestoreMaintenanceCatalog } from './firestore/catalog';
 import { consoleLogger, storageUrlSigner, type StorageBucket } from './endpoints/index';
 import type { SignableBucket } from './endpoints/url-signer';
@@ -48,6 +48,8 @@ const handler = createApiHandler({
   // The Cloud Tasks client needs the queue, region and service account from P7-INFRA-01 (FU-20);
   // until then entries stay `pending` and the worker's tick sends them (A02 outbox recovery).
   taskQueue: { enqueue: async () => undefined },
+  // TP03 (D-TP-18): the repair intake stays off unless GM_REPAIR_INTAKE=on (a typo stops the start).
+  features: { repairIntake: parseFeatureFlag(process.env.GM_REPAIR_INTAKE, 'GM_REPAIR_INTAKE') },
 });
 
 const port = Number(process.env.PORT ?? 8787);

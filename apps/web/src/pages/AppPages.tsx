@@ -8,6 +8,7 @@ import type { AdminSection, Role } from '@gm/domain';
 import { formatThaiDateTime } from '@gm/time';
 import { Icon, type IconName } from '../components/Icon';
 import { ADMIN_LABELS, ROLE_LABELS } from '../labels';
+import { features } from '../features';
 import { HOME_PATH, MY_REQUESTS_PATH, REPAIR_PATH, TEAM_PATH } from '../routes';
 
 function PageHead({ title, children }: { readonly title: string; readonly children?: ReactNode }) {
@@ -38,6 +39,8 @@ const QUICK_LINKS: readonly { readonly to: string; readonly icon: IconName; read
 
 export function HomePage({ name, role }: { readonly name: string; readonly role: Role }) {
   const now = Date.now();
+  // TP03 (D-TP-18): no shortcut to a page that is switched off.
+  const links = QUICK_LINKS.filter((item) => features.repairIntake || (item.to !== REPAIR_PATH && item.to !== MY_REQUESTS_PATH));
   const gm = role === 'gm_staff' || role === 'gm_admin';
   return (
     <>
@@ -50,7 +53,7 @@ export function HomePage({ name, role }: { readonly name: string; readonly role:
         </p>
       </PageHead>
       <nav className="gm-quick-grid" aria-label="ทางลัด">
-        {QUICK_LINKS.map((item) => (
+        {links.map((item) => (
           <Link key={item.to} to={item.to} className="gm-quick-card">
             <span className="gm-quick-icon">
               <Icon name={item.icon} />

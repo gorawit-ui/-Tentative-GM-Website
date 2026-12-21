@@ -12,7 +12,15 @@ describe('resolveWebConfig', () => {
       authEmulatorUrl: 'http://127.0.0.1:9099',
       firestoreEmulator: { host: '127.0.0.1', port: 8080 },
       apiBaseUrl: 'http://127.0.0.1:8787',
+      repairIntake: false,
     });
+  });
+
+  it('TP03 / D-TP-18: the repair intake is off unless VITE_GM_REPAIR_INTAKE=on; anything else is refused', () => {
+    expect(resolveWebConfig({}).repairIntake).toBe(false);
+    expect(resolveWebConfig({ VITE_GM_REPAIR_INTAKE: 'off' }).repairIntake).toBe(false);
+    expect(resolveWebConfig({ VITE_GM_REPAIR_INTAKE: 'on' }).repairIntake).toBe(true);
+    expect(() => resolveWebConfig({ VITE_GM_REPAIR_INTAKE: 'true' })).toThrow(/VITE_GM_REPAIR_INTAKE/);
   });
 
   it('the e2e build names its demo project and ports', () => {
@@ -22,6 +30,7 @@ describe('resolveWebConfig', () => {
         VITE_GM_AUTH_EMULATOR_URL: 'http://localhost:9199',
         VITE_GM_FIRESTORE_EMULATOR_HOST: 'localhost:8181',
         VITE_GM_API_BASE_URL: 'http://localhost:8788/',
+        VITE_GM_REPAIR_INTAKE: 'on',
       }),
     ).toEqual({
       projectId: 'demo-gm-e2e',
@@ -29,6 +38,7 @@ describe('resolveWebConfig', () => {
       authEmulatorUrl: 'http://localhost:9199',
       firestoreEmulator: { host: 'localhost', port: 8181 },
       apiBaseUrl: 'http://localhost:8788',
+      repairIntake: true,
     });
   });
 

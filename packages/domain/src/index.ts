@@ -301,3 +301,4 @@ export {
   type TopicPhase,
   type TrelloColor,
 } from './trello-taxonomy';
+export { DEFAULT_FEATURES, REPAIR_INTAKE_ADMIN_SECTIONS, REPAIR_INTAKE_AREAS, parseFeatureFlag, type FeatureFlags } from './features';
