@@ -11,7 +11,7 @@ import { DEFAULT_FEATURES, LifecycleRejected, RequestRejected, requireGmAdmin, t
 import { executeAdminCommand } from '../admin/commands';
 import { randomAreaId, randomQrId } from '../admin/ids';
 import { importPeople, linkAccount, previewPeople, readPeople, readUnlisted, runReleaseJob } from '../admin/people';
-import { readCalendar, readHealth, readPlaces } from '../admin/reads';
+import { readCalendar, readHealth, readPlaces, readTrelloRegistry } from '../admin/reads';
 import {
   CommandRejected,
   executeCommand,
@@ -206,6 +206,16 @@ function routes(deps: HttpDeps): readonly Route[] {
       handle: async ({ token }) => {
         requireGmAdmin(actorOf(await authenticate(api, token)));
         return { status: 200, body: await readCalendar(api) };
+      },
+    },
+    {
+      // TP05: the Trello registry (boards, label maps, member bindings) — GM Admin only.
+      name: 'admin.trello',
+      method: 'GET',
+      pattern: /^\/api\/admin\/trello$/,
+      handle: async ({ token }) => {
+        requireGmAdmin(actorOf(await authenticate(api, token)));
+        return { status: 200, body: await readTrelloRegistry(api) };
       },
     },
     {

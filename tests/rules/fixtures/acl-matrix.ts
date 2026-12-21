@@ -292,6 +292,7 @@ export function seedDocuments(): ReadonlyMap<string, object> {
     'integration_inbox/in-1': { provider: 'slack' },
     'integration_state/slack': { cursor: 'x' },
     'integration_state/slack_app': { status: 'app_error', code: 'SLACK_INVALID_AUTH', since: T0 },
+    'trello_boards/abcd1234abcd1234abcd1234': { name: 'GM Main', active: true, label_ids: { asset_building: 'lbl000001' }, owner_person_ids: [] },
     'unlisted_logins/acl.unlisted@tdfb.co': { email: 'acl.unlisted@tdfb.co', uid: 'uid-unlisted', first_seen_at: T0, last_seen_at: T0, count: 1 },
     'uploads/up-acl-1': { request_id: GENERAL_REQUEST_ID, purpose: 'attachment', state: 'pending' },
     'unknown_collection/doc-1': { anything: true },
@@ -494,6 +495,11 @@ export const RESOURCES: readonly AclResource[] = [
     'ตัวนับอีเมลที่ส่ง (A08, Part 6 §6.10: เพดานของแอป 30 ฉบับ/นาที, 500 ฉบับ/วัน): worker เท่านั้น — client ทุก role ปฏิเสธ',
   ),
   deniedEverywhere(
+    'trello_boards',
+    'trello_boards/abcd1234abcd1234abcd1234',
+    'ทะเบียนบอร์ด Trello + แผนที่ label ID ต่อบอร์ด (TP05, D-TP-13/14): GM Admin ตั้งผ่าน API เท่านั้น — client ทุก role ปฏิเสธ (ไม่มี ID/ชื่อบอร์ดส่วนตัวหลุดไปหน้าเว็บ)',
+  ),
+  deniedEverywhere(
     'unlisted_logins',
     'unlisted_logins/acl.unlisted@tdfb.co',
     'คนที่ login แต่ไม่อยู่ในรายชื่อ (D-A09-1: อีเมล + เวลา): API เขียนตอน login ครั้งแรก; อ่านได้เฉพาะ GM Admin ผ่าน API — client ทุก role ปฏิเสธ',
@@ -565,6 +571,7 @@ const RESOURCE_PATTERNS: Readonly<Record<string, string>> = {
   'board_counters.other': 'board_counters/{id อื่นที่ไม่ใช่ public}',
   'renewal_items.cycles': 'renewal_items/{id}/cycles/{cycle_id}',
   system_counters: 'system_counters/{id}',
+  trello_boards: 'trello_boards/{board_id}',
   unknown_collection: 'path อื่นที่ไม่มีกติกา',
 };
 

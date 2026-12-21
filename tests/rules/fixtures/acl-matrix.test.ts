@@ -99,6 +99,7 @@ describe('ACL matrix — shape', () => {
       'integration_inbox',
       'integration_state',
       'board_counters',
+      'trello_boards',
       'unknown_collection',
     ]) {
       expect(collections, name).toContain(name);

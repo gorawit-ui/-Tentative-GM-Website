@@ -303,3 +303,17 @@ export {
   type TrelloColor,
 } from './trello-taxonomy';
 export { DEFAULT_FEATURES, REPAIR_INTAKE_ADMIN_SECTIONS, REPAIR_INTAKE_AREAS, parseFeatureFlag, type FeatureFlags } from './features';
+export {
+  MAX_BOARD_NAME_CHARS,
+  isTrelloId,
+  pendingConfirmationIds,
+  planBoardLabelMap,
+  planBoardOwners,
+  planBoardRegistration,
+  planCardMembers,
+  planMemberBinding,
+  resolveBoardLabels,
+  type TrelloBoardFacts,
+  type CardMembersPlan,
+  type MemberDirectoryEntry,
+} from './trello-registry';

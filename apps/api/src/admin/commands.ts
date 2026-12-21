@@ -7,6 +7,7 @@
 //   qr_codes/{qr_id}    location_id, area_id, active          (random 128-bit ID, moves without reprint)
 //   calendars/company   timezone, open_weekdays, holidays (ค.ศ.), holiday_names, revision
 //   settings/notifications  working_morning_time (FU-30, D-S06-2)
+//   trello_boards/{id}  + people.trello_member_id     (TP05, ./trello.ts)
 import type { AdminCommand } from '@gm/contracts';
 import {
   PLACE_SEED,
@@ -35,6 +36,7 @@ import { COMMANDS_COLLECTION, COMMAND_EXPIRY_FIELD, COMMAND_RETENTION_MS, Comman
 import { commandFingerprint } from '../commands/fingerprint';
 import type { CommandStore, CommandTransaction, StoredData } from '../commands/transaction-port';
 import { addPerson, setPersonActive, setPersonRole, updatePerson } from './people';
+import { runTrelloCommand } from './trello';
 
 export const COMPANY_CALENDAR_PATH = 'calendars/company';
 export const NOTIFICATION_SETTINGS_PATH = 'settings/notifications';
@@ -226,6 +228,12 @@ async function run(transaction: CommandTransaction, command: AdminCommand, conte
       return addPerson(transaction, command.payload, now);
     case 'update_person':
       return updatePerson(transaction, { personId: command.payload.person_id, name: command.payload.name, team: command.payload.team, jobId: `display_refresh-${command.command_id}` }, now);
+    case 'register_board':
+    case 'set_board_label_map':
+    case 'set_board_active':
+    case 'set_board_owners':
+    case 'set_person_trello_member':
+      return runTrelloCommand(transaction, command, now);
     case 'set_reminder_time': {
       const stored = await transaction.get(NOTIFICATION_SETTINGS_PATH);
       transaction.set(NOTIFICATION_SETTINGS_PATH, { ...stored, working_morning_time: command.payload.working_morning_time, updated_at: now });

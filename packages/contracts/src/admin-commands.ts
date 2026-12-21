@@ -36,6 +36,11 @@ export const ADMIN_COMMAND_TYPES = [
   'set_person_active',
   'add_person',
   'update_person',
+  'register_board',
+  'set_board_label_map',
+  'set_board_active',
+  'set_board_owners',
+  'set_person_trello_member',
 ] as const;
 export type AdminCommandType = (typeof ADMIN_COMMAND_TYPES)[number];
 
@@ -68,7 +73,38 @@ export type AdminCommand =
     }
   | { readonly command_id: string; readonly type: 'add_person'; readonly payload: { readonly email: string; readonly name: string; readonly team?: string } }
   /** D-A10-6: name and team edited by hand (no team = cleared); the next CSV import writes over them. */
-  | { readonly command_id: string; readonly type: 'update_person'; readonly payload: { readonly person_id: string; readonly name: string; readonly team?: string } };
+  | { readonly command_id: string; readonly type: 'update_person'; readonly payload: { readonly person_id: string; readonly name: string; readonly team?: string } }
+  /** TP05 (D-TP-13/14/30): the Trello board registry. Real IDs are read by the Admin during setup, never kept in the repo. */
+  | { readonly command_id: string; readonly type: 'register_board'; readonly payload: { readonly board_id: string; readonly name: string } }
+  | { readonly command_id: string; readonly type: 'set_board_label_map'; readonly payload: { readonly board_id: string; readonly label_ids: Readonly<Record<string, string>> } }
+  | { readonly command_id: string; readonly type: 'set_board_active'; readonly payload: { readonly board_id: string; readonly active: boolean } }
+  | { readonly command_id: string; readonly type: 'set_board_owners'; readonly payload: { readonly board_id: string; readonly owner_person_ids: readonly string[] } }
+  /** D-TP-10 / FU-54: which Trello member is this person (absent = clear). */
+  | { readonly command_id: string; readonly type: 'set_person_trello_member'; readonly payload: { readonly person_id: string; readonly trello_member_id?: string } };
+
+/** Bounds of the registry commands (42 master labels; the people list is small). */
+const MAX_LABEL_MAP_ENTRIES = 100;
+const MAX_BOARD_OWNERS = 100;
+
+function labelIdsField(object: JsonObject, path: string, key: string): Readonly<Record<string, string>> {
+  const value = requiredField(object, path, key);
+  if (!isPlainObject(value)) throw new ContractRejected('FIELD_TYPE', join(path, key), `${join(path, key)} must be an object of label code → Trello label ID`);
+  const entries = Object.entries(value);
+  if (entries.length > MAX_LABEL_MAP_ENTRIES) throw new ContractRejected('FIELD_INVALID', join(path, key), `${join(path, key)} has too many labels`);
+  const map: Record<string, string> = {};
+  for (const [code, id] of entries) {
+    if (typeof id !== 'string') throw new ContractRejected('FIELD_TYPE', join(join(path, key), code), `${join(join(path, key), code)} must be text`);
+    map[code] = id;
+  }
+  return map;
+}
+
+function personIdsField(object: JsonObject, path: string, key: string): readonly string[] {
+  const value = requiredField(object, path, key);
+  if (!Array.isArray(value)) throw new ContractRejected('FIELD_TYPE', join(path, key), `${join(path, key)} must be a list of people`);
+  if (value.length > MAX_BOARD_OWNERS) throw new ContractRejected('FIELD_INVALID', join(path, key), `${join(path, key)} has too many people`);
+  return value.map((_, index) => personIdField({ item: value[index] }, join(path, key), 'item'));
+}
 
 const COMMAND_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
@@ -175,6 +211,27 @@ function payloadOf(type: AdminCommandType, value: unknown): AdminCommand['payloa
       const personId = personIdField(payload, path, 'person_id');
       const name = stringField(payload, path, 'name');
       return Object.hasOwn(payload, 'team') ? { person_id: personId, name, team: stringField(payload, path, 'team') } : { person_id: personId, name };
+    }
+    case 'register_board': {
+      const payload = strictObject(value, path, ['board_id', 'name']);
+      return { board_id: stringField(payload, path, 'board_id'), name: stringField(payload, path, 'name') };
+    }
+    case 'set_board_label_map': {
+      const payload = strictObject(value, path, ['board_id', 'label_ids']);
+      return { board_id: stringField(payload, path, 'board_id'), label_ids: labelIdsField(payload, path, 'label_ids') };
+    }
+    case 'set_board_active': {
+      const payload = strictObject(value, path, ['board_id', 'active']);
+      return { board_id: stringField(payload, path, 'board_id'), active: booleanField(payload, path, 'active') };
+    }
+    case 'set_board_owners': {
+      const payload = strictObject(value, path, ['board_id', 'owner_person_ids']);
+      return { board_id: stringField(payload, path, 'board_id'), owner_person_ids: personIdsField(payload, path, 'owner_person_ids') };
+    }
+    case 'set_person_trello_member': {
+      const payload = strictObject(value, path, ['person_id', 'trello_member_id']);
+      const personId = personIdField(payload, path, 'person_id');
+      return Object.hasOwn(payload, 'trello_member_id') ? { person_id: personId, trello_member_id: stringField(payload, path, 'trello_member_id') } : { person_id: personId };
     }
     case 'set_reminder_time': {
       const payload = strictObject(value, path, ['working_morning_time']);

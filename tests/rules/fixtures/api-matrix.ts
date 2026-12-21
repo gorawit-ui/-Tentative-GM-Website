@@ -27,7 +27,8 @@ export type ApiEndpointKind =
   | 'waiting_preview'
   | 'related_preview'
   | 'gm_history'
-  | 'viewer_counts';
+  | 'viewer_counts'
+  | 'trello_registry';
 
 export interface ApiEndpoint {
   readonly key: string;
@@ -64,6 +65,12 @@ export const API_ENDPOINTS: readonly ApiEndpoint[] = [
     kind: 'viewer_counts',
     description: 'TP04: จำนวนงานเปิดที่เห็นแค่จำนวน ต่อหมวด (D-TP-35 `count_only`) — ตัวเลขเท่านั้น งานลับ/#HR & Payroll ไม่นับ: ทุกบัญชีที่ใช้งานได้',
     allow: ACTIVE_SUBJECTS,
+  },
+  {
+    key: 'trello_registry',
+    kind: 'trello_registry',
+    description: 'TP05: ทะเบียนบอร์ด/label/member ของ Trello (GET /api/admin/trello) — GM Admin เท่านั้น ไม่ใช่ GM ทั่วไป',
+    allow: ['gm_admin'],
   },
   { key: 'awaiting_confirmation', kind: 'awaiting_confirmation', description: 'จำนวนงานรอฉันยืนยัน (D-S10-2)', allow: ACTIVE_SUBJECTS },
   { key: 'view_url.general', kind: 'view_url', requestId: GENERAL_REQUEST_ID, description: 'ลิงก์ดูรูป GET 5 นาที: คนที่อ่านงานนั้นได้', allow: DETAIL_SUBJECTS },

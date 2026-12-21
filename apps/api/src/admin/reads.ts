@@ -4,6 +4,7 @@
 import type { AdminCalendarView, AdminHealthView, AdminPlacesView } from '@gm/contracts';
 import {
   DEFAULT_WORKING_MORNING_TIME,
+  LABEL_MASTER,
   REQUEST_TYPES,
   ROLES,
   SLACK_FALLBACK_CODES,
@@ -19,6 +20,7 @@ import { Timestamp, type Query } from 'firebase-admin/firestore';
 import type { ApiDeps } from '../endpoints/deps';
 import { fromStored } from '../firestore/admin-store';
 import { COMPANY_CALENDAR_PATH, NOTIFICATION_SETTINGS_PATH } from './commands';
+import { MAX_BOARDS, TRELLO_BOARDS, boardFactsOf, type TrelloRegistryView } from './trello';
 
 /** Upper bounds of one page's reads (D-S10-4 spirit: no unbounded collection read). */
 export const MAX_ADMIN_LOCATIONS = 50;
@@ -164,5 +166,29 @@ export async function readHealth(api: Pick<ApiDeps, 'db' | 'now'>): Promise<Admi
     failed_jobs: health.failedJobs,
     failed_job_count: health.failedJobCount,
     default_owner_issues: health.defaultOwnerIssues,
+  };
+}
+
+/** Bound of the people carrying a Trello member ID (the GM team plus whoever the Admin binds). */
+export const MAX_MEMBER_BINDINGS = 200;
+
+/** TP05: the registry — boards with how complete their label map is, owners, and the member bindings. */
+export async function readTrelloRegistry(api: Pick<ApiDeps, 'db'>): Promise<TrelloRegistryView> {
+  const [boards, people] = await Promise.all([
+    api.db.collection(TRELLO_BOARDS).limit(MAX_BOARDS).get(),
+    api.db.collection('people').where('trello_member_id', '>', '').limit(MAX_MEMBER_BINDINGS).get(),
+  ]);
+  return {
+    boards: boards.docs
+      .map((doc) => boardFactsOf(doc.id, fromStored(doc.data())))
+      .filter((board): board is NonNullable<typeof board> => board !== undefined)
+      .sort((a, b) => a.name.localeCompare(b.name, 'th'))
+      .map((board) => {
+        const have = LABEL_MASTER.filter((label) => Object.hasOwn(board.labelIds, label.code)).length;
+        return { board_id: board.boardId, name: board.name, active: board.active, label_count: have, missing_label_count: LABEL_MASTER.length - have, owner_person_ids: board.ownerPersonIds };
+      }),
+    member_bindings: people.docs
+      .map((doc) => ({ person_id: doc.id, trello_member_id: String(doc.data().trello_member_id) }))
+      .sort((a, b) => a.person_id.localeCompare(b.person_id)),
   };
 }
