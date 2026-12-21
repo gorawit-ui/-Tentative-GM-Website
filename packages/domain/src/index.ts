@@ -168,6 +168,7 @@ export {
   canContributeAsWatcher,
   canReadGmProjections,
   canReadPublicSummaries,
+  canReadViewerJobs,
   canReadRequestDetail,
   isActiveViewer,
   type AccessViewer,

@@ -2,7 +2,7 @@
 // the domain read predicates the API uses (so S10/S11 Rules and the API enforce one policy).
 import { describe, expect, it } from 'vitest';
 import { toRequestSummaryDocument } from '@gm/contracts';
-import { canReadGmProjections, canReadPublicSummaries, canReadRequestDetail } from '@gm/domain';
+import { canReadGmProjections, canReadPublicSummaries, canReadRequestDetail, canReadViewerJobs } from '@gm/domain';
 import {
   ACL_OPERATIONS,
   ACTIVE_SUBJECTS,
@@ -57,8 +57,9 @@ describe('ACL matrix — shape', () => {
     expect(new Set(RESOURCES.map((resource) => resource.key)).size).toBe(RESOURCES.length);
     const seeded = seedDocuments();
     for (const cell of matrixCells().filter((c) => c.operation === 'get' && c.subject.auth !== null)) {
-      if (cell.resource.key === 'request_summaries.confidential_absent') expect(seeded.has(cell.path)).toBe(false);
-      else expect(seeded.has(cell.path), cell.path).toBe(true);
+      if (['request_summaries.confidential_absent', 'viewer_jobs.count_only_absent', 'viewer_jobs.confidential_absent'].includes(cell.resource.key)) {
+        expect(seeded.has(cell.path), cell.path).toBe(false);
+      } else expect(seeded.has(cell.path), cell.path).toBe(true);
     }
   });
 
@@ -177,6 +178,13 @@ describe('ACL matrix — the same policy as the domain predicates', () => {
     expect(decide(key, 'request_summaries', 'list')).toBe(expected);
   });
 
+  it.each(SUBJECT_KEYS)('%s: viewer_jobs follow canReadViewerJobs; a job without a document is never opened by ID (TP04)', (key) => {
+    const expected = canReadViewerJobs(accessViewerOf(key)) ? 'allow' : 'deny';
+    expect(decide(key, 'viewer_jobs', 'get')).toBe(expected);
+    expect(decide(key, 'viewer_jobs', 'list')).toBe(expected);
+    for (const absent of ['viewer_jobs.count_only_absent', 'viewer_jobs.confidential_absent']) expect(decide(key, absent, 'get')).toBe('deny');
+  });
+
   it.each(SUBJECT_KEYS)('%s: GM summaries follow canReadGmProjections', (key) => {
     expect(decide(key, 'gm_request_summaries', 'get')).toBe(canReadGmProjections(accessViewerOf(key)) ? 'allow' : 'deny');
   });
@@ -255,12 +263,13 @@ describe('D-ACL review changes in the matrix', () => {
     expect(decide('requester', 'requests.confidential', 'get')).toBe('allow');
   });
 
-  it('D-ACL-3: board_counters/public can be opened (get) but the collection cannot be listed', () => {
+  it('D-ACL-3 + TP04: board_counters/public can be opened (get) by GM only; the collection cannot be listed', () => {
     for (const key of SUBJECT_KEYS) {
       expect(decide(key, 'board_counters', 'list'), key).toBe('deny');
+      expect(decide(key, 'board_counters', 'get'), key).toBe(canReadGmProjections(accessViewerOf(key)) ? 'allow' : 'deny');
     }
-    expect(decide('employee', 'board_counters', 'get')).toBe('allow');
-    expect(decide('outsider', 'board_counters', 'get')).toBe('deny');
+    expect(decide('employee', 'board_counters', 'get')).toBe('deny');
+    expect(decide('viewer', 'board_counters', 'get')).toBe('deny');
   });
 });
 

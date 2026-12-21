@@ -35,12 +35,10 @@ export const SCREEN_SOURCES: readonly ScreenDataSources[] = [
     audience: ACTIVE_SUBJECTS,
     audienceLabel: 'ทุกบัญชีที่ใช้งานได้',
     firestore: [
-      { resource: 'request_summaries', operations: ['list'], use: 'query งานเปิด / รอยืนยัน / ปิด 7 วัน แบบแบ่งหน้า (§6.11) — งานลับไม่มี document' },
-      { resource: 'board_counters', operations: ['get'], use: '“งานภายใน X รายการ” จาก document public เท่านั้น' },
+      { resource: 'viewer_jobs', operations: ['list'], use: 'TP04: การ์ดเฉพาะงานที่เปิดชื่อได้ (D-TP-35 `title`) แบบแบ่งหน้า (§6.11)' },
       { resource: 'locations', operations: ['list'], use: 'ชื่อสถานที่บนการ์ดและ filter' },
-      { resource: 'areas', operations: ['list'], use: 'ชื่อบริเวณบนการ์ด' },
     ],
-    api: [],
+    api: ['TP04: จำนวนงานเปิดที่เห็นแค่จำนวน ต่อหมวด (GET /api/viewer/counts) — งานลับ/#HR & Payroll ไม่นับ'],
     questions: [],
   },
   {
@@ -63,10 +61,10 @@ export const SCREEN_SOURCES: readonly ScreenDataSources[] = [
     audienceLabel: 'ทุกบัญชีที่ใช้งานได้',
     firestore: [
       { resource: 'gm_profile_summaries', operations: ['list'], use: 'presence และงานที่กำลังทำแบบปลอดภัย (งานลับเป็น “งานภายใน”)' },
-      { resource: 'request_summaries', operations: ['list'], use: 'บอร์ดย่อ: จำนวน 5 สถานะและการ์ดล่าสุด' },
-      { resource: 'board_counters', operations: ['get'], use: '“งานภายใน X รายการ”' },
+      { resource: 'viewer_jobs', operations: ['list'], use: 'บอร์ดย่อ: การ์ดล่าสุดของงานที่เปิดชื่อได้ (TP04)' },
     ],
     api: [
+      'TP04: จำนวนงานที่เห็นแค่จำนวน ต่อหมวด (GET /api/viewer/counts); “งานภายใน X รายการ” (board_counters) เฉพาะ GM',
       'ชื่อ/เลขงานลับที่ GM กำลังทำ เฉพาะผู้ดูที่มีสิทธิ์ (endpoint ส่วนบุคคล ตรวจ ACL, §6.4.1)',
       'เจ้าของ profile เปลี่ยน presence/ลา ผ่าน command',
     ],
@@ -94,9 +92,11 @@ export const SCREEN_SOURCES: readonly ScreenDataSources[] = [
     audienceLabel: 'ทุกบัญชีที่ใช้งานได้',
     firestore: [
       { resource: 'user_state.own', operations: ['list'], use: 'งานที่ฉันเป็น related หรือ watcher (relation type)' },
-      { resource: 'request_summaries', operations: ['get'], use: 'งานที่ติดตาม: “ติดตามอยู่ — ดูข้อมูลสรุป” (Part 3 Addendum)' },
     ],
-    api: ['สรุปการ์ดของงานที่ฉันเป็น related — API ตรวจ ACL ปัจจุบัน (งานลับเฉพาะเมื่อได้รับการยืนยัน, D-ACL-2)'],
+    api: [
+      'งานที่ติดตาม: “ติดตามอยู่ — ดูข้อมูลสรุป” จาก GET /api/me/requests (TP04: request_summaries เป็นของ GM แล้ว; หน้านี้อยู่หลังสวิตช์ฟอร์มแจ้งซ่อม, D-TP-18)',
+      'สรุปการ์ดของงานที่ฉันเป็น related — API ตรวจ ACL ปัจจุบัน (งานลับเฉพาะเมื่อได้รับการยืนยัน, D-ACL-2)',
+    ],
     questions: [],
   },
   {
@@ -141,11 +141,13 @@ export const SCREEN_SOURCES: readonly ScreenDataSources[] = [
     audience: ['watcher'],
     audienceLabel: 'ผู้แจ้งเพิ่ม (watcher)',
     firestore: [
-      { resource: 'request_summaries', operations: ['get'], use: 'มุมมองสรุปเท่านั้น (งานกลายเป็นลับ → ไม่มี document)' },
       { resource: 'locations', operations: ['get'], use: 'ชื่อสถานที่' },
       { resource: 'areas', operations: ['get'], use: 'ชื่อบริเวณ' },
     ],
-    api: ['หมายเหตุ/รูปที่ตัวเองแจ้งเพิ่ม (contribution ใน gm_history) — API คืนเฉพาะของตัวเอง'],
+    api: [
+      'มุมมองสรุปเท่านั้น (งานกลายเป็นลับ → ไม่มีสรุป) — TP04: request_summaries เป็นของ GM แล้ว ต้องมี endpoint สรุปของงานที่ติดตาม (FU-63; หลังสวิตช์ฟอร์มแจ้งซ่อม)',
+      'หมายเหตุ/รูปที่ตัวเองแจ้งเพิ่ม (contribution ใน gm_history) — API คืนเฉพาะของตัวเอง',
+    ],
     questions: [],
   },
   {

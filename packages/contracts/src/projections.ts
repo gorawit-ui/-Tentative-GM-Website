@@ -1,11 +1,12 @@
 // Projections of one `requests/{id}` document (S09: Part 6 §6.4/§6.4.1/§6.11, C6, C11, U1, U3, U4):
 //   public  `request_summaries/{id}`     — allowlist, never for a confidential request
 //   GM      `gm_request_summaries/{id}`  — board for GM, confidential included, with the stale flag
+//   viewer  `viewer_jobs/{id}`           — TP04 (D-TP-35): only jobs whose title a viewer may read
 //   detail  `requests/{id}`              — the restricted layer itself, known fields only
 // plus the company-wide `internal_board_count` for confidential requests. Pure: the caller passes
 // `now`, the work calendar and display names; nothing here reads Firestore.
 import { staleState, type CalendarSnapshot, type Instant } from '@gm/time';
-import { DEFAULT_PRIORITY, OPEN_STATUSES, type HeldFromStatus, type Priority, type TopicCode } from '@gm/domain';
+import { DEFAULT_PRIORITY, OPEN_STATUSES, type HeldFromStatus, type Priority, type PublicDisclosure, type TopicCode } from '@gm/domain';
 import {
   splitRequestRecord,
   type RequesterNotNotifiedDocument,
@@ -20,6 +21,7 @@ import {
   watcherCount,
   type RequestSummaryDocument,
 } from './request-summary';
+import { toViewerJobDocument, viewerDisclosureOf, type ViewerJobDocument } from './viewer-jobs';
 
 export interface ProjectionContext {
   readonly now: Instant;
@@ -41,6 +43,8 @@ export interface GmRequestSummaryDocument {
   readonly topic?: TopicCode;
   /** TP02 (D-TP-7): always shown; no stored priority = P4 “7 days”. */
   readonly priority: Priority;
+  /** TP04 (D-TP-35): how a viewer may see this job — the API counts `count_only` jobs from this. */
+  readonly viewer_disclosure: PublicDisclosure;
   readonly source: RequestRecord['source'];
   readonly origin: RequestRecord['origin'];
   readonly location_id?: string;
@@ -98,6 +102,8 @@ export type RequestDetailDocument = RequestDocument & {
 
 export interface RequestProjections {
   readonly public: RequestSummaryDocument | null;
+  /** TP04: `viewer_jobs/{id}`; `null` = no document (count only, confidential, HR & Payroll). */
+  readonly viewer: ViewerJobDocument | null;
   readonly gm: GmRequestSummaryDocument;
   readonly detail: RequestDetailDocument;
   /** `gm_request_details/{id}`: watcher list and confidential note, GM only (D-S09-5). */
@@ -166,6 +172,7 @@ export function toGmRequestSummaryDocument(
     request_id: requestId,
     ...pick(request, GM_COPIED_FIELDS),
     priority: request.priority ?? DEFAULT_PRIORITY,
+    viewer_disclosure: viewerDisclosureOf(request),
     awaiting_confirmation: isAwaitingConfirmation(request),
     ...(assigneeLabel === undefined ? {} : { assignee_label: assigneeLabel }),
     ...(waitingOn === undefined ? {} : { waiting_on_kind: waitingOn.kind }),
@@ -203,6 +210,7 @@ export function toRequestDetailDocument(request: RequestRecord, context: Pick<Pr
 export function buildRequestProjections(requestId: string, request: RequestRecord, context: ProjectionContext): RequestProjections {
   return {
     public: toRequestSummaryDocument(requestId, request, context),
+    viewer: toViewerJobDocument(requestId, request, context),
     gm: toGmRequestSummaryDocument(requestId, request, context),
     detail: toRequestDetailDocument(request, context),
     gmDetail: splitRequestRecord(request).gmDetail,

@@ -153,6 +153,8 @@ export const OTHER_PERSON_ID = 'acl.someone.else@tdfb.co';
 
 export const GENERAL_REQUEST_ID = 'req-acl-general';
 export const SECRET_REQUEST_ID = 'req-acl-secret';
+/** TP04: a GM task whose title a viewer may read (#ซ่อมบำรุง), so it has a `viewer_jobs` document. */
+export const VIEWER_TITLE_REQUEST_ID = 'req-acl-viewer-title';
 const T0 = Date.parse('2026-12-28T09:00:00+07:00');
 
 const BASE_REQUEST: RequestRecord = {
@@ -206,6 +208,27 @@ export const SAMPLE_REQUESTS: Readonly<Record<string, RequestRecord>> = {
     confidential_grant_ids: [personOf('related_person'), personOf('waiting_party'), personOf('viewer_related')],
     watcher_ids: [],
   },
+  [VIEWER_TITLE_REQUEST_ID]: {
+    request_number: 'DEV-0903',
+    type: 'gm_task',
+    source: 'trello',
+    origin: 'gm_initiated',
+    created_by_id: personOf('gm_staff'),
+    created_at: T0,
+    summary_title: 'ซ่อมไฟทางเดินโกดัง',
+    category: 'assets_facilities',
+    topic: 'asset_maintenance',
+    priority: 'urgent',
+    location_id: 'loc-wh300',
+    assignee_id: personOf('gm_staff'),
+    is_confidential: false,
+    related_person_ids: [],
+    watcher_ids: [],
+    status: 'in_progress',
+    revision: 2,
+    last_updated_at: T0,
+    completion_cycle_id: 0,
+  },
 };
 
 const COMPANY = snapshotCalendar({ timeZone: 'Asia/Bangkok', openWeekdays: [1, 2, 3, 4, 5], holidays: ['2026-12-31', '2027-01-01'] });
@@ -222,6 +245,7 @@ export function seedDocuments(): ReadonlyMap<string, object> {
     });
     docs.set(`requests/${id}`, projections.detail);
     if (projections.public !== null) docs.set(`request_summaries/${id}`, projections.public);
+    if (projections.viewer !== null) docs.set(`viewer_jobs/${id}`, projections.viewer);
     docs.set(`gm_request_summaries/${id}`, projections.gm);
     docs.set(`gm_request_details/${id}`, projections.gmDetail);
     for (const child of ['history/evt-1', 'comments/cmt-1', 'gm_history/gmh-1', 'waiting_intervals/1', 'hold_intervals/h000001']) {
@@ -306,11 +330,32 @@ const deniedEverywhere = (key: string, path: string, description: string): AclRe
 
 export const RESOURCES: readonly AclResource[] = [
   {
+    key: 'viewer_jobs',
+    description: 'สรุปสำหรับคนนอกทีมของงานที่เปิดชื่อได้ (D-TP-35 `title`): ทุกบัญชีที่ใช้งานได้ (TP04, D-TP-44)',
+    path: `viewer_jobs/${VIEWER_TITLE_REQUEST_ID}`,
+    collectionPath: 'viewer_jobs',
+    allow: readFor(ACTIVE_SUBJECTS),
+  },
+  {
+    key: 'viewer_jobs.count_only_absent',
+    description: 'งานที่เห็นแค่จำนวน (เช่น งานทรัพย์สินไม่มีหัวข้อ) ไม่มี document: เปิดด้วย ID ตรงถูกปฏิเสธทุก role (TP04); list collection ได้ตามแถวบน',
+    path: `viewer_jobs/${GENERAL_REQUEST_ID}`,
+    collectionPath: 'viewer_jobs',
+    allow: readFor(ACTIVE_SUBJECTS, ['list']),
+  },
+  {
+    key: 'viewer_jobs.confidential_absent',
+    description: 'งานลับ/#HR & Payroll ไม่มี document: เปิดด้วย ID ตรงถูกปฏิเสธทุก role (TP04)',
+    path: `viewer_jobs/${SECRET_REQUEST_ID}`,
+    collectionPath: 'viewer_jobs',
+    allow: readFor(ACTIVE_SUBJECTS, ['list']),
+  },
+  {
     key: 'request_summaries',
-    description: 'สรุปสาธารณะของงานไม่ลับ: ทุกบัญชีที่ใช้งานได้ (§6.5)',
+    description: 'สรุปเดิมของงานไม่ลับ (มีชื่องานทุกหมวด): GM เท่านั้นตั้งแต่ TP04 (D-TP-44); API ยังอ่านให้หน้าฟอร์มแจ้งซ่อม',
     path: `request_summaries/${GENERAL_REQUEST_ID}`,
     collectionPath: 'request_summaries',
-    allow: readFor(ACTIVE_SUBJECTS),
+    allow: readFor(GM_SUBJECTS),
   },
   {
     key: 'requests.general',
@@ -331,7 +376,7 @@ export const RESOURCES: readonly AclResource[] = [
     description: 'งานลับไม่มี document ที่นี่ เปิดแล้วไม่พบอะไร (กติกาเดียวกับ collection นี้)',
     path: `request_summaries/${SECRET_REQUEST_ID}`,
     collectionPath: 'request_summaries',
-    allow: readFor(ACTIVE_SUBJECTS),
+    allow: readFor(GM_SUBJECTS),
   },
   {
     key: 'gm_request_summaries',
@@ -387,10 +432,10 @@ export const RESOURCES: readonly AclResource[] = [
   deniedEverywhere('user_state.other', `user_state/${OTHER_PERSON_ID}/requests/${GENERAL_REQUEST_ID}`, 'ของคนอื่น'),
   {
     key: 'board_counters',
-    description: 'ตัวเลข “งานภายใน X รายการ” (งานลับที่ยังเปิด, D-S09-4): get document public เท่านั้น ไม่ list (D-ACL-3)',
+    description: 'ตัวเลข “งานภายใน X รายการ” (งานลับที่ยังเปิด, D-S09-4): GM เท่านั้นตั้งแต่ TP04 (D-TP-35 งานลับไม่นับแม้ในจำนวน); get document public เท่านั้น ไม่ list (D-ACL-3)',
     path: 'board_counters/public',
     collectionPath: 'board_counters',
-    allow: readFor(ACTIVE_SUBJECTS, ['get']),
+    allow: readFor(GM_SUBJECTS, ['get']),
   },
   deniedEverywhere('board_counters.other', 'board_counters/gm_only', 'document อื่นใน board_counters (ถ้ามีในอนาคต) ไม่เปิดให้ client (D-ACL-3)'),
   ...(['locations/loc-wh300', 'areas/area-wh300-pack-1', 'qr_codes/qr-acl-1', 'content_pages/contact', 'announcements/ann-1'] as const).map(
@@ -495,6 +540,9 @@ export function matrixCells(): readonly MatrixCell[] {
 
 /** How each resource reads in docs/spec/ACL-MATRIX.md (generic IDs, not the sample IDs). */
 const RESOURCE_PATTERNS: Readonly<Record<string, string>> = {
+  viewer_jobs: 'viewer_jobs/{id} (งานที่เปิดชื่อได้)',
+  'viewer_jobs.count_only_absent': 'viewer_jobs/{id} ของงานที่เห็นแค่จำนวน (ไม่มี document)',
+  'viewer_jobs.confidential_absent': 'viewer_jobs/{id} ของงานลับ / #HR & Payroll (ไม่มี document)',
   request_summaries: 'request_summaries/{id} (งานไม่ลับ)',
   'request_summaries.confidential_absent': 'request_summaries/{id} ของงานลับ (ไม่มี document)',
   'requests.general': 'requests/{id} (งานไม่ลับ)',

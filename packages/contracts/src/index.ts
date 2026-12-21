@@ -139,3 +139,4 @@ export {
   type PeopleRowProblem,
 } from './people-import';
 export { holdIntervalsForSla, type HoldIntervalDocument } from './hold-intervals';
+export { VIEWER_JOB_FIELDS, toViewerJobDocument, viewerDisclosureOf, type ViewerJobDocument } from './viewer-jobs';

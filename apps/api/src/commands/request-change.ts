@@ -26,6 +26,7 @@ import {
   GM_SUMMARIES_COLLECTION,
   OUTBOX_COLLECTION,
   PUBLIC_SUMMARIES_COLLECTION,
+  VIEWER_JOBS_COLLECTION,
   outboxDocument,
   REQUESTS_COLLECTION,
   type CommandResult,
@@ -174,6 +175,9 @@ export async function persistChange(
   // §6.4.1: a confidential request has no public summary.
   if (projections.public !== null) transaction.set(`${PUBLIC_SUMMARIES_COLLECTION}/${requestId}`, projections.public);
   else if (!record.is_confidential) transaction.delete(`${PUBLIC_SUMMARIES_COLLECTION}/${requestId}`);
+  // TP04: the viewer document follows every change (topic, confidential flag, status, PIC).
+  if (projections.viewer !== null) transaction.set(`${VIEWER_JOBS_COLLECTION}/${requestId}`, projections.viewer);
+  else transaction.delete(`${VIEWER_JOBS_COLLECTION}/${requestId}`);
   if (JSON.stringify(projections.gmDetail) !== JSON.stringify(splitRequestRecord(record).gmDetail)) {
     transaction.set(`${GM_REQUEST_DETAILS_COLLECTION}/${requestId}`, projections.gmDetail);
   }
@@ -242,6 +246,7 @@ export async function refreshRequestNames(
   const teams = waitedPerson === undefined || record.is_confidential || context.peopleDirectory.teamLabels === undefined ? new Map<string, string>() : await context.peopleDirectory.teamLabels(transaction, [waitedPerson]);
   const gmStored = await transaction.get(`${GM_SUMMARIES_COLLECTION}/${requestId}`);
   const publicStored = record.is_confidential ? undefined : await transaction.get(`${PUBLIC_SUMMARIES_COLLECTION}/${requestId}`);
+  const viewerStored = await transaction.get(`${VIEWER_JOBS_COLLECTION}/${requestId}`);
   const projections = buildRequestProjections(requestId, record, {
     now: context.now,
     workCalendar: context.workCalendar,
@@ -262,6 +267,10 @@ export async function refreshRequestNames(
   }
   if (projections.public !== null && !same(publicStored, projections.public)) {
     transaction.set(`${PUBLIC_SUMMARIES_COLLECTION}/${requestId}`, projections.public);
+    wrote = true;
+  }
+  if (projections.viewer !== null && !same(viewerStored, projections.viewer)) {
+    transaction.set(`${VIEWER_JOBS_COLLECTION}/${requestId}`, projections.viewer);
     wrote = true;
   }
   return wrote;

@@ -10,6 +10,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   GENERAL_REQUEST_ID,
   RESOURCES,
+  VIEWER_TITLE_REQUEST_ID,
   SAMPLE_REQUESTS,
   SECRET_REQUEST_ID,
   SUBJECTS,
@@ -44,6 +45,8 @@ async function writeRequest(id: string, record: RequestRecord): Promise<void> {
     await store.doc(`gm_request_details/${id}`).set(projections.gmDetail);
     if (projections.public === null) await store.doc(`request_summaries/${id}`).delete();
     else await store.doc(`request_summaries/${id}`).set(projections.public);
+    if (projections.viewer === null) await store.doc(`viewer_jobs/${id}`).delete();
+    else await store.doc(`viewer_jobs/${id}`).set(projections.viewer);
   });
 }
 
@@ -109,8 +112,9 @@ describe('S11: removing a related person (FU-03) takes effect on the very next r
     await assertFails(db('related_person').doc(DETAIL(id)).get());
     await assertSucceeds(db('waiting_party').doc(DETAIL(id)).get());
     await assertSucceeds(db('requester').doc(DETAIL(id)).get());
-    // The public summary is still there for everyone (U1): removal only takes the detail away.
-    await assertSucceeds(db('related_person').doc(`request_summaries/${id}`).get());
+    // The summary is still there (U1; GM-only since TP04): removal only takes the detail away.
+    expect((await assertSucceeds(db('gm_staff').doc(`request_summaries/${id}`).get())).exists).toBe(true);
+    await assertFails(db('related_person').doc(`request_summaries/${id}`).get());
   });
 
   it('confidential request: the grant goes with them, so they are refused at once', async () => {
@@ -140,9 +144,9 @@ describe('S11: flagging a request confidential later (D-ACL-2) withdraws everyon
     expect(stored.data()?.related_person_ids).toContain(personOf('related_person'));
   });
 
-  it('a kept person keeps reading; the public summary is gone for everyone (watchers included)', async () => {
+  it('a kept person keeps reading; the public summary is gone (TP04: watchers no longer read it directly)', async () => {
     const { id, record } = await freshCopy(GENERAL_REQUEST_ID);
-    await assertSucceeds(db('watcher').doc(`request_summaries/${id}`).get());
+    await assertFails(db('watcher').doc(`request_summaries/${id}`).get());
     const general = { ...aclState(record), type: 'document_request' as const };
     const { state } = markConfidential(general, {
       actor: GM,
@@ -153,8 +157,18 @@ describe('S11: flagging a request confidential later (D-ACL-2) withdraws everyon
     await writeRequest(id, withAcl({ ...record, type: 'document_request' }, state));
     await assertSucceeds(db('waiting_party').doc(DETAIL(id)).get());
     await assertFails(db('related_person').doc(DETAIL(id)).get());
-    const summary = await assertSucceeds(db('watcher').doc(`request_summaries/${id}`).get());
+    const summary = await assertSucceeds(db('gm_staff').doc(`request_summaries/${id}`).get());
     expect(summary.exists).toBe(false);
+  });
+
+  it('TP04: a title job flagged confidential leaves viewer_jobs — opening it by ID is refused from the next read', async () => {
+    const { id, record } = await freshCopy(VIEWER_TITLE_REQUEST_ID);
+    for (const key of ['viewer', 'employee'] as const) await assertSucceeds(db(key).doc(`viewer_jobs/${id}`).get());
+    const { state } = markConfidential(aclState(record), { actor: GM, now: T1, sensitivityReason: 'contract', keepRelatedPersonIds: [] });
+    await writeRequest(id, withAcl(record, state));
+    for (const key of ['viewer', 'employee', 'gm_staff'] as const) await assertFails(db(key).doc(`viewer_jobs/${id}`).get());
+    const page = await assertSucceeds(db('viewer').collection('viewer_jobs').limit(MAX_LIST_LIMIT).get());
+    expect(page.docs.map((doc) => doc.id)).not.toContain(id);
   });
 });
 
@@ -169,18 +183,19 @@ describe('S11: removing the confidential flag gives related persons their normal
       await assertSucceeds(db(key).doc(DETAIL(id)).get());
     }
     for (const key of ['employee', 'viewer', 'watcher', 'team_label_member'] as const) await assertFails(db(key).doc(DETAIL(id)).get());
-    // The public summary comes back with the next write.
-    await assertSucceeds(db('employee').doc(`request_summaries/${id}`).get());
+    // The summary comes back with the next write (GM-only since TP04); a documents job stays count-only for viewers.
+    expect((await assertSucceeds(db('gm_staff').doc(`request_summaries/${id}`).get())).exists).toBe(true);
+    await assertFails(db('employee').doc(`viewer_jobs/${id}`).get());
   });
 });
 
 describe('S11: watchers and team labels alone never open the restricted layer', () => {
-  it.each([GENERAL_REQUEST_ID, SECRET_REQUEST_ID])('%s: watcher and team-label member are refused; the summary stays open for them', async (requestId) => {
+  it.each([GENERAL_REQUEST_ID, SECRET_REQUEST_ID])('%s: watcher and team-label member are refused, the summary included (GM-only since TP04)', async (requestId) => {
     for (const key of ['watcher', 'team_label_member'] as const) {
       await assertFails(db(key).doc(DETAIL(requestId)).get());
       await assertFails(db(key).doc(`gm_request_details/${requestId}`).get());
     }
-    if (requestId === GENERAL_REQUEST_ID) await assertSucceeds(db('watcher').doc(`request_summaries/${requestId}`).get());
+    await assertFails(db('watcher').doc(`request_summaries/${requestId}`).get());
   });
 });
 

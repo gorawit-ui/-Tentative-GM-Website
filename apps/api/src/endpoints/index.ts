@@ -9,3 +9,4 @@ export { createUploadUrl, createViewUrl, finalizeUpload, type UploadPurpose, typ
 export { previewRelated, previewWaiting } from './previews';
 export { storageUrlSigner } from './url-signer';
 export { MAX_PUBLIC_CONTACTS, PUBLIC_CONTACT_TTL_MS, publicContactSource, publicContactsOf, type PublicContactSource } from './public-contact';
+export { readViewerCounts, type ViewerCounts } from './viewer';

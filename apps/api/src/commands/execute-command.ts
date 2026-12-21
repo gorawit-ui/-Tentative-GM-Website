@@ -69,6 +69,8 @@ export const REQUESTS_COLLECTION = 'requests';
 export const GM_REQUEST_DETAILS_COLLECTION = 'gm_request_details';
 export const PUBLIC_SUMMARIES_COLLECTION = 'request_summaries';
 export const GM_SUMMARIES_COLLECTION = 'gm_request_summaries';
+/** TP04 (D-TP-35/44): the viewer projection; a document only for jobs whose title a viewer may read. */
+export const VIEWER_JOBS_COLLECTION = 'viewer_jobs';
 /** A14 / FU-49: one guard per place + symptom serializes sends of the same repair (API only). */
 export const DUPLICATE_GUARDS_COLLECTION = 'duplicate_guards';
 export const BOARD_COUNTER_PATH = 'board_counters/public';
@@ -264,6 +266,7 @@ async function create(
   transaction.set(`${REQUESTS_COLLECTION}/${requestId}`, projections.detail);
   transaction.set(`${GM_REQUEST_DETAILS_COLLECTION}/${requestId}`, projections.gmDetail);
   transaction.set(`${GM_SUMMARIES_COLLECTION}/${requestId}`, projections.gm);
+  if (projections.viewer !== null) transaction.set(`${VIEWER_JOBS_COLLECTION}/${requestId}`, projections.viewer);
   if (projections.public !== null) {
     transaction.set(`${PUBLIC_SUMMARIES_COLLECTION}/${requestId}`, projections.public);
   } else {

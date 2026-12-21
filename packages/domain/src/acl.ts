@@ -26,9 +26,21 @@ export function isActiveViewer(viewer: AccessViewer | undefined): viewer is Acce
   return viewer !== undefined && viewer.corporate && viewer.enabled;
 }
 
-/** `request_summaries`, people picker, safe counters/profiles: every active employee (incl. Viewer). */
-export function canReadPublicSummaries(viewer: AccessViewer | undefined): boolean {
+/**
+ * TP04 (D-TP-35, D-TP-44): `viewer_jobs` — jobs whose title anyone outside the GM team may read —
+ * and the count-only numbers from the API: every active account (incl. Viewer).
+ */
+export function canReadViewerJobs(viewer: AccessViewer | undefined): boolean {
   return isActiveViewer(viewer);
+}
+
+/**
+ * `request_summaries` and the confidential `board_counters/public`: GM only since TP04 (D-TP-44) —
+ * the old public summary carries every non-confidential title (#HR & Payroll included), which
+ * D-TP-35 keeps from viewers. The API still reads it with the Admin SDK for the repair-intake screens.
+ */
+export function canReadPublicSummaries(viewer: AccessViewer | undefined): boolean {
+  return canReadGmProjections(viewer);
 }
 
 /** `gm_request_summaries` and other GM projections: active GM Staff / GM Admin. */

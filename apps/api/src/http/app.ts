@@ -45,6 +45,7 @@ import {
   type UploadPurpose,
   verifyCompanySignIn,
 } from '../endpoints/index';
+import { readViewerCounts } from '../endpoints/viewer';
 import { route as healthRoute } from '../routes';
 import { corsDecision } from './cors';
 
@@ -412,6 +413,13 @@ function routes(deps: HttpDeps): readonly Route[] {
         if (keys.length !== 1 || keys[0] !== 'activity_seq' || typeof seq !== 'number') throw new ApiError(400, 'BODY_INVALID');
         return { status: 200, body: await markSeen(api, token, params[0] ?? '', { activitySeq: seq }) };
       },
+    },
+    {
+      // TP04 (D-TP-35): open count-only jobs per category for any active account; numbers only.
+      name: 'viewer.counts',
+      method: 'GET',
+      pattern: /^\/api\/viewer\/counts$/,
+      handle: async ({ token }) => ({ status: 200, body: await readViewerCounts(api, token) }),
     },
     {
       name: 'me.awaiting_confirmation',

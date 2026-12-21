@@ -10,7 +10,7 @@
 - **การเขียนจาก client** (create / update / delete) ปฏิเสธทุก collection ทุก role — ทุกการเปลี่ยนแปลงผ่าน API ซึ่งตรวจสิทธิ์ด้วยกติกา domain ชุดเดียวกัน (Admin SDK ข้าม Rules)
 - **อ่าน**: `get` = เปิด document หนึ่งรายการ, `list` = query ทั้ง collection โดยไม่กรอง (Rules ไม่กรองผลให้) และ**ต้องมี limit ไม่เกิน 200** ไม่มี limit หรือเกินถูกปฏิเสธทุก collection (D-S10-4) หน้า “ดูทั้งหมด” แบ่งหน้าละ 50
 - บัญชีต้อง login ด้วย Google อีเมล @tdfb.co ที่ verified (ตรวจหลังแปลงเป็นตัวพิมพ์เล็ก TDFB.CO จึงเป็นโดเมนเดียวกัน ส่วนโดเมนหน้าตาคล้ายถูกปฏิเสธ, D-S10-5) และ `access/{uid}.enabled` = true; role อ่านจาก `access/{uid}` ไม่ใช่ custom claim
-- ขนาด matrix: 16 role × 48 collection/path × 5 operation = 3840 ช่อง อนุญาต 279 ช่อง ที่เหลือปฏิเสธ
+- ขนาด matrix: 16 role × 51 collection/path × 5 operation = 4080 ช่อง อนุญาต 277 ช่อง ที่เหลือปฏิเสธ
 
 ## สิทธิ์พื้นฐาน: ทุกบัญชีที่ใช้งานได้
 
@@ -18,12 +18,12 @@
 
 | Collection / path | อ่าน | เขียน | เงื่อนไข |
 |---|---|---|---|
-| `request_summaries/{id} (งานไม่ลับ)` | get, list | — | สรุปสาธารณะของงานไม่ลับ: ทุกบัญชีที่ใช้งานได้ (§6.5) |
-| `request_summaries/{id} ของงานลับ (ไม่มี document)` | get, list | — | งานลับไม่มี document ที่นี่ เปิดแล้วไม่พบอะไร (กติกาเดียวกับ collection นี้) |
+| `viewer_jobs/{id} (งานที่เปิดชื่อได้)` | get, list | — | สรุปสำหรับคนนอกทีมของงานที่เปิดชื่อได้ (D-TP-35 `title`): ทุกบัญชีที่ใช้งานได้ (TP04, D-TP-44) |
+| `viewer_jobs/{id} ของงานที่เห็นแค่จำนวน (ไม่มี document)` | list | — | งานที่เห็นแค่จำนวน (เช่น งานทรัพย์สินไม่มีหัวข้อ) ไม่มี document: เปิดด้วย ID ตรงถูกปฏิเสธทุก role (TP04); list collection ได้ตามแถวบน |
+| `viewer_jobs/{id} ของงานลับ / #HR & Payroll (ไม่มี document)` | list | — | งานลับ/#HR & Payroll ไม่มี document: เปิดด้วย ID ตรงถูกปฏิเสธทุก role (TP04) |
 | `access/{uid ของตัวเอง}` | get | — | access ของตัวเองเท่านั้น (บัญชีที่ปิดใช้งานก็อ่านได้ เพื่อให้หน้าเว็บบอกว่าถูกปิด, D-S09-6) |
 | `gm_profile_summaries/{person_id}` | get, list | — | สถานะที่อยู่/งานที่กำลังทำของ GM (งานลับแสดง “งานภายใน”): ทุกบัญชีที่ใช้งานได้ |
 | `user_state/{person_id ของตัวเอง}/requests/{id}` | get, list | — | สถานะอ่านแล้วของตัวเองเท่านั้น |
-| `board_counters/public` | get | — | ตัวเลข “งานภายใน X รายการ” (งานลับที่ยังเปิด, D-S09-4): get document public เท่านั้น ไม่ list (D-ACL-3) |
 | `locations/{id}` | get, list | — | ข้อมูลอ้างอิง: ทุกบัญชีที่ใช้งานได้ (§6.4) |
 | `areas/{id}` | get, list | — | ข้อมูลอ้างอิง: ทุกบัญชีที่ใช้งานได้ (§6.4) |
 | `qr_codes/{id}` | get, list | — | ข้อมูลอ้างอิง: ทุกบัญชีที่ใช้งานได้ (§6.4) |
@@ -106,11 +106,14 @@
 
 | Collection / path | อ่าน | เขียน | เงื่อนไข |
 |---|---|---|---|
+| `request_summaries/{id} (งานไม่ลับ)` | get, list | — | สรุปเดิมของงานไม่ลับ (มีชื่องานทุกหมวด): GM เท่านั้นตั้งแต่ TP04 (D-TP-44); API ยังอ่านให้หน้าฟอร์มแจ้งซ่อม |
 | `requests/{id} (งานไม่ลับ)` | get, list | — | รายละเอียดงาน พร้อมคู่ person_id + display_name ของผู้สร้าง ผู้ขอ ผู้รับผิดชอบ และ related (D-S10-1, D-S11-1; ไม่มีรายชื่อ watcher/หมายเหตุธงลับ): GM, ผู้ขอ, related รวมฝ่ายที่รอ; ถอด related แล้วอ่านไม่ได้ทันที (FU-03); list ทั้ง collection ได้เฉพาะ GM |
 | `requests/{id} (งานลับ)` | get, list | — | รายละเอียดงานลับ: GM, ผู้ขอ และคนใน confidential_grant_ids เท่านั้น ทุก role (D-ACL-2) |
+| `request_summaries/{id} ของงานลับ (ไม่มี document)` | get, list | — | งานลับไม่มี document ที่นี่ เปิดแล้วไม่พบอะไร (กติกาเดียวกับ collection นี้) |
 | `gm_request_summaries/{id}` | get, list | — | สรุปของ GM รวมงานลับ/stale: GM เท่านั้น |
 | `gm_request_details/{id}` | get, list | — | รายชื่อ watcher และหมายเหตุธงลับ: GM เท่านั้น (D-S09-5) |
 | `people_picker/{person_id}` | get, list | — | ชื่อ อีเมล และทีมสำหรับช่องเลือกคน: GM เท่านั้น เพราะช่องเลือกคนมีแค่ในงานของ GM (D-ACL-1) |
+| `board_counters/public` | get | — | ตัวเลข “งานภายใน X รายการ” (งานลับที่ยังเปิด, D-S09-4): GM เท่านั้นตั้งแต่ TP04 (D-TP-35 งานลับไม่นับแม้ในจำนวน); get document public เท่านั้น ไม่ list (D-ACL-3) |
 | `renewal_items/{id}` | get, list | — | ทะเบียนต่ออายุ: GM เท่านั้น |
 | `renewal_items/{id}/cycles/{cycle_id}` | get, list | — | รอบต่ออายุ: GM เท่านั้น |
 
@@ -120,11 +123,14 @@
 
 | Collection / path | อ่าน | เขียน | เงื่อนไข |
 |---|---|---|---|
+| `request_summaries/{id} (งานไม่ลับ)` | get, list | — | สรุปเดิมของงานไม่ลับ (มีชื่องานทุกหมวด): GM เท่านั้นตั้งแต่ TP04 (D-TP-44); API ยังอ่านให้หน้าฟอร์มแจ้งซ่อม |
 | `requests/{id} (งานไม่ลับ)` | get, list | — | รายละเอียดงาน พร้อมคู่ person_id + display_name ของผู้สร้าง ผู้ขอ ผู้รับผิดชอบ และ related (D-S10-1, D-S11-1; ไม่มีรายชื่อ watcher/หมายเหตุธงลับ): GM, ผู้ขอ, related รวมฝ่ายที่รอ; ถอด related แล้วอ่านไม่ได้ทันที (FU-03); list ทั้ง collection ได้เฉพาะ GM |
 | `requests/{id} (งานลับ)` | get, list | — | รายละเอียดงานลับ: GM, ผู้ขอ และคนใน confidential_grant_ids เท่านั้น ทุก role (D-ACL-2) |
+| `request_summaries/{id} ของงานลับ (ไม่มี document)` | get, list | — | งานลับไม่มี document ที่นี่ เปิดแล้วไม่พบอะไร (กติกาเดียวกับ collection นี้) |
 | `gm_request_summaries/{id}` | get, list | — | สรุปของ GM รวมงานลับ/stale: GM เท่านั้น |
 | `gm_request_details/{id}` | get, list | — | รายชื่อ watcher และหมายเหตุธงลับ: GM เท่านั้น (D-S09-5) |
 | `people_picker/{person_id}` | get, list | — | ชื่อ อีเมล และทีมสำหรับช่องเลือกคน: GM เท่านั้น เพราะช่องเลือกคนมีแค่ในงานของ GM (D-ACL-1) |
+| `board_counters/public` | get | — | ตัวเลข “งานภายใน X รายการ” (งานลับที่ยังเปิด, D-S09-4): GM เท่านั้นตั้งแต่ TP04 (D-TP-35 งานลับไม่นับแม้ในจำนวน); get document public เท่านั้น ไม่ list (D-ACL-3) |
 | `renewal_items/{id}` | get, list | — | ทะเบียนต่ออายุ: GM เท่านั้น |
 | `renewal_items/{id}/cycles/{cycle_id}` | get, list | — | รอบต่ออายุ: GM เท่านั้น |
 
@@ -156,16 +162,16 @@
 
 | Role | รายละเอียด `requests/{id}` | สรุปของ GM | รายชื่อ watcher / หมายเหตุธงลับ | ตัวเลข “งานภายใน” |
 |---|---|---|---|---|
-| ผู้ขอของงานตัวอย่าง (`requester`) | ได้ | ไม่ได้ | ไม่ได้ | ได้ |
-| related person ของงานตัวอย่าง และยืนยันสิทธิ์งานลับแล้ว (D-ACL-2) (`related_person`) | ได้ | ไม่ได้ | ไม่ได้ | ได้ |
-| related person ที่ไม่ได้รับการยืนยันให้คงสิทธิ์ตอนติดธงลับ (D-ACL-2) (`related_unconfirmed`) | ไม่ได้ | ไม่ได้ | ไม่ได้ | ได้ |
-| ผู้แจ้งเพิ่ม (watcher) อ่านได้เฉพาะสรุป (`watcher`) | ไม่ได้ | ไม่ได้ | ไม่ได้ | ได้ |
-| ผู้รับแจ้งของช่วงรอ (ถูกเพิ่มเป็น related ตาม C3) (`waiting_party`) | ได้ | ไม่ได้ | ไม่ได้ | ได้ |
-| พนักงานทั่วไปที่ไม่เกี่ยวกับงาน (`employee`) | ไม่ได้ | ไม่ได้ | ไม่ได้ | ได้ |
-| Viewer ที่ไม่เกี่ยวกับงาน (`viewer`) | ไม่ได้ | ไม่ได้ | ไม่ได้ | ได้ |
-| Viewer ที่ถูกเพิ่มเป็น related ชัดเจน และยืนยันสิทธิ์งานลับแล้ว (Part 2 F05, C3, D-ACL-2) (`viewer_related`) | ได้ | ไม่ได้ | ไม่ได้ | ได้ |
-| Viewer ที่เป็น related แต่ยังไม่ได้ยืนยันสิทธิ์งานลับ (D-ACL-2) (`viewer_unconfirmed`) | ไม่ได้ | ไม่ได้ | ไม่ได้ | ได้ |
-| คนในทีมที่ติด team_labels แต่ไม่ใช่ related (C4) (`team_label_member`) | ไม่ได้ | ไม่ได้ | ไม่ได้ | ได้ |
+| ผู้ขอของงานตัวอย่าง (`requester`) | ได้ | ไม่ได้ | ไม่ได้ | ไม่ได้ |
+| related person ของงานตัวอย่าง และยืนยันสิทธิ์งานลับแล้ว (D-ACL-2) (`related_person`) | ได้ | ไม่ได้ | ไม่ได้ | ไม่ได้ |
+| related person ที่ไม่ได้รับการยืนยันให้คงสิทธิ์ตอนติดธงลับ (D-ACL-2) (`related_unconfirmed`) | ไม่ได้ | ไม่ได้ | ไม่ได้ | ไม่ได้ |
+| ผู้แจ้งเพิ่ม (watcher) อ่านได้เฉพาะสรุป (`watcher`) | ไม่ได้ | ไม่ได้ | ไม่ได้ | ไม่ได้ |
+| ผู้รับแจ้งของช่วงรอ (ถูกเพิ่มเป็น related ตาม C3) (`waiting_party`) | ได้ | ไม่ได้ | ไม่ได้ | ไม่ได้ |
+| พนักงานทั่วไปที่ไม่เกี่ยวกับงาน (`employee`) | ไม่ได้ | ไม่ได้ | ไม่ได้ | ไม่ได้ |
+| Viewer ที่ไม่เกี่ยวกับงาน (`viewer`) | ไม่ได้ | ไม่ได้ | ไม่ได้ | ไม่ได้ |
+| Viewer ที่ถูกเพิ่มเป็น related ชัดเจน และยืนยันสิทธิ์งานลับแล้ว (Part 2 F05, C3, D-ACL-2) (`viewer_related`) | ได้ | ไม่ได้ | ไม่ได้ | ไม่ได้ |
+| Viewer ที่เป็น related แต่ยังไม่ได้ยืนยันสิทธิ์งานลับ (D-ACL-2) (`viewer_unconfirmed`) | ไม่ได้ | ไม่ได้ | ไม่ได้ | ไม่ได้ |
+| คนในทีมที่ติด team_labels แต่ไม่ใช่ related (C4) (`team_label_member`) | ไม่ได้ | ไม่ได้ | ไม่ได้ | ไม่ได้ |
 | GM Staff (`gm_staff`) | ได้ | ได้ | ได้ | ได้ |
 | GM Admin (`gm_admin`) | ได้ | ได้ | ได้ | ได้ |
 | บัญชีที่ปิดใช้งาน (เคยเป็น related และ GM) (`inactive`) | ไม่ได้ | ไม่ได้ | ไม่ได้ | ไม่ได้ |
@@ -179,12 +185,12 @@ watcher คือคนที่กด “แจ้งปัญหาเดี�
 
 อ่านได้:
 
-- `request_summaries/{id} (งานไม่ลับ)` (get, list) — สรุปสาธารณะของงานไม่ลับ: ทุกบัญชีที่ใช้งานได้ (§6.5)
-- `request_summaries/{id} ของงานลับ (ไม่มี document)` (get, list) — งานลับไม่มี document ที่นี่ เปิดแล้วไม่พบอะไร (กติกาเดียวกับ collection นี้)
+- `viewer_jobs/{id} (งานที่เปิดชื่อได้)` (get, list) — สรุปสำหรับคนนอกทีมของงานที่เปิดชื่อได้ (D-TP-35 `title`): ทุกบัญชีที่ใช้งานได้ (TP04, D-TP-44)
+- `viewer_jobs/{id} ของงานที่เห็นแค่จำนวน (ไม่มี document)` (list) — งานที่เห็นแค่จำนวน (เช่น งานทรัพย์สินไม่มีหัวข้อ) ไม่มี document: เปิดด้วย ID ตรงถูกปฏิเสธทุก role (TP04); list collection ได้ตามแถวบน
+- `viewer_jobs/{id} ของงานลับ / #HR & Payroll (ไม่มี document)` (list) — งานลับ/#HR & Payroll ไม่มี document: เปิดด้วย ID ตรงถูกปฏิเสธทุก role (TP04)
 - `access/{uid ของตัวเอง}` (get) — access ของตัวเองเท่านั้น (บัญชีที่ปิดใช้งานก็อ่านได้ เพื่อให้หน้าเว็บบอกว่าถูกปิด, D-S09-6)
 - `gm_profile_summaries/{person_id}` (get, list) — สถานะที่อยู่/งานที่กำลังทำของ GM (งานลับแสดง “งานภายใน”): ทุกบัญชีที่ใช้งานได้
 - `user_state/{person_id ของตัวเอง}/requests/{id}` (get, list) — สถานะอ่านแล้วของตัวเองเท่านั้น
-- `board_counters/public` (get) — ตัวเลข “งานภายใน X รายการ” (งานลับที่ยังเปิด, D-S09-4): get document public เท่านั้น ไม่ list (D-ACL-3)
 - `locations/{id}` (get, list) — ข้อมูลอ้างอิง: ทุกบัญชีที่ใช้งานได้ (§6.4)
 - `areas/{id}` (get, list) — ข้อมูลอ้างอิง: ทุกบัญชีที่ใช้งานได้ (§6.4)
 - `qr_codes/{id}` (get, list) — ข้อมูลอ้างอิง: ทุกบัญชีที่ใช้งานได้ (§6.4)
@@ -230,6 +236,7 @@ API ใช้ Admin SDK จึงข้าม Rules ทุก endpoint ตรว
 | `comments.general` | `requester`, `related_person`, `related_unconfirmed`, `waiting_party`, `viewer_related`, `viewer_unconfirmed`, `gm_staff`, `gm_admin` | คอมเมนต์ตามสิทธิ์รายละเอียดของงาน |
 | `comments.confidential` | `requester`, `related_person`, `waiting_party`, `viewer_related`, `gm_staff`, `gm_admin` | คอมเมนต์ของงานลับ |
 | `my_requests` | `requester`, `related_person`, `related_unconfirmed`, `watcher`, `waiting_party`, `employee`, `viewer`, `viewer_related`, `viewer_unconfirmed`, `team_label_member`, `gm_staff`, `gm_admin` | คำขอของฉัน: เฉพาะงานที่ยังมีสิทธิ์ ณ ตอนขอ (watcher เห็นแค่สรุป) |
+| `viewer_counts` | `requester`, `related_person`, `related_unconfirmed`, `watcher`, `waiting_party`, `employee`, `viewer`, `viewer_related`, `viewer_unconfirmed`, `team_label_member`, `gm_staff`, `gm_admin` | TP04: จำนวนงานเปิดที่เห็นแค่จำนวน ต่อหมวด (D-TP-35 `count_only`) — ตัวเลขเท่านั้น งานลับ/#HR & Payroll ไม่นับ: ทุกบัญชีที่ใช้งานได้ |
 | `awaiting_confirmation` | `requester`, `related_person`, `related_unconfirmed`, `watcher`, `waiting_party`, `employee`, `viewer`, `viewer_related`, `viewer_unconfirmed`, `team_label_member`, `gm_staff`, `gm_admin` | จำนวนงานรอฉันยืนยัน (D-S10-2) |
 | `view_url.general` | `requester`, `related_person`, `related_unconfirmed`, `waiting_party`, `viewer_related`, `viewer_unconfirmed`, `gm_staff`, `gm_admin` | ลิงก์ดูรูป GET 5 นาที: คนที่อ่านงานนั้นได้ |
 | `view_url.confidential` | `requester`, `related_person`, `waiting_party`, `viewer_related`, `gm_staff`, `gm_admin` | ลิงก์ดูรูปของงานลับ |
@@ -251,15 +258,15 @@ API ใช้ Admin SDK จึงข้าม Rules ทุก endpoint ตรว
 
 | หน้าจอ | ใครเปิด | Firestore (path · operation) | ผ่าน API | คำถามค้าง |
 |---|---|---|---|---|
-| บอร์ดสาธารณะ (UI-08 มุมมองสรุป) | ทุกบัญชีที่ใช้งานได้ | `request_summaries/{id} (งานไม่ลับ)` · list: query งานเปิด / รอยืนยัน / ปิด 7 วัน แบบแบ่งหน้า (§6.11) — งานลับไม่มี document<br>`board_counters/public` · get: “งานภายใน X รายการ” จาก document public เท่านั้น<br>`locations/{id}` · list: ชื่อสถานที่บนการ์ดและ filter<br>`areas/{id}` · list: ชื่อบริเวณบนการ์ด | — | — |
+| บอร์ดสาธารณะ (UI-08 มุมมองสรุป) | ทุกบัญชีที่ใช้งานได้ | `viewer_jobs/{id} (งานที่เปิดชื่อได้)` · list: TP04: การ์ดเฉพาะงานที่เปิดชื่อได้ (D-TP-35 `title`) แบบแบ่งหน้า (§6.11)<br>`locations/{id}` · list: ชื่อสถานที่บนการ์ดและ filter | TP04: จำนวนงานเปิดที่เห็นแค่จำนวน ต่อหมวด (GET /api/viewer/counts) — งานลับ/#HR & Payroll ไม่นับ | — |
 | บอร์ด GM (UI-08 มุมมองจัดการ) | GM Staff / GM Admin | `gm_request_summaries/{id}` · list: การ์ดทุกงานรวมงานลับ/stale แบบแบ่งหน้า<br>`people_picker/{person_id}` · list: filter คน, sheet มอบหมาย/รอผู้อื่น/เพิ่มคนในงานลับ (D-ACL-1)<br>`gm_profile_summaries/{person_id}` · list: presence/ลา ของ GM ใน sheet มอบหมาย<br>`locations/{id}` · list: ชื่อสถานที่<br>`areas/{id}` · list: ชื่อบริเวณ | ทุก action (รับ/มอบหมาย/รอ/เสร็จ/ยกเลิก/เปิดกลับ/ติดธงลับ) เป็น command ผ่าน API | — |
-| หน้าแรก — ทีม GM ตอนนี้ และบอร์ดย่อ (UI-02) | ทุกบัญชีที่ใช้งานได้ | `gm_profile_summaries/{person_id}` · list: presence และงานที่กำลังทำแบบปลอดภัย (งานลับเป็น “งานภายใน”)<br>`request_summaries/{id} (งานไม่ลับ)` · list: บอร์ดย่อ: จำนวน 5 สถานะและการ์ดล่าสุด<br>`board_counters/public` · get: “งานภายใน X รายการ” | ชื่อ/เลขงานลับที่ GM กำลังทำ เฉพาะผู้ดูที่มีสิทธิ์ (endpoint ส่วนบุคคล ตรวจ ACL, §6.4.1)<br>เจ้าของ profile เปลี่ยน presence/ลา ผ่าน command | — |
+| หน้าแรก — ทีม GM ตอนนี้ และบอร์ดย่อ (UI-02) | ทุกบัญชีที่ใช้งานได้ | `gm_profile_summaries/{person_id}` · list: presence และงานที่กำลังทำแบบปลอดภัย (งานลับเป็น “งานภายใน”)<br>`viewer_jobs/{id} (งานที่เปิดชื่อได้)` · list: บอร์ดย่อ: การ์ดล่าสุดของงานที่เปิดชื่อได้ (TP04) | TP04: จำนวนงานที่เห็นแค่จำนวน ต่อหมวด (GET /api/viewer/counts); “งานภายใน X รายการ” (board_counters) เฉพาะ GM<br>ชื่อ/เลขงานลับที่ GM กำลังทำ เฉพาะผู้ดูที่มีสิทธิ์ (endpoint ส่วนบุคคล ตรวจ ACL, §6.4.1)<br>เจ้าของ profile เปลี่ยน presence/ลา ผ่าน command | — |
 | หน้าแรก — แถบ “มี X งานรอคุณยืนยัน” (UI-02) | ผู้ขอ (ทุกบัญชีที่ใช้งานได้) | — | จำนวนงานที่ requester_id = ฉัน, status = completed และยังไม่มี closed_at (Part 2 Addendum) จาก endpoint ส่วนบุคคลเดียวกับคำขอของฉัน (D-S10-2) | — |
 | คำขอของฉัน — แท็บที่ฉันขอ (UI-06) | ทุกบัญชีที่ใช้งานได้ | `user_state/{person_id ของตัวเอง}/requests/{id}` · list: รายการงานของฉัน (relation type) และ last_seen_activity_seq สำหรับจุด “มีอัปเดตใหม่” | สรุปการ์ดของแต่ละงาน (สถานะ ผู้รับผิดชอบ รอใคร กำหนดยืนยัน) — API ตรวจ ACL ปัจจุบันก่อนคืน (§6.4 แถว user_state) | — |
-| คำขอของฉัน — แท็บเกี่ยวข้องกับฉัน รวมงานที่ติดตาม (UI-06) | ทุกบัญชีที่ใช้งานได้ | `user_state/{person_id ของตัวเอง}/requests/{id}` · list: งานที่ฉันเป็น related หรือ watcher (relation type)<br>`request_summaries/{id} (งานไม่ลับ)` · get: งานที่ติดตาม: “ติดตามอยู่ — ดูข้อมูลสรุป” (Part 3 Addendum) | สรุปการ์ดของงานที่ฉันเป็น related — API ตรวจ ACL ปัจจุบัน (งานลับเฉพาะเมื่อได้รับการยืนยัน, D-ACL-2) | — |
+| คำขอของฉัน — แท็บเกี่ยวข้องกับฉัน รวมงานที่ติดตาม (UI-06) | ทุกบัญชีที่ใช้งานได้ | `user_state/{person_id ของตัวเอง}/requests/{id}` · list: งานที่ฉันเป็น related หรือ watcher (relation type) | งานที่ติดตาม: “ติดตามอยู่ — ดูข้อมูลสรุป” จาก GET /api/me/requests (TP04: request_summaries เป็นของ GM แล้ว; หน้านี้อยู่หลังสวิตช์ฟอร์มแจ้งซ่อม, D-TP-18)<br>สรุปการ์ดของงานที่ฉันเป็น related — API ตรวจ ACL ปัจจุบัน (งานลับเฉพาะเมื่อได้รับการยืนยัน, D-ACL-2) | — |
 | รายละเอียด — ผู้ขอ (UI-07) | ผู้ขอของงาน | `requests/{id} (งานไม่ลับ)` · get: รายละเอียดงาน พร้อมชื่อผู้สร้าง ผู้ขอ ผู้รับผิดชอบ และ related เป็นคู่ person_id + display_name (D-S10-1, D-S11-1)<br>`requests/{id} (งานลับ)` · get: รายละเอียดงานลับของตัวเอง<br>`locations/{id}` · get: ชื่อสถานที่<br>`areas/{id}` · get: ชื่อบริเวณ | คอมเมนต์, history, ช่วงรอ, ลิงก์รูป (signed URL) — API ตรวจ parent ACL<br>ยืนยัน / ยังไม่เรียบร้อย / คอมเมนต์ / แนบรูป เป็น command | — |
 | รายละเอียด — related (UI-07) | related person ทุก role | `requests/{id} (งานไม่ลับ)` · get: รายละเอียดงานไม่ลับ พร้อมชื่อคนในงาน (D-S10-1; เห็นอีเมล related คนอื่นในงานเดียวกันได้, D-ACL-1)<br>`requests/{id} (งานลับ)` · get: งานลับ: เฉพาะคนใน confidential_grant_ids (D-ACL-2) — เฉพาะ `related_person`, `viewer_related`<br>`locations/{id}` · get: ชื่อสถานที่<br>`areas/{id}` · get: ชื่อบริเวณ | คอมเมนต์, history, ช่วงรอ, ลิงก์รูป — API ตรวจ parent ACL<br>คอมเมนต์ เป็น command | — |
 | รายละเอียด — ฝ่ายที่ถูกรอ (UI-07) | ผู้รับแจ้งของช่วงรอปัจจุบัน (เป็น related และได้รับการยืนยันในงานลับ) | `requests/{id} (งานไม่ลับ)` · get: รายละเอียดงานและ waiting_on<br>`requests/{id} (งานลับ)` · get: งานลับที่ได้รับการยืนยัน | ฉันเป็น recipient ของช่วงปัจจุบันหรือไม่ (recipients อยู่ใน waiting_intervals ที่ client อ่านตรงไม่ได้)<br>“ฝั่งฉันเรียบร้อยแล้ว” เป็น command | — |
-| รายละเอียด — watcher (UI-07 มุมมอง summary-only) | ผู้แจ้งเพิ่ม (watcher) | `request_summaries/{id} (งานไม่ลับ)` · get: มุมมองสรุปเท่านั้น (งานกลายเป็นลับ → ไม่มี document)<br>`locations/{id}` · get: ชื่อสถานที่<br>`areas/{id}` · get: ชื่อบริเวณ | หมายเหตุ/รูปที่ตัวเองแจ้งเพิ่ม (contribution ใน gm_history) — API คืนเฉพาะของตัวเอง | — |
+| รายละเอียด — watcher (UI-07 มุมมอง summary-only) | ผู้แจ้งเพิ่ม (watcher) | `locations/{id}` · get: ชื่อสถานที่<br>`areas/{id}` · get: ชื่อบริเวณ | มุมมองสรุปเท่านั้น (งานกลายเป็นลับ → ไม่มีสรุป) — TP04: request_summaries เป็นของ GM แล้ว ต้องมี endpoint สรุปของงานที่ติดตาม (FU-63; หลังสวิตช์ฟอร์มแจ้งซ่อม)<br>หมายเหตุ/รูปที่ตัวเองแจ้งเพิ่ม (contribution ใน gm_history) — API คืนเฉพาะของตัวเอง | — |
 | ต่ออายุ (Infrastructure R4) | GM Staff / GM Admin | `renewal_items/{id}` · list: รายการ active เรียงตาม expires_on (§6.11)<br>`renewal_items/{id}/cycles/{cycle_id}` · list: รอบต่ออายุของรายการ<br>`gm_request_summaries/{id}` · get: สถานะงานต่ออายุที่เปิดแล้ว | เพิ่ม/แก้/ปิดรอบ/archive/import เป็น command | — |
 | Dashboard / Scorecard / CSV (UI-11, ด่าน B) | GM (full scope) และ Viewer (public scope) | — | aggregate ตาม scope + visibility_epoch — client ไม่อ่าน dashboard_public / dashboard_gm / scorecards ตรง (§6.4) | — |

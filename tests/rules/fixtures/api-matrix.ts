@@ -26,7 +26,8 @@ export type ApiEndpointKind =
   | 'mark_seen'
   | 'waiting_preview'
   | 'related_preview'
-  | 'gm_history';
+  | 'gm_history'
+  | 'viewer_counts';
 
 export interface ApiEndpoint {
   readonly key: string;
@@ -58,6 +59,12 @@ export const API_ENDPOINTS: readonly ApiEndpoint[] = [
   { key: 'comments.general', kind: 'comments', requestId: GENERAL_REQUEST_ID, description: 'คอมเมนต์ตามสิทธิ์รายละเอียดของงาน', allow: DETAIL_SUBJECTS },
   { key: 'comments.confidential', kind: 'comments', requestId: SECRET_REQUEST_ID, description: 'คอมเมนต์ของงานลับ', allow: CONFIDENTIAL_DETAIL_SUBJECTS },
   { key: 'my_requests', kind: 'my_requests', description: 'คำขอของฉัน: เฉพาะงานที่ยังมีสิทธิ์ ณ ตอนขอ (watcher เห็นแค่สรุป)', allow: ACTIVE_SUBJECTS },
+  {
+    key: 'viewer_counts',
+    kind: 'viewer_counts',
+    description: 'TP04: จำนวนงานเปิดที่เห็นแค่จำนวน ต่อหมวด (D-TP-35 `count_only`) — ตัวเลขเท่านั้น งานลับ/#HR & Payroll ไม่นับ: ทุกบัญชีที่ใช้งานได้',
+    allow: ACTIVE_SUBJECTS,
+  },
   { key: 'awaiting_confirmation', kind: 'awaiting_confirmation', description: 'จำนวนงานรอฉันยืนยัน (D-S10-2)', allow: ACTIVE_SUBJECTS },
   { key: 'view_url.general', kind: 'view_url', requestId: GENERAL_REQUEST_ID, description: 'ลิงก์ดูรูป GET 5 นาที: คนที่อ่านงานนั้นได้', allow: DETAIL_SUBJECTS },
   { key: 'view_url.confidential', kind: 'view_url', requestId: SECRET_REQUEST_ID, description: 'ลิงก์ดูรูปของงานลับ', allow: CONFIDENTIAL_DETAIL_SUBJECTS },

@@ -119,7 +119,7 @@ export const PRIVATE_REQUEST_FIELDS = [
   'confidential_grant_ids',
   'auto_close_due_at',
   'revision',
-  // TP02: until the viewer rule (TP04, D-TP-35) decides what a viewer may see
+  // TP02/TP04: never in this summary; topic/priority reach viewers only through viewer_jobs (D-TP-44)
   'topic',
   'priority',
   'held_from_status',

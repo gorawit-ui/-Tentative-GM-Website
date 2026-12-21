@@ -27,6 +27,7 @@ import {
   markSeen,
   previewRelated,
   previewWaiting,
+  readViewerCounts,
 } from '../../apps/api/src/endpoints/index';
 import { GENERAL_REQUEST_ID, SAMPLE_REQUESTS, SECRET_REQUEST_ID, SUBJECTS, SUBJECT_KEYS, accessViewerOf, seedDocuments, type SubjectKey } from '../rules/fixtures/acl-matrix';
 import { API_ENDPOINTS, apiCells, type ApiEndpoint } from '../rules/fixtures/api-matrix';
@@ -180,6 +181,8 @@ async function call(endpoint: ApiEndpoint, token: string | undefined): Promise<u
       return listMyRequests(deps, token);
     case 'awaiting_confirmation':
       return countAwaitingConfirmation(deps, token);
+    case 'viewer_counts':
+      return readViewerCounts(deps, token);
     case 'view_url':
       return createViewUrl(deps, token, { requestId, objectPath: pathOf(requestId, ATTACHMENT) });
     case 'upload_url.attachment':
@@ -259,6 +262,10 @@ describe('every subject × every read/file endpoint matches the API matrix', () 
           case 'awaiting_confirmation':
             expect(result).toEqual({ count: key === 'requester' ? 1 : 0 });
             break;
+          case 'viewer_counts':
+            // The open count-only sample (a repair without a topic) counts; the confidential one and the title job do not.
+            expect(result).toEqual({ counts: expect.objectContaining({ assets_facilities: 1, documents_admin: 0 }) });
+            break;
           case 'view_url':
             expect(result.url).toContain(pathOf(cell.endpoint.requestId!, ATTACHMENT));
             expect(expiresSeconds(result.url!)).toBe(String(VIEW_URL_TTL_SECONDS));
@@ -285,7 +292,7 @@ describe('every subject × every read/file endpoint matches the API matrix', () 
   });
 
   it('covers every endpoint of the matrix', () => {
-    expect(new Set(API_ENDPOINTS.map((endpoint) => endpoint.kind)).size).toBe(13);
+    expect(new Set(API_ENDPOINTS.map((endpoint) => endpoint.kind)).size).toBe(14);
   });
 });
 
