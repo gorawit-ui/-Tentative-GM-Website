@@ -11,11 +11,15 @@
 import {
   GM_CATEGORY_KEYS,
   MAX_KNOWN_DUPLICATES,
+  PRIORITIES,
   SENSITIVITY_REASONS,
+  TOPICS,
   SENSITIVITY_SUBJECTS,
   type GmCategory,
+  type Priority,
   type SensitivityReason,
   type SensitivitySubject,
+  type TopicCode,
 } from '@gm/domain';
 import {
   ContractRejected,
@@ -48,6 +52,8 @@ export const COMMAND_TYPES = [
   'report_not_resolved',
   'cancel_request',
   'reopen_request',
+  'hold_request',
+  'release_hold',
   'enter_waiting',
   'change_waiting_party',
   'follow_up',
@@ -68,6 +74,9 @@ export const LIFECYCLE_COMMAND_TYPES = [
   'report_not_resolved',
   'cancel_request',
   'reopen_request',
+  // TP02 (D-TP-8/38): GM puts a request on hold and releases it.
+  'hold_request',
+  'release_hold',
 ] as const satisfies readonly CommandType[];
 export type LifecycleCommandType = (typeof LIFECYCLE_COMMAND_TYPES)[number];
 
@@ -134,6 +143,10 @@ export interface CreateGmTaskPayload extends RelatedChoicePayload {
   readonly description?: string;
   readonly mark_confidential?: boolean;
   readonly confidential_note?: string;
+  /** TP02 (D-TP-10): a master topic code of `category` (the domain checks the pair). */
+  readonly topic?: TopicCode;
+  /** TP02 (D-TP-7): absent = P4 “7 days”. */
+  readonly priority?: Priority;
 }
 
 export interface WatchRequestPayload {
@@ -168,6 +181,11 @@ export interface ReportNotResolvedPayload extends RevisionedPayload {
 
 export interface ReasonPayload extends RevisionedPayload {
   readonly reason: string;
+}
+
+/** TP02: the GM's optional note on why (kept GM-only, in gm_history). */
+export interface HoldRequestPayload extends RevisionedPayload {
+  readonly reason?: string;
 }
 
 /** C3 `waiting_on` as submitted; no default (F3) — the domain refuses a missing or incomplete party. */
@@ -235,6 +253,8 @@ export type CommandEnvelope =
   | Envelope<'report_not_resolved', ReportNotResolvedPayload>
   | Envelope<'cancel_request', ReasonPayload>
   | Envelope<'reopen_request', ReasonPayload>
+  | Envelope<'hold_request', HoldRequestPayload>
+  | Envelope<'release_hold', RevisionedPayload>
   | Envelope<'enter_waiting', WaitingPartyPayload>
   | Envelope<'change_waiting_party', WaitingPartyPayload>
   | Envelope<'follow_up', FollowUpPayload>
@@ -264,6 +284,8 @@ function maintenanceSelection(object: JsonObject, path: string): MaintenanceSele
     ...optional('description', optionalString(object, path, 'description')),
   };
 }
+
+const TOPIC_CODES = Object.keys(TOPICS) as TopicCode[];
 
 const MAINTENANCE_FIELDS = ['location_id', 'area_id', 'symptom_key', 'description'] as const;
 
@@ -364,6 +386,8 @@ function payloadOf(type: CommandType, value: unknown): CommandEnvelope['payload'
         'description',
         'mark_confidential',
         'confidential_note',
+        'topic',
+        'priority',
         ...RELATED_FIELDS,
       ]);
       return {
@@ -371,6 +395,8 @@ function payloadOf(type: CommandType, value: unknown): CommandEnvelope['payload'
         category: enumField(payload, path, 'category', GM_CATEGORY_KEYS),
         sensitivity_subject: enumField(payload, path, 'sensitivity_subject', SENSITIVITY_SUBJECTS),
         ...optional('description', optionalString(payload, path, 'description')),
+        ...optional('topic', Object.hasOwn(payload, 'topic') ? enumField(payload, path, 'topic', TOPIC_CODES) : undefined),
+        ...optional('priority', Object.hasOwn(payload, 'priority') ? enumField(payload, path, 'priority', PRIORITIES) : undefined),
         ...confidentialChoice(payload, path),
         ...relatedChoice(payload, path),
       };
@@ -405,6 +431,12 @@ function payloadOf(type: CommandType, value: unknown): CommandEnvelope['payload'
       const payload = strictObject(value, path, ['request_id', 'expected_revision', 'reason']);
       return { ...revisioned(payload, path), reason: stringField(payload, path, 'reason') };
     }
+    case 'hold_request': {
+      const payload = strictObject(value, path, ['request_id', 'expected_revision', 'reason']);
+      return { ...revisioned(payload, path), ...optional('reason', optionalString(payload, path, 'reason')) };
+    }
+    case 'release_hold':
+      return revisioned(strictObject(value, path, ['request_id', 'expected_revision']), path);
     case 'enter_waiting':
     case 'change_waiting_party':
       return waitingParty(strictObject(value, path, ['request_id', 'expected_revision', 'waiting_on', 'notify', 'confirm_confidential_grant', 'note']), path);

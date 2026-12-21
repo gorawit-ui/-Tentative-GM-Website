@@ -119,6 +119,12 @@ export const PRIVATE_REQUEST_FIELDS = [
   'confidential_grant_ids',
   'auto_close_due_at',
   'revision',
+  // TP02: until the viewer rule (TP04, D-TP-35) decides what a viewer may see
+  'topic',
+  'priority',
+  'held_from_status',
+  'hold_started_at',
+  'hold_interval_seq',
   // D-S10-1 / D-S11-1: name pairs in requests/{id}
   'created_by_display',
   'requester_display',

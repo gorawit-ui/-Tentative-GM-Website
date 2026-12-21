@@ -5,7 +5,7 @@
 // plus the company-wide `internal_board_count` for confidential requests. Pure: the caller passes
 // `now`, the work calendar and display names; nothing here reads Firestore.
 import { staleState, type CalendarSnapshot, type Instant } from '@gm/time';
-import { OPEN_STATUSES } from '@gm/domain';
+import { DEFAULT_PRIORITY, OPEN_STATUSES, type HeldFromStatus, type Priority, type TopicCode } from '@gm/domain';
 import {
   splitRequestRecord,
   type RequesterNotNotifiedDocument,
@@ -37,6 +37,10 @@ export interface GmRequestSummaryDocument {
   readonly summary_title: string;
   readonly type: RequestRecord['type'];
   readonly category: RequestRecord['category'];
+  /** TP02 (D-TP-10): master topic; absent = none chosen. */
+  readonly topic?: TopicCode;
+  /** TP02 (D-TP-7): always shown; no stored priority = P4 “7 days”. */
+  readonly priority: Priority;
   readonly source: RequestRecord['source'];
   readonly origin: RequestRecord['origin'];
   readonly location_id?: string;
@@ -51,6 +55,9 @@ export interface GmRequestSummaryDocument {
   readonly waiting_on_label?: string;
   readonly waiting_since?: number;
   readonly waiting_party_responded?: boolean;
+  /** TP02 (D-TP-38): while on hold — where it came from and since when. */
+  readonly held_from_status?: HeldFromStatus;
+  readonly hold_started_at?: number;
   readonly created_at: number;
   readonly last_updated_at: number;
   readonly completed_at?: number;
@@ -111,6 +118,7 @@ const GM_COPIED_FIELDS = [
   'summary_title',
   'type',
   'category',
+  'topic',
   'source',
   'origin',
   'location_id',
@@ -121,6 +129,8 @@ const GM_COPIED_FIELDS = [
   'assignee_id',
   'waiting_since',
   'waiting_party_responded',
+  'held_from_status',
+  'hold_started_at',
   'created_at',
   'last_updated_at',
   'completed_at',
@@ -155,6 +165,7 @@ export function toGmRequestSummaryDocument(
   return {
     request_id: requestId,
     ...pick(request, GM_COPIED_FIELDS),
+    priority: request.priority ?? DEFAULT_PRIORITY,
     awaiting_confirmation: isAwaitingConfirmation(request),
     ...(assigneeLabel === undefined ? {} : { assignee_label: assigneeLabel }),
     ...(waitingOn === undefined ? {} : { waiting_on_kind: waitingOn.kind }),

@@ -184,15 +184,17 @@ describe('S11: watchers and team labels alone never open the restricted layer', 
   });
 });
 
-const CHILDREN = ['history', 'comments', 'gm_history', 'waiting_intervals'] as const;
+const CHILDREN = ['history', 'comments', 'gm_history', 'waiting_intervals', 'hold_intervals'] as const;
 const CHILD_DOC: Record<(typeof CHILDREN)[number], string> = {
   history: 'history/evt-1',
   comments: 'comments/cmt-1',
   gm_history: 'gm_history/gmh-1',
   waiting_intervals: 'waiting_intervals/1',
+  // TP02: hold intervals, API only like the waiting intervals.
+  hold_intervals: 'hold_intervals/h000001',
 };
 
-describe('S11: history, comments, gm_history and waiting intervals are API-only for every role', () => {
+describe('S11: history, comments, gm_history, waiting and hold intervals are API-only for every role', () => {
   describe.each(SUBJECT_KEYS)('%s', (key) => {
     it.each(CHILDREN)('%s: get, bounded list and collection-group query are refused', async (child) => {
       for (const requestId of [GENERAL_REQUEST_ID, SECRET_REQUEST_ID]) {

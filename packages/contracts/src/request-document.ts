@@ -10,10 +10,13 @@ import type {
   RequesterNoticeState,
   ClosureKind,
   GmCategory,
+  HeldFromStatus,
+  Priority,
   RequestOrigin,
   RequestStatus,
   RequestType,
   SensitivityReason,
+  TopicCode,
 } from '@gm/domain';
 
 export interface RequestRecord {
@@ -29,6 +32,10 @@ export interface RequestRecord {
   readonly summary_title: string;
   readonly description?: string;
   readonly category: GmCategory;
+  /** TP02 (D-TP-10): master topic of the category; absent = none chosen. */
+  readonly topic?: TopicCode;
+  /** TP02 (D-TP-7): absent = P4 “7 days”. */
+  readonly priority?: Priority;
   readonly location_id?: string;
   readonly area_id?: string;
   readonly symptom_key?: string;
@@ -65,6 +72,12 @@ export interface RequestRecord {
   readonly waiting_since?: number;
   readonly waiting_party_responded?: boolean;
   readonly responded_at?: number;
+  /** TP02 (D-TP-38): where the request was when held; only while `status` is `on_hold`. */
+  readonly held_from_status?: HeldFromStatus;
+  /** TP02: start of the current hold; only while `status` is `on_hold`. */
+  readonly hold_started_at?: number;
+  /** TP02: hold intervals ever opened (`hold_intervals/h{n}`, the current one is this number); absent = 0. */
+  readonly hold_interval_seq?: number;
   /** A04: waiting intervals ever opened on the request (the next one is + 1); absent = 0. */
   readonly waiting_interval_seq?: number;
   /** A04: business-date bucket of the last reminder (1 per business day per request, C3 / Part 6 §6.14). */
@@ -153,6 +166,8 @@ export const REQUEST_DOCUMENT_FIELDS = [
   'summary_title',
   'description',
   'category',
+  'topic',
+  'priority',
   'location_id',
   'area_id',
   'symptom_key',
@@ -182,6 +197,9 @@ export const REQUEST_DOCUMENT_FIELDS = [
   'responded_at',
   'waiting_interval_seq',
   'last_reminder_business_date',
+  'held_from_status',
+  'hold_started_at',
+  'hold_interval_seq',
 ] as const satisfies readonly (keyof RequestDocument)[];
 
 /** Splits a request into its two stored documents (D-S09-5); unknown fields are dropped. */

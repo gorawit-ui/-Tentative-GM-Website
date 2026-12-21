@@ -224,7 +224,7 @@ export function seedDocuments(): ReadonlyMap<string, object> {
     if (projections.public !== null) docs.set(`request_summaries/${id}`, projections.public);
     docs.set(`gm_request_summaries/${id}`, projections.gm);
     docs.set(`gm_request_details/${id}`, projections.gmDetail);
-    for (const child of ['history/evt-1', 'comments/cmt-1', 'gm_history/gmh-1', 'waiting_intervals/1']) {
+    for (const child of ['history/evt-1', 'comments/cmt-1', 'gm_history/gmh-1', 'waiting_intervals/1', 'hold_intervals/h000001']) {
       docs.set(`requests/${id}/${child}`, { request_id: id });
     }
   }
@@ -351,6 +351,7 @@ export const RESOURCES: readonly AclResource[] = [
   deniedEverywhere('requests.comments', `requests/${GENERAL_REQUEST_ID}/comments/cmt-1`, 'คอมเมนต์ผ่าน API เท่านั้น'),
   deniedEverywhere('requests.gm_history', `requests/${GENERAL_REQUEST_ID}/gm_history/gmh-1`, 'watcher contribution/ข้อมูล GM ผ่าน API'),
   deniedEverywhere('requests.waiting_intervals', `requests/${GENERAL_REQUEST_ID}/waiting_intervals/1`, 'ช่วงรอ/recipients ผ่าน API'),
+  deniedEverywhere('requests.hold_intervals', `requests/${GENERAL_REQUEST_ID}/hold_intervals/h000001`, 'ช่วงพักงาน (TP02) ผ่าน API'),
   deniedEverywhere('people', `people/${personOf('employee')}`, 'อีเมล/Slack ID: server เท่านั้น'),
   {
     key: 'people_picker',

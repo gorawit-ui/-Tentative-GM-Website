@@ -8,9 +8,12 @@
 //          user_state, focus release, the auto-close job of a completion that waits for the
 //          requester, outbox notices and the latest status notice per recipient (D-A06-6); FU-26:
 //          cancelling a waiting request also closes its interval document
+// TP02 (D-TP-8/17/38): hold / release on the same pipeline. A hold opens `hold_intervals/h{n}` (the
+// request keeps `hold_interval_seq`, `held_from_status`, `hold_started_at`); release or a cancel while
+// held closes it, read before any write. The GM's reason is GM-only (gm_history), no one is notified.
 // Auto-close is the same pipeline run by the worker's `auto_close` job (actor `system`): it rechecks
 // the latest state (§6.9), so it and the requester's answer close a request once.
-import { type CalendarSnapshotDocument, type LifecycleCommandEnvelope, type RequestRecord } from '@gm/contracts';
+import { type CalendarSnapshotDocument, type HoldIntervalDocument, type LifecycleCommandEnvelope, type RequestRecord } from '@gm/contracts';
 import {
   acceptRequest,
   autoCloseRequest,
@@ -18,6 +21,8 @@ import {
   canReadRequestDetail,
   completeRequest,
   confirmCompletion,
+  holdRequest,
+  releaseHold,
   isGm,
   allGmNoticeRecipients,
   releaseAssignment,
@@ -25,16 +30,18 @@ import {
   reportNotResolved,
   type Actor,
   type AutoCloseSkipReason,
+  type EndedHoldInterval,
   type LifecycleEvent,
   type LifecycleState,
 } from '@gm/domain';
 import type { Instant } from '@gm/time';
 import { fromCalendarSnapshotDocument, toCalendarSnapshotDocument } from '../calendar-snapshot';
-import { CommandRejected, type PeopleDirectory, type RoutingFacts } from './execute-command';
+import { CommandRejected, REQUESTS_COLLECTION, type PeopleDirectory, type RoutingFacts } from './execute-command';
 import { lifecycleOutbox, unassignedOutbox, type LifecycleNoticeKind, type OutboxEntry } from './outbox';
 import {
   advanced,
   currentState,
+  gmHistoryPath,
   loadRequest,
   persistChange,
   type LifecycleDirectories,
@@ -54,15 +61,30 @@ export function autoCloseJobId(requestId: string, completionCycleId: number): st
   return `auto_close-${requestId}-c${completionCycleId}`;
 }
 
-const GM_COMMANDS = new Set(['accept_request', 'complete_request', 'cancel_request', 'reopen_request']);
+const GM_COMMANDS = new Set(['accept_request', 'complete_request', 'cancel_request', 'reopen_request', 'hold_request', 'release_hold']);
+
+export const HOLD_INTERVALS = 'hold_intervals';
+
+/** TP02: `requests/{id}/hold_intervals/h{n}` (API only, like the waiting intervals). */
+export function holdIntervalPath(requestId: string, intervalId: number): string {
+  return `${REQUESTS_COLLECTION}/${requestId}/${HOLD_INTERVALS}/h${String(intervalId).padStart(6, '0')}`;
+}
+
+/** The hold interval open on this request, if it is on hold. */
+function currentHoldIntervalId(record: RequestRecord): number | undefined {
+  return record.status === 'on_hold' && record.hold_started_at !== undefined && (record.hold_interval_seq ?? 0) > 0 ? record.hold_interval_seq : undefined;
+}
 const WAITING_FIELDS = ['waiting_on', 'current_waiting_interval_id', 'waiting_since', 'waiting_party_responded', 'responded_at'] as const;
 
 /** The request as the domain sees it: lifecycle fields, plus (A04) the open waiting interval. */
 function toLifecycleState(record: RequestRecord, interval: StoredData | undefined): LifecycleState {
   const confirmation = record.confirmation_calendar_snapshot;
+  const held = record.status === 'on_hold' && record.hold_started_at !== undefined;
   return {
     ...toWaitingState(record, interval),
     ...(confirmation === undefined ? {} : { confirmationCalendarSnapshot: fromCalendarSnapshotDocument(confirmation) }),
+    // D-TP-38: no stored origin (an older hold) = back to the queue.
+    ...(held ? { heldFromStatus: record.held_from_status ?? 'queued', holdStartedAt: record.hold_started_at! } : {}),
   };
 }
 
@@ -76,6 +98,8 @@ function applyState(record: RequestRecord, state: LifecycleState, snapshot: Cale
     'closure_kind',
     'cancelled_at',
     'confirmation_calendar_snapshot',
+    'held_from_status',
+    'hold_started_at',
     // A request that is no longer waiting keeps no current-wait fields (its intervals keep the history).
     ...(state.status === 'waiting' ? [] : WAITING_FIELDS),
   ]);
@@ -93,6 +117,8 @@ function applyState(record: RequestRecord, state: LifecycleState, snapshot: Cale
     ...optional('closure_kind', state.closureKind),
     ...optional('cancelled_at', state.cancelledAt),
     ...optional('confirmation_calendar_snapshot', state.confirmationCalendarSnapshot === undefined ? undefined : snapshot),
+    ...(state.status === 'on_hold' ? optional('held_from_status', state.heldFromStatus) : {}),
+    ...(state.status === 'on_hold' ? optional('hold_started_at', state.holdStartedAt) : {}),
     ...advanced(record, now),
   };
 }
@@ -107,12 +133,16 @@ const NOTICE_KIND: Readonly<Record<LifecycleEvent['kind'], LifecycleNoticeKind |
   closed: undefined,
   // D-A10-2: the GMs hear it (unassignedOutbox), the requester's request just waits again.
   unassigned: undefined,
-  // D-TP-8: hold/release are not wired to commands yet (Trello sync, brief phase 3); no requester notice.
+  // D-TP-8: holding is the GM's own planning — no notice (the Trello comment is phase 3, D-TP-21).
   held: undefined,
   hold_released: undefined,
 };
 
-function historyDocument(event: LifecycleEvent, revision: number, autoCloseDueAt: Instant | undefined): Record<string, unknown> {
+function endedHoldDocument(intervalId: number, ended: EndedHoldInterval): Record<string, unknown> {
+  return { interval_id: intervalId, started_at: ended.startedAt, released_at: ended.releasedAt };
+}
+
+function historyDocument(event: LifecycleEvent, revision: number, autoCloseDueAt: Instant | undefined, holdIntervalId: number | undefined): Record<string, unknown> {
   return {
     kind: event.kind,
     at: event.at,
@@ -120,12 +150,15 @@ function historyDocument(event: LifecycleEvent, revision: number, autoCloseDueAt
     revision,
     ...(event.completionCycleId === undefined ? {} : { completion_cycle_id: event.completionCycleId }),
     ...(event.closureKind === undefined ? {} : { closure_kind: event.closureKind }),
-    ...(event.reason === undefined ? {} : { reason: event.reason }),
+    // TP02: the reason for a hold is the GM's own note (gm_history), not for the requester.
+    ...(event.reason === undefined || event.kind === 'held' ? {} : { reason: event.reason }),
+    ...(event.heldFromStatus === undefined ? {} : { held_from_status: event.heldFromStatus }),
     ...(event.resolutionSummary === undefined ? {} : { resolution_summary: event.resolutionSummary }),
     ...(event.previousAssigneeId === undefined ? {} : { previous_assignee_id: event.previousAssigneeId }),
     ...(event.kind === 'completed' && autoCloseDueAt !== undefined ? { auto_close_due_at: autoCloseDueAt } : {}),
     // FU-26: cancelling while waiting ends the open interval; history keeps it.
     ...(event.endedWaitingInterval === undefined ? {} : { ended_waiting_interval: endedIntervalDocument(event.endedWaitingInterval) }),
+    ...(event.endedHoldInterval === undefined || holdIntervalId === undefined ? {} : { ended_hold_interval: endedHoldDocument(holdIntervalId, event.endedHoldInterval) }),
   };
 }
 
@@ -147,6 +180,8 @@ function persist(
     readonly routing: RoutingFacts;
     readonly peopleDirectory: PeopleDirectory;
     readonly interval?: StoredData | undefined;
+    /** TP02: the stored open hold interval (read before any write), closed by release or cancel. */
+    readonly holdInterval?: StoredData | undefined;
     /** Notices built from the request after the change (D-A10-2: every GM on release). */
     readonly extraNotices?: (next: RequestRecord) => readonly OutboxEntry[];
   },
@@ -158,7 +193,9 @@ function persist(
     event.kind === 'completed' && state.confirmationCalendarSnapshot !== undefined
       ? toCalendarSnapshotDocument(state.confirmationCalendarSnapshot, { sourceCalendarId: 'company', snapshotAt: now })
       : record.confirmation_calendar_snapshot;
-  const next = applyState(record, state, snapshot, now);
+  const openHoldId = currentHoldIntervalId(record);
+  const newHoldId = event.kind === 'held' ? (record.hold_interval_seq ?? 0) + 1 : undefined;
+  const next = { ...applyState(record, state, snapshot, now), ...(newHoldId === undefined ? {} : { hold_interval_seq: newHoldId }) };
   const noticeKind = NOTICE_KIND[event.kind];
   const notices =
     noticeKind === undefined
@@ -197,7 +234,25 @@ function persist(
   if (event.endedWaitingInterval !== undefined) {
     extraWrites.push({ path: intervalPath(requestId, event.endedWaitingInterval.intervalId), data: exitedInterval(context.interval, event.endedWaitingInterval, 'cancelled') });
   }
-  return persistChange(transaction, loaded, { next, history: historyDocument(event, next.revision, next.auto_close_due_at), notices: allNotices, extraWrites }, context);
+  if (newHoldId !== undefined) {
+    const opened: HoldIntervalDocument = { interval_id: newHoldId, started_at: now, held_from_status: state.heldFromStatus ?? 'queued', opened_by_id: context.actorId };
+    extraWrites.push({ path: holdIntervalPath(requestId, newHoldId), data: opened });
+    if (event.reason !== undefined) {
+      extraWrites.push({ path: gmHistoryPath(requestId, next.revision), data: { kind: 'held', at: event.at, actor_id: event.actorId, revision: next.revision, reason: event.reason } });
+    }
+  }
+  if (event.endedHoldInterval !== undefined && openHoldId !== undefined) {
+    extraWrites.push({
+      path: holdIntervalPath(requestId, openHoldId),
+      data: {
+        ...(context.holdInterval ?? { interval_id: openHoldId, started_at: event.endedHoldInterval.startedAt, held_from_status: record.held_from_status ?? 'queued' }),
+        released_at: event.endedHoldInterval.releasedAt,
+        ended_by: event.kind === 'cancelled' ? 'cancelled' : 'released',
+        closed_by_id: context.actorId,
+      },
+    });
+  }
+  return persistChange(transaction, loaded, { next, history: historyDocument(event, next.revision, next.auto_close_due_at, openHoldId), notices: allNotices, extraWrites }, context);
 }
 
 function conflict(loaded: Loaded, command: LifecycleCommandEnvelope, actor: Actor): never {
@@ -241,6 +296,8 @@ export async function runLifecycleCommand(
 
   // A04: the open interval (its recipients), so a cancel can close it (FU-26).
   const interval = record.current_waiting_interval_id === undefined ? undefined : await transaction.get(intervalPath(loaded.requestId, record.current_waiting_interval_id));
+  const holdId = currentHoldIntervalId(record);
+  const holdInterval = holdId === undefined ? undefined : await transaction.get(holdIntervalPath(loaded.requestId, holdId));
   const state = toLifecycleState(record, interval);
   const routing = await context.routingDirectory.load(transaction);
   const outcome = (() => {
@@ -257,9 +314,13 @@ export async function runLifecycleCommand(
         return cancelRequest(state, { actor, now, reason: command.payload.reason });
       case 'reopen_request':
         return reopenRequest(state, { actor, now, reason: command.payload.reason });
+      case 'hold_request':
+        return holdRequest(state, { actor, now, reason: command.payload.reason });
+      case 'release_hold':
+        return releaseHold(state, { actor, now });
     }
   })();
-  return persist(transaction, loaded, outcome, { actorId: actor.personId, now, routing, peopleDirectory: context.peopleDirectory, interval });
+  return persist(transaction, loaded, outcome, { actorId: actor.personId, now, routing, peopleDirectory: context.peopleDirectory, interval, holdInterval });
 }
 
 export type AutoCloseOutcome =

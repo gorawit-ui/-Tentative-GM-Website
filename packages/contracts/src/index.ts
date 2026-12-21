@@ -137,3 +137,4 @@ export {
   type PeopleRowError,
   type PeopleRowProblem,
 } from './people-import';
+export { holdIntervalsForSla, type HoldIntervalDocument } from './hold-intervals';

@@ -1,5 +1,6 @@
 // Request creation rules (S04): type, origin (C2), summary_title (U2), default sensitivity (C6)
 // and the manual GM category (P7-UX-02). Pure: no Firestore, no clock, no network.
+import { PRIORITIES, TOPICS, type Priority, type TopicCode } from './trello-taxonomy';
 
 export const REQUEST_TYPES = ['maintenance', 'gm_task', 'document_request', 'document_intake'] as const;
 export type RequestType = (typeof REQUEST_TYPES)[number];
@@ -102,6 +103,10 @@ export type CreateRequestCommand =
       readonly category?: string | undefined;
       readonly sensitivitySubject: SensitivitySubject;
       readonly description?: string | undefined;
+      /** TP02 (D-TP-10): master topic code of the chosen category; optional. */
+      readonly topic?: string | undefined;
+      /** TP02 (D-TP-7): priority key; absent = P4 “7 days” on the board. */
+      readonly priority?: string | undefined;
     } & ConfidentialChoice &
       RelatedChoice);
 
@@ -117,6 +122,10 @@ export interface RequestDraft {
   readonly requesterNameText?: string;
   readonly summaryTitle: string;
   readonly category?: GmCategory;
+  /** TP02: master topic of a gm_task (D-TP-10), always of `category`. */
+  readonly topic?: TopicCode;
+  /** TP02: priority of a gm_task (D-TP-7); absent = DEFAULT_PRIORITY. */
+  readonly priority?: Priority;
   readonly locationId?: string;
   readonly areaId?: string;
   readonly symptomKey?: string;
@@ -300,6 +309,19 @@ function withRelated<T extends { readonly isConfidential: boolean; readonly requ
   return { ...draft, relatedPersonIds, confidentialGrantIds: relatedPersonIds };
 }
 
+/** TP02: the optional topic (must belong to the category, D-TP-10) and priority (D-TP-7) of a gm_task. */
+function taskLabels(category: GmCategory, topic: string | undefined, priority: string | undefined): { readonly topic?: TopicCode; readonly priority?: Priority } {
+  if (topic !== undefined && !Object.hasOwn(TOPICS, topic)) throw new RequestRejected('TOPIC_UNKNOWN', 'topic must be a master topic code');
+  if (topic !== undefined && TOPICS[topic as TopicCode].category !== category) {
+    throw new RequestRejected('TOPIC_CATEGORY_MISMATCH', 'the topic belongs to another category');
+  }
+  if (priority !== undefined && !(PRIORITIES as readonly string[]).includes(priority)) throw new RequestRejected('PRIORITY_UNKNOWN', 'priority must be a priority key');
+  return {
+    ...(topic === undefined ? {} : { topic: topic as TopicCode }),
+    ...(priority === undefined ? {} : { priority: priority as Priority }),
+  };
+}
+
 /** Validates a create command and returns the request to persist. Throws RequestRejected otherwise. */
 export function createRequestDraft(command: CreateRequestCommand): RequestDraft {
   const createdById = requireText(command.actor.personId, 'ACTOR_INVALID', 'actor');
@@ -345,6 +367,7 @@ export function createRequestDraft(command: CreateRequestCommand): RequestDraft 
         createdById,
         summaryTitle: requireText(command.summaryTitle, 'TITLE_REQUIRED', 'summary_title'),
         category: category as GmCategory,
+        ...taskLabels(category as GmCategory, command.topic, command.priority),
         ...optionalDescription(command.description),
         ...sensitivityOf(command.sensitivitySubject),
         requiresRequesterConfirmation: false,
