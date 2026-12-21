@@ -111,9 +111,9 @@ describe('addRelatedPersons (FU-07)', () => {
     expect(code(() => addRelatedPersons(general(), { actor, now: NOW, personIds: [NEWCOMER] }))).toBe(expected);
   });
 
-  it('refuses an empty list and Trello cards', () => {
+  it('refuses an empty list; Trello cards follow the same rules (D-TP-2)', () => {
     expect(code(() => addRelatedPersons(general(), { actor: GM, now: NOW, personIds: [] }))).toBe('RELATED_LIST_EMPTY');
-    expect(code(() => addRelatedPersons(general({ source: 'trello' }), { actor: GM, now: NOW, personIds: [NEWCOMER] }))).toBe('READ_ONLY_SOURCE');
+    expect(() => addRelatedPersons(general({ source: 'trello' }), { actor: GM, now: NOW, personIds: [NEWCOMER] })).not.toThrow();
   });
 });
 
@@ -150,9 +150,9 @@ describe('removeRelatedPerson (FU-03)', () => {
     expect(code(() => removeRelatedPerson(general(), { actor: GM, now: NOW, personId }))).toBe(expected);
   });
 
-  it('only GM, and never on a Trello card', () => {
+  it('only GM; Trello cards follow the same rules (D-TP-2)', () => {
     expect(code(() => removeRelatedPerson(general(), { actor: REQUESTER, now: NOW, personId: OTHER }))).toBe('GM_ONLY');
     expect(code(() => removeRelatedPerson(general(), { actor: VIEWER, now: NOW, personId: OTHER }))).toBe('GM_ONLY');
-    expect(code(() => removeRelatedPerson(general({ source: 'trello' }), { actor: GM, now: NOW, personId: OTHER }))).toBe('READ_ONLY_SOURCE');
+    expect(() => removeRelatedPerson(general({ source: 'trello' }), { actor: GM, now: NOW, personId: OTHER })).not.toThrow();
   });
 });

@@ -19,7 +19,7 @@ export { MINUTE_MS, addElapsed } from './elapsed';
 export { formatBusinessDuration, type DurationTextContext } from './display';
 export {
   mergeIntervals, effectiveWaitingEnd, waitingElapsed, slaElapsed,
-  type TimeInterval, type WaitingInterval, type SlaClock,
+  type TimeInterval, type WaitingInterval, type HoldInterval, type SlaClock,
 } from './waiting-time';
 export { formatThaiDateTime } from './thai-date';
 export {

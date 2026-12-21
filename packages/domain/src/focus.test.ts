@@ -86,13 +86,8 @@ describe('setFocus — “กำลังทำตอนนี้” (C7, US-21)
     expect(Object.keys(result).sort()).toEqual(['event', 'profile']);
   });
 
-  it('a Trello card cannot be pinned in Phase 1: it is read-only (D-S07-7)', () => {
-    expect(
-      rejectionCode(() => setFocus(gm, { actor: GM, now: NOW, request: request('trello-1', { source: 'trello' }) })),
-    ).toBe('READ_ONLY_SOURCE');
-    expect(
-      rejectionCode(() => setFocus(gm, { actor: GM_ADMIN, now: NOW, request: request('trello-1', { source: 'trello' }) })),
-    ).toBe('READ_ONLY_SOURCE');
+  it('D-TP-2: a Trello card can be pinned like any request (replaces D-S07-7)', () => {
+    expect(() => setFocus(gm, { actor: GM, now: NOW, request: request('trello-1', { source: 'trello' }) })).not.toThrow();
   });
 
   it('two GMs may pin the same request (F07)', () => {

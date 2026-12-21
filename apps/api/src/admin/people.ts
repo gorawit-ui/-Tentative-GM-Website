@@ -14,7 +14,7 @@ import {
   type CheckedPerson,
   type PeopleImportBody,
 } from '@gm/contracts';
-import { LifecycleRejected, ROLES, accessFor, isGmRole, linkDecision, planPersonActive, planPersonRole, type PersonFacts, type Role } from '@gm/domain';
+import { LifecycleRejected, OPEN_STATUSES, ROLES, accessFor, isGmRole, linkDecision, planPersonActive, planPersonRole, type PersonFacts, type Role } from '@gm/domain';
 import type { Instant } from '@gm/time';
 import { COMMANDS_COLLECTION, COMMAND_EXPIRY_FIELD, COMMAND_RETENTION_MS, CommandRejected } from '../commands/execute-command';
 import { releaseAssignmentOf, type LifecycleDirectories } from '../commands/lifecycle';
@@ -33,7 +33,7 @@ const MAX_ADMINS = 200;
 /** D-A10-2: the open requests of one GM read in the switch-off transaction (a GM holds tens, not hundreds). */
 export const MAX_RELEASED_REQUESTS = 300;
 /** D-A10-2: statuses whose assignee still works on them (completed waits for the requester). */
-export const OPEN_ASSIGNED_STATUSES = ['queued', 'in_progress', 'waiting'] as const;
+export const OPEN_ASSIGNED_STATUSES = OPEN_STATUSES;
 export const RELEASE_JOB_KIND = 'release_assignments';
 
 const personPath = (personId: string) => `people/${personId}`;

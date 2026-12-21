@@ -2,7 +2,7 @@
 
 ต้นทาง: brief “GM OSS Brief: Trello เป็นแหล่งงาน + หน้างานซ่อมบำรุงพร้อม SLA” (19 ธ.ค. 2569 ส่งต่อจากแชทที่ออกแบบการ์ด Trello) คู่กับไฟล์ `GM-Label-Master.xlsx` (ค่ากลางของ label, mapping ประเภทเดิม, ตาราง PIC) — **ทั้งสองไฟล์อยู่นอก repo** เพราะมีชื่อเล่น/username/อีเมลของพนักงานจริง (CLAUDE.md) ตาราง PIC และ Trello username ให้กรอกผ่านหน้า Admin หลัง deploy เท่านั้น
 
-**ลำดับความสำคัญ:** เอกสารนี้ชนะ [Scope Addendum พ.ย. 2569](Scope-Addendum-2026-11.md), Part 7 directives/Build Plan, C1–C11, Part 1–3, Part 6 และ ACL-MATRIX **ในเรื่องที่ทับกัน** (ดู “จุดที่เปลี่ยน spec เดิม”) ข้อที่อยู่ใน “คำถามค้าง” ยังไม่มีผล ใช้ spec เดิมจนกว่าจะตัดสิน การตัดสินใจที่มีผลแล้วอยู่ใน [DECISIONS](DECISIONS.md) `D-TP-1` ถึง `D-TP-34`
+**ลำดับความสำคัญ:** เอกสารนี้ชนะ [Scope Addendum พ.ย. 2569](Scope-Addendum-2026-11.md), Part 7 directives/Build Plan, C1–C11, Part 1–3, Part 6 และ ACL-MATRIX **ในเรื่องที่ทับกัน** (ดู “จุดที่เปลี่ยน spec เดิม”) ข้อที่อยู่ใน “คำถามค้าง” ยังไม่มีผล ใช้ spec เดิมจนกว่าจะตัดสิน การตัดสินใจที่มีผลแล้วอยู่ใน [DECISIONS](DECISIONS.md) `D-TP-1` ถึง `D-TP-40`
 
 **สถานะงาน:** เอกสารนี้คือขั้น 2.1 ของ brief (แก้สเปก) **ยังไม่มีการแก้โค้ด** — ขั้น 2.2 (domain/Rules/ACL) และ 2.3 (build plan ใหม่แทน A15–A27 และด่าน B) ทำหลังตอบคำถามค้างที่ระบุ
 

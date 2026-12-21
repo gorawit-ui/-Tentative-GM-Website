@@ -4,6 +4,7 @@
 // Waiting / follow-up / waiting-party response belong to S06; assignment and leave to S07.
 import { autoCloseDue, type CalendarSnapshot, type Instant } from '@gm/time';
 import {
+  OPEN_STATUSES,
   reject,
   requireGmActor,
   requireReason,
@@ -14,7 +15,7 @@ import {
 import type { Actor } from './request-creation';
 import { endWaitingInterval, type EndedWaitingInterval } from './waiting';
 
-export { LifecycleRejected, REQUEST_STATUSES, type RequestStatus } from './command-guards';
+export { LifecycleRejected, OPEN_STATUSES, REQUEST_STATUSES, isOpenStatus, type OpenStatus, type RequestStatus } from './command-guards';
 
 /** How a completed request was closed; history keeps them apart (F06). */
 export type ClosureKind = 'requester_confirmed' | 'auto_closed' | 'gm_closed';
@@ -36,6 +37,18 @@ export interface LifecycleState {
   readonly closedAt?: Instant;
   readonly closureKind?: ClosureKind;
   readonly cancelledAt?: Instant;
+  /** D-TP-8: present only while `on_hold` — the status a release returns to. */
+  readonly heldFromStatus?: HeldFromStatus;
+  /** D-TP-17: start of the open hold (pauses the SLA); present only while `on_hold`. */
+  readonly holdStartedAt?: Instant;
+}
+
+/** Statuses a hold can start from (D-TP-8; not from waiting — Q-TP-5). */
+export type HeldFromStatus = 'queued' | 'in_progress';
+/** A finished hold, for the SLA pause (`@gm/time` HoldInterval) and history. */
+export interface EndedHoldInterval {
+  readonly startedAt: Instant;
+  readonly releasedAt: Instant;
 }
 
 export type LifecycleEventKind =
@@ -46,7 +59,10 @@ export type LifecycleEventKind =
   | 'cancelled'
   | 'reopened'
   /** D-A10-2: the assignee's account was switched off; the request waits for any GM again. */
-  | 'unassigned';
+  | 'unassigned'
+  /** D-TP-8: GM put the request on hold / released it. */
+  | 'held'
+  | 'hold_released';
 
 /** History entry produced by a command (the caller persists it). */
 export interface LifecycleEvent {
@@ -62,6 +78,10 @@ export interface LifecycleEvent {
   readonly previousAssigneeId?: string;
   /** Cancel from waiting closes the open waiting interval (S06). */
   readonly endedWaitingInterval?: EndedWaitingInterval;
+  /** D-TP-8: where a hold started from. */
+  readonly heldFromStatus?: HeldFromStatus;
+  /** D-TP-17: release or cancel ends the open hold. */
+  readonly endedHoldInterval?: EndedHoldInterval;
 }
 
 /** Commands return the whole request with only lifecycle fields changed, so history-adjacent
@@ -72,7 +92,6 @@ export interface LifecycleResult<S extends LifecycleState = LifecycleState> {
 }
 
 export type AutoCloseSkipReason =
-  | 'read_only_source'
   | 'not_completed'
   | 'already_closed'
   | 'stale_completion_cycle'
@@ -126,23 +145,28 @@ function requireOpenConfirmation(state: LifecycleState, actor: Actor, completion
 }
 
 /** D-A10-2: statuses whose assignee is still working on the request (completed waits for the requester). */
-const RELEASED_STATUSES: readonly RequestStatus[] = ['queued', 'in_progress', 'waiting'];
+const RELEASED_STATUSES: readonly RequestStatus[] = OPEN_STATUSES;
 
 /**
  * D-A10-2: the Admin switched off `personId`, a GM still assigned to this request — it becomes
  * “ยังไม่มอบหมาย”: no assignee; in progress goes back to queued; waiting keeps waiting on the same
- * party (the interval is not touched). Not GM progress, so the stale clock does not move. Nothing to do
- * (undefined) when the request is someone else's, already unassigned, past the work, or from Trello —
+ * party (the interval is not touched); on hold stays on hold but will be released to queued. Not GM progress, so the stale clock does not move. Nothing to do
+ * (undefined) when the request is someone else's, already unassigned or past the work (Trello cards
+ * included, D-TP-2) —
  * so running it again is harmless.
  */
 export function releaseAssignment<S extends LifecycleState>(
   state: S,
   command: { readonly personId: string; readonly now: Instant },
 ): LifecycleResult<S> | undefined {
-  if (state.source !== 'web' || state.assigneeId !== command.personId || !RELEASED_STATUSES.includes(state.status)) return undefined;
+  if (state.assigneeId !== command.personId || !RELEASED_STATUSES.includes(state.status)) return undefined;
   const { assigneeId: previousAssigneeId, ...rest } = state;
   return {
-    state: { ...rest, status: state.status === 'in_progress' ? 'queued' : state.status } as S,
+    state: {
+      ...rest,
+      status: state.status === 'in_progress' ? 'queued' : state.status,
+      ...(state.heldFromStatus === undefined ? {} : { heldFromStatus: 'queued' }),
+    } as S,
     event: { kind: 'unassigned', at: command.now, actorId: 'system', previousAssigneeId, reason: 'ASSIGNEE_INACTIVE' },
   };
 }
@@ -264,7 +288,6 @@ export function autoCloseRequest<S extends LifecycleState>(
   command: { readonly now: Instant; readonly completionCycleId: number },
 ): AutoCloseResult<S> {
   const skip = (skipReason: AutoCloseSkipReason): AutoCloseResult<S> => ({ applied: false, state, skipReason });
-  if (state.source === 'trello') return skip('read_only_source');
   if (state.status !== 'completed') return skip('not_completed');
   if (state.closedAt !== undefined) return skip('already_closed');
   if (command.completionCycleId !== state.completionCycleId) return skip('stale_completion_cycle');
@@ -288,18 +311,21 @@ export function cancelRequest<S extends LifecycleState>(
 ): LifecycleResult<S> {
   requireWritable(state);
   requireGmActor(command.actor);
-  requireStatus(state, ['queued', 'in_progress', 'waiting'], 'cancel');
+  requireStatus(state, ['queued', 'in_progress', 'waiting', 'on_hold'], 'cancel');
   const reason = requireReason(command.reason);
   // S06: cancelling while waiting ends the open waiting interval; history keeps it.
   const { state: ended, endedInterval } = endWaitingInterval(state, command.now);
+  // D-TP-17: cancelling while on hold ends the open hold the same way.
+  const { state: unheld, endedHoldInterval } = endHold(ended, command.now);
   return {
-    state: { ...ended, status: 'cancelled', cancelledAt: command.now, lastUpdatedAt: command.now },
+    state: { ...unheld, status: 'cancelled', cancelledAt: command.now, lastUpdatedAt: command.now },
     event: {
       kind: 'cancelled',
       at: command.now,
       actorId: command.actor.personId,
       reason,
       ...(endedInterval === undefined ? {} : { endedWaitingInterval: endedInterval }),
+      ...(endedHoldInterval === undefined ? {} : { endedHoldInterval }),
     },
   };
 }
@@ -319,5 +345,56 @@ export function reopenRequest<S extends LifecycleState>(
   return {
     state: { ...reopened, status: 'in_progress' },
     event: { ...event, completionCycleId: state.completionCycleId },
+  };
+}
+
+/** Drops the hold fields and reports the ended interval (nothing when the request is not on hold). */
+export function endHold<S extends LifecycleState>(state: S, now: Instant): { readonly state: S; readonly endedHoldInterval?: EndedHoldInterval } {
+  if (state.holdStartedAt === undefined) return { state };
+  const { heldFromStatus: _from, holdStartedAt, ...rest } = state;
+  return { state: rest as S, endedHoldInterval: { startedAt: holdStartedAt, releasedAt: now } };
+}
+
+/**
+ * D-TP-8: GM puts a queued or in-progress request on hold (Trello label `Hold`). Not from `waiting`
+ * (a party is already waited on — Q-TP-5) nor after the work. A GM action, so `last_updated_at` moves
+ * (D-S05-3); the stale clock keeps running while held (D-TP-17), only the SLA pauses.
+ */
+export function holdRequest<S extends LifecycleState>(
+  state: S,
+  command: ActorCommand & { readonly reason?: string | undefined },
+): LifecycleResult<S> {
+  requireWritable(state);
+  requireGmActor(command.actor);
+  requireStatus(state, ['queued', 'in_progress'], 'hold');
+  const heldFromStatus: HeldFromStatus = state.status === 'queued' ? 'queued' : 'in_progress';
+  const reason = command.reason?.trim();
+  return {
+    state: { ...state, status: 'on_hold', heldFromStatus, holdStartedAt: command.now, lastUpdatedAt: command.now },
+    event: {
+      kind: 'held',
+      at: command.now,
+      actorId: command.actor.personId,
+      heldFromStatus,
+      ...(reason === undefined || reason === '' ? {} : { reason }),
+    },
+  };
+}
+
+/** D-TP-8: release the hold — back to where it came from (queued when nobody is assigned any more). */
+export function releaseHold<S extends LifecycleState>(state: S, command: ActorCommand): LifecycleResult<S> {
+  requireWritable(state);
+  requireGmActor(command.actor);
+  requireStatus(state, ['on_hold'], 'release hold');
+  const back: HeldFromStatus = state.heldFromStatus === 'in_progress' && state.assigneeId !== undefined ? 'in_progress' : 'queued';
+  const { state: unheld, endedHoldInterval } = endHold(state, command.now);
+  return {
+    state: { ...unheld, status: back, lastUpdatedAt: command.now },
+    event: {
+      kind: 'hold_released',
+      at: command.now,
+      actorId: command.actor.personId,
+      ...(endedHoldInterval === undefined ? {} : { endedHoldInterval }),
+    },
   };
 }

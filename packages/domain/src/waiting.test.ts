@@ -302,10 +302,8 @@ describe('enterWaiting (F04 in_progress → waiting)', () => {
     );
   });
 
-  it('Trello cards are read-only', () => {
-    expect(
-      rejectionCode(() => enterWaiting(inProgress({ source: 'trello' }), { actor: GM, now: ENTER, waitingOn: PERSON })),
-    ).toBe('READ_ONLY_SOURCE');
+  it('D-TP-2: Trello cards can wait too (waiting lives in OSS only)', () => {
+    expect(enterWaiting(inProgress({ source: 'trello' }), { actor: GM, now: ENTER, waitingOn: PERSON }).state.status).toBe('waiting');
   });
 });
 
@@ -567,11 +565,9 @@ describe('respondWaitingParty — “ฝั่งฉันเรียบร้�
     );
   });
 
-  it('Trello cards are read-only', () => {
+  it('D-TP-2: the same rules apply to Trello cards', () => {
     const trello = { ...waitingOn(PERSON), source: 'trello' as const };
-    expect(rejectionCode(() => respondWaitingParty(trello, { actor: FINANCE, now: RESPOND, intervalId: 1 }))).toBe(
-      'READ_ONLY_SOURCE',
-    );
+    expect(() => respondWaitingParty(trello, { actor: FINANCE, now: RESPOND, intervalId: 1 })).not.toThrow();
   });
 });
 

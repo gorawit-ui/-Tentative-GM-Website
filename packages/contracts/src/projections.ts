@@ -5,6 +5,7 @@
 // plus the company-wide `internal_board_count` for confidential requests. Pure: the caller passes
 // `now`, the work calendar and display names; nothing here reads Firestore.
 import { staleState, type CalendarSnapshot, type Instant } from '@gm/time';
+import { OPEN_STATUSES } from '@gm/domain';
 import {
   splitRequestRecord,
   type RequesterNotNotifiedDocument,
@@ -102,7 +103,7 @@ export interface BoardCountersDocument {
   readonly as_of: number;
 }
 
-const OPEN_STATUSES: readonly RequestRecord['status'][] = ['queued', 'in_progress', 'waiting'];
+const OPEN: readonly RequestRecord['status'][] = OPEN_STATUSES;
 
 /** Copied as they are into the GM summary; private detail (text, photos, people, notes) is left behind. */
 const GM_COPIED_FIELDS = [
@@ -149,7 +150,7 @@ export function toGmRequestSummaryDocument(
   const assigneeLabel = request.assignee_id === undefined ? undefined : context.personLabel(request.assignee_id);
   const waitingOn = request.status === 'waiting' ? request.waiting_on : undefined;
   const waitingLabel = waitingOn === undefined ? undefined : waitingOnLabel(waitingOn, context);
-  const open = OPEN_STATUSES.includes(request.status);
+  const open = OPEN.includes(request.status);
   const stale = open ? staleState(request.last_updated_at, context.now, context.workCalendar) : undefined;
   return {
     request_id: requestId,
@@ -206,7 +207,7 @@ export function toBoardCountersDocument(requests: Iterable<RequestRecord>, now: 
   let count = 0;
   for (const request of requests) {
     if (!request.is_confidential) continue;
-    const open = OPEN_STATUSES.includes(request.status) || isAwaitingConfirmation(request);
+    const open = OPEN.includes(request.status) || isAwaitingConfirmation(request);
     if (open) count += 1;
   }
   return { internal_board_count: count, as_of: now };

@@ -22,6 +22,16 @@ W0 ตาม [WEEK-0](WEEK-0.md) มาก่อน `S00`; ระหว่าง
 | S11 | S10 | BL: **Rules + Emulator private/children** tests-first | `requester`/related only private; watcher/team-label alone deny; revoke fail next read; direct history/comments unauthorized deny |
 | S12 | S11 | BL: **API/Storage authorization emulator** + rules gate | Admin SDK endpoints ตรวจ ACL เอง; upload/finalize/signed URL foreign path deny; dev secrets/logs/private payload ไม่รั่ว; S10–12 green ก่อน UI |
 
+## Trello Pivot — ขั้น 2.2 (domain/Rules/ACL) — ทำก่อนงานที่เหลือของด่าน A
+
+| ID | Depends | งาน | Acceptance test เฉพาะงาน |
+|---|---|---|---|
+| TP01 ✓ | — | `packages/time` hold พัก SLA; `packages/domain` สถานะ `on_hold` + `holdRequest`/`releaseHold` + `OPEN_STATUSES`, Trello เขียนได้ (D-TP-37), ชุด label 42 ตัว + `classifyCardLabels`, `publicDisclosure` (D-TP-35) | unit test-first ([บันทึก](sessions/TP01.md)); ทุกรายการเปิดใน api/worker/contracts ใช้ `OPEN_STATUSES` |
+| TP02 | TP01 | contracts + API: ฟิลด์ `topic`, `priority`, `held_from_status`, `hold_started_at`, ช่วง hold (เหมือน waiting intervals), คำสั่ง hold/release + history/outbox, projection GM มี priority/topic | revision/idempotent; hold interval ปิดตอน release/cancel; SLA ใช้ hold; ACL เดิมไม่เปลี่ยน |
+| TP03 | TP01 | feature flag ปิดฟอร์มแจ้งซ่อม/QR/บริเวณ/คำขอของฉัน (D-TP-18) ค่าเริ่มต้นปิด | flag ปิด: route ไม่แสดงและ API ปฏิเสธ; flag เปิด: e2e เดิม (รวม FAC17) ผ่าน |
+| TP04 | TP02 | viewer projection แยก (D-TP-35) + Rules/API deny | viewer ไม่ได้ชื่องาน count_only / ไม่เห็น HR & Payroll และงานลับแม้ในจำนวน; ขอ ID ตรงถูกปฏิเสธ |
+| TP05 | TP02 | ทะเบียนบอร์ด/label ID/member (Admin) + Member บนการ์ดลับ = รอยืนยัน (D-TP-29) | label ID map ต่อบอร์ด; member ใหม่บนงานลับไม่ได้สิทธิ์จน GM ยืนยัน |
+
 ## ด่าน A — W3–W5, candidate W6 / buffer W7
 
 > **Trello Pivot ธ.ค. 2569** ([Trello-Pivot-2026-12](spec/Trello-Pivot-2026-12.md), `D-TP-1`–`D-TP-15`): การ์ด Trello เป็นต้นทางของทุกงาน ผู้ใช้เฉพาะทีม GM คนนอกดูอย่างเดียว — task ที่ติด **(หยุดไว้: Trello Pivot …)** ห้ามเริ่มจนกว่าคำถามที่ระบุจะตอบ; build plan ใหม่แทน A15–A27 และด่าน B (brief ขั้น 2.3) ทำหลังตอบ D1–D13 / Q-TP ที่เกี่ยวข้อง ยังไม่ลบ task เดิม

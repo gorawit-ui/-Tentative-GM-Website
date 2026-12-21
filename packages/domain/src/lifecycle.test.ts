@@ -431,13 +431,9 @@ describe('auto-close (F06, Part 6 §6.9)', () => {
     });
   });
 
-  it('read-only Trello cards are never auto-closed', () => {
+  it('D-TP-2: a request from Trello follows the same auto-close rules', () => {
     const trello = { ...completedAwaiting(), source: 'trello' as const };
-    expect(autoCloseRequest(trello, { now: AUTO_CLOSE_AT, completionCycleId: 1 })).toEqual({
-      applied: false,
-      state: trello,
-      skipReason: 'read_only_source',
-    });
+    expect(autoCloseRequest(trello, { now: AUTO_CLOSE_AT, completionCycleId: 1 })).toMatchObject({ applied: true });
   });
 });
 
@@ -635,11 +631,14 @@ describe('D-A10-2: a GM switched off — their open requests become unassigned',
     expect(releaseAssignment(requestState(), { personId: GM.personId, now })).toBeUndefined();
     expect(releaseAssignment(completedAwaiting(), { personId: GM.personId, now })).toBeUndefined();
     expect(releaseAssignment(inProgress({ status: 'cancelled', cancelledAt: now }), { personId: GM.personId, now })).toBeUndefined();
-    expect(releaseAssignment(inProgress({ source: 'trello' }), { personId: GM.personId, now })).toBeUndefined();
+  });
+
+  it('D-TP-2: a request from Trello is released the same way', () => {
+    expect(releaseAssignment(inProgress({ source: 'trello' }), { personId: GM.personId, now })?.state).toMatchObject({ status: 'queued' });
   });
 });
 
-describe('source = trello is read-only (F04)', () => {
+describe('source = trello is writable from OSS (D-TP-2, replaces F04 read-only)', () => {
   const trello = (status: LifecycleState['status']) => inProgress({ source: 'trello', status });
 
   it.each([
@@ -656,8 +655,8 @@ describe('source = trello is read-only (F04)', () => {
     ],
     ['cancel', () => cancelRequest(trello('in_progress'), { actor: GM, now: DONE_AT, reason: 'ไม่ต้องการ' })],
     ['reopen', () => reopenRequest(trello('cancelled'), { actor: GM, now: DONE_AT, reason: 'เปิดกลับ' })],
-  ])('%s is rejected', (_label, action) => {
-    expect(rejectionCode(action)).toBe('READ_ONLY_SOURCE');
+  ])('%s is allowed', (_label, action) => {
+    expect(action().state.source).toBe('trello');
   });
 });
 

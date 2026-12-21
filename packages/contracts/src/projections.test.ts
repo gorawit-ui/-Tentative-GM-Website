@@ -244,6 +244,12 @@ describe('GM summary', () => {
     expect(at(threshold - MINUTE).stale).toBe(false);
   });
 
+  it('D-TP-17: on_hold keeps the stale clock running (only the SLA pauses)', () => {
+    const threshold = bkk('2027-01-04', '09:30');
+    const held: RequestRecord = { ...REQUEST, status: 'on_hold' };
+    expect(buildRequestProjections('req-0427', held, context(threshold + MINUTE)).gm).toMatchObject({ stale: true, stale_threshold_at: threshold });
+  });
+
   it.each([
     ['completed awaiting confirmation', { status: 'completed' as const, completed_at: UPDATED }],
     ['cancelled', { status: 'cancelled' as const, cancelled_at: UPDATED }],
@@ -322,6 +328,10 @@ describe('confidential requests: no public summary, only “งานภาย�
     expect(text).not.toContain('GM-');
     expect(text).not.toContain('@');
     expect(Object.keys(toBoardCountersDocument(REQUESTS, NOW)).sort()).toEqual(['as_of', 'internal_board_count']);
+  });
+
+  it('D-TP-8: a confidential request on hold is still open, so it is counted', () => {
+    expect(toBoardCountersDocument([secret('9103', { status: 'on_hold' })], NOW).internal_board_count).toBe(1);
   });
 
   it('no confidential requests → 0', () => {

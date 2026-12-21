@@ -96,12 +96,8 @@ describe('removeConfidentialFlag (D-S05-6, C6)', () => {
     );
   });
 
-  it('Trello cards are read-only', () => {
-    expect(
-      rejectionCode(() =>
-        removeConfidentialFlag(flagged({ source: 'trello' }), { actor: GM_ADMIN, now: NOW, reason: 'ไม่ลับ' }),
-      ),
-    ).toBe('READ_ONLY_SOURCE');
+  it('D-TP-2: Trello cards follow the same rules (label ลับ syncs both ways)', () => {
+    expect(removeConfidentialFlag(flagged({ source: 'trello' }), { actor: GM_ADMIN, now: NOW, reason: 'ไม่ลับ' }).state.isConfidential).toBe(false);
   });
 
   it('keeps every other field of the request', () => {
@@ -197,8 +193,8 @@ describe('markConfidential — flagging a general request later (D-ACL-2, C6)', 
     expect(rejectionCode(() => flag(general({ type: 'maintenance' })))).toBe('MAINTENANCE_NOT_CONFIDENTIAL');
   });
 
-  it('an already confidential request is refused; Trello cards are read-only', () => {
+  it('an already confidential request is refused; Trello cards follow the same rules (D-TP-2)', () => {
     expect(rejectionCode(() => flag(general({ isConfidential: true, sensitivityReason: 'contract' })))).toBe('ALREADY_CONFIDENTIAL');
-    expect(rejectionCode(() => flag(general({ source: 'trello' })))).toBe('READ_ONLY_SOURCE');
+    expect(flag(general({ source: 'trello' })).state.isConfidential).toBe(true);
   });
 });

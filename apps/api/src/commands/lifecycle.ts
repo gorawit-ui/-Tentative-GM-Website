@@ -107,6 +107,9 @@ const NOTICE_KIND: Readonly<Record<LifecycleEvent['kind'], LifecycleNoticeKind |
   closed: undefined,
   // D-A10-2: the GMs hear it (unassignedOutbox), the requester's request just waits again.
   unassigned: undefined,
+  // D-TP-8: hold/release are not wired to commands yet (Trello sync, brief phase 3); no requester notice.
+  held: undefined,
+  hold_released: undefined,
 };
 
 function historyDocument(event: LifecycleEvent, revision: number, autoCloseDueAt: Instant | undefined): Record<string, unknown> {
