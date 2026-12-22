@@ -78,8 +78,8 @@ for (const account of [undefined, 'requester', 'admin', 'disabled', 'new'] as co
         continue;
       }
       if (nav === null) continue;
-      // P2: 64px when the screen is at most 700px tall, else 80px (no safe area in the emulator).
-      expect(nav.height, `${item.name}: bottom nav height`).toBe((page.viewportSize()?.height ?? 0) <= 700 ? 64 : 80);
+      // U01 (design v3): 64px when the screen is at most 700px tall, else 72px (no safe area in the emulator).
+      expect(nav.height, `${item.name}: bottom nav height`).toBe((page.viewportSize()?.height ?? 0) <= 700 ? 64 : 72);
       // Long content still ends above the nav once scrolled to the end.
       const covered = await page.evaluate(() => {
         const main = document.querySelector('main');
@@ -133,7 +133,7 @@ test('reduced motion: nothing animates or transitions (CSS); without it the page
   }
 });
 
-test('Part 4: IBM Plex Sans Thai Looped (self-hosted) and the token colours, sizes and focus ring', async ({ page }) => {
+test('U01: Inter + Noto Sans Thai (self-hosted) and the v3 token colours, sizes and focus ring', async ({ page }) => {
   await page.goto('/login');
   const button = page.getByRole('button', { name: 'เข้าสู่ระบบด้วย Google' });
   // Measure the settled page: the button is disabled while the account is checked (UI-01 Loading) and
@@ -141,13 +141,13 @@ test('Part 4: IBM Plex Sans Thai Looped (self-hosted) and the token colours, siz
   // so wait for those, never for a fixed time.
   await expect(button).toBeEnabled();
   await expect.poll(() => button.evaluate((element) => element.getAnimations().length)).toBe(0);
-  // The body text (400) has a loaded IBM Plex Sans Thai Looped face for the Thai block (U+0E01…):
+  // The body text (400) has a loaded Noto Sans Thai face for the Thai block (U+0E01…):
   // fonts.check() alone is true when no face needs loading, so it cannot tell a missing Thai face.
   await expect
     .poll(() =>
       page.evaluate(() =>
         [...document.fonts].some(
-          (face) => face.family.replaceAll('"', '') === 'IBM Plex Sans Thai Looped' && face.weight === '400' && /U\+0?E01/i.test(face.unicodeRange) && face.status === 'loaded',
+          (face) => face.family.replaceAll('"', '') === 'Noto Sans Thai' && face.weight === '400' && /U\+0?E01/i.test(face.unicodeRange) && face.status === 'loaded',
         ),
       ),
     )
@@ -155,9 +155,9 @@ test('Part 4: IBM Plex Sans Thai Looped (self-hosted) and the token colours, siz
   const font = await page.evaluate(() => ({
     family: getComputedStyle(document.body).fontFamily,
     size: getComputedStyle(document.body).fontSize,
-    loaded: [...document.fonts].some((face) => face.family.replaceAll('"', '') === 'IBM Plex Sans Thai Looped' && face.status === 'loaded'),
+    loaded: [...document.fonts].some((face) => face.family.replaceAll('"', '') === 'Inter' && face.status === 'loaded'),
   }));
-  expect(font.family.startsWith('"IBM Plex Sans Thai Looped"')).toBe(true);
+  expect(font.family).toMatch(/^"?Inter"?, "Noto Sans Thai"/);
   expect(font.size).toBe('16px');
   expect(font.loaded).toBe(true);
   const look = await button.evaluate((element) => {
@@ -172,14 +172,14 @@ test('Part 4: IBM Plex Sans Thai Looped (self-hosted) and the token colours, siz
       height: Math.round(element.getBoundingClientRect().height),
     };
   });
-  expect(look).toEqual({ canvas: 'rgb(250, 248, 243)', text: 'rgb(45, 42, 38)', fill: 'rgb(87, 121, 55)', on: 'rgb(255, 255, 255)', radius: '12px', height: 48 });
+  expect(look).toEqual({ canvas: 'rgb(245, 245, 240)', text: 'rgb(36, 52, 67)', fill: 'rgb(15, 76, 129)', on: 'rgb(255, 255, 255)', radius: '14px', height: 48 });
   await page.keyboard.press('Tab');
   const focused = await page.evaluate(() => {
     const element = document.activeElement as HTMLElement;
     const style = getComputedStyle(element);
     return { style: style.outlineStyle, width: style.outlineWidth, color: style.outlineColor, offset: style.outlineOffset };
   });
-  expect(focused).toEqual({ style: 'solid', width: '3px', color: 'rgb(49, 95, 132)', offset: '2px' });
+  expect(focused).toEqual({ style: 'solid', width: '3px', color: 'rgb(15, 76, 129)', offset: '2px' });
 });
 
 test('P1: every style rule of the app is in a cascade layer (theme, base, components, utilities); tokens in components', async ({ page }) => {
@@ -223,14 +223,14 @@ test('P1 utility overrides on real elements: link brand fg, button caption + sem
   await page.goto('/login');
   const phone = page.getByRole('region', { name: 'ไม่มีบัญชีบริษัท? แจ้งทีม GM' }).getByRole('link', { name: /02-000-0000/ });
   // `a` in tokens is info-fg; the utility text-brand-fg wins.
-  expect(await phone.evaluate((element) => getComputedStyle(element).color)).toBe('rgb(73, 102, 44)');
+  expect(await phone.evaluate((element) => getComputedStyle(element).color)).toBe('rgb(15, 76, 129)');
   const login = page.getByRole('button', { name: 'เข้าสู่ระบบด้วย Google' });
   // .gm-btn padding is space-2 space-4; px-8 (space-8 = 32px) wins.
   expect(await login.evaluate((element) => [getComputedStyle(element).paddingLeft, getComputedStyle(element).paddingRight])).toEqual(['32px', '32px']);
   await signInToShell(page, 'requester');
   const compact = page.getByTestId('compact-action').first();
   // .gm-btn is body size and medium; text-caption + font-semibold win.
-  expect(await compact.evaluate((element) => [getComputedStyle(element).fontSize, getComputedStyle(element).fontWeight])).toEqual(['14px', '600']);
+  expect(await compact.evaluate((element) => [getComputedStyle(element).fontSize, getComputedStyle(element).fontWeight])).toEqual(['13px', '600']);
 });
 
 test('FU-36: the date and time on screen are formatThaiDateTime (พ.ศ., Asia/Bangkok) — the same function as the notifications', async ({ page }) => {

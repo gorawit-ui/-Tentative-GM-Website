@@ -1,5 +1,7 @@
 # Part 4 — Design Tokens, Tailwind Config & Motion
 
+> **แทนที่แล้ว (U01, `D-TP-46`):** ค่าสี ฟอนต์ ขนาด และชื่อสถานะใช้ [design v3](../../reference/gm-design-v3/README.md); กติกา cascade layer และ reduced motion ในไฟล์นี้ยังใช้
+
 GM One Stop Service · 3 October 2026 · Asia/Bangkok
 
 ใช้ Part 1 — Changelog C1–C11, Part 2 — Addendum และ Part 3 — Addendum ล่าสุดเป็นฐาน ขอบเขตด่าน A/B ไม่เปลี่ยน ชุดนี้ประกอบด้วย CSS variables, Tailwind config, motion tokens และรายงาน contrast ที่คำนวณซ้ำได้ ไม่ใช่เว็บแอปหรือ prototype ของ Part 5

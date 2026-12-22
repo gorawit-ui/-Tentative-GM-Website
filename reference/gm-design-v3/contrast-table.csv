@@ -1,0 +1,1289 @@
+﻿theme,group,foreground_token,background_token,fg_hex,bg_hex,ratio,minimum,result,usage
+light,core,text,canvas,#243443,#F5F5F0,11.66,4.5,PASS,Text
+light,core,text,surface,#243443,#FFFFFF,12.75,4.5,PASS,Text
+light,core,text,surface-muted,#243443,#EDF0EF,11.12,4.5,PASS,Text
+light,core,text,board-lane,#243443,#F5F5F0,11.66,4.5,PASS,Text
+light,core,text,task-surface,#243443,#FFFFFF,12.75,4.5,PASS,Text
+light,core,text,task-hover,#243443,#F0F5FA,11.62,4.5,PASS,Text
+light,core,text,task-selected,#243443,#E7F0F9,11.07,4.5,PASS,Text
+light,core,text,viewer.canvas,#243443,#F5F5F0,11.66,4.5,PASS,Text
+light,core,text,brand-soft,#243443,#E7F0F9,11.07,4.5,PASS,Text
+light,core,text,viewer.bg,#243443,#E7F0F9,11.07,4.5,PASS,Text
+light,core,text-muted,canvas,#586574,#F5F5F0,5.44,4.5,PASS,Text
+light,core,text-muted,surface,#586574,#FFFFFF,5.95,4.5,PASS,Text
+light,core,text-muted,surface-muted,#586574,#EDF0EF,5.19,4.5,PASS,Text
+light,core,text-muted,board-lane,#586574,#F5F5F0,5.44,4.5,PASS,Text
+light,core,text-muted,task-surface,#586574,#FFFFFF,5.95,4.5,PASS,Text
+light,core,text-muted,task-hover,#586574,#F0F5FA,5.43,4.5,PASS,Text
+light,core,text-muted,task-selected,#586574,#E7F0F9,5.17,4.5,PASS,Text
+light,core,text-muted,viewer.canvas,#586574,#F5F5F0,5.44,4.5,PASS,Text
+light,core,text-muted,brand-soft,#586574,#E7F0F9,5.17,4.5,PASS,Text
+light,core,text-muted,viewer.bg,#586574,#E7F0F9,5.17,4.5,PASS,Text
+light,accent,text,accent.cerulean.bg,#243443,#E7F0F9,11.07,4.5,PASS,Decorative tint text
+light,accent,text-muted,accent.cerulean.bg,#586574,#E7F0F9,5.17,4.5,PASS,Decorative tint text
+light,accent,accent.cerulean.fg,accent.cerulean.bg,#0F4C81,#E7F0F9,7.69,4.5,PASS,Decorative tint text
+light,accent,accent.cerulean.fg,canvas,#0F4C81,#F5F5F0,8.10,4.5,PASS,Accent text
+light,accent,accent.cerulean.fg,surface,#0F4C81,#FFFFFF,8.86,4.5,PASS,Accent text
+light,accent,text,accent.aqua_sky.bg,#243443,#E1F2EF,11.02,4.5,PASS,Decorative tint text
+light,accent,text-muted,accent.aqua_sky.bg,#586574,#E1F2EF,5.14,4.5,PASS,Decorative tint text
+light,accent,accent.aqua_sky.fg,accent.aqua_sky.bg,#306767,#E1F2EF,5.56,4.5,PASS,Decorative tint text
+light,accent,accent.aqua_sky.fg,canvas,#306767,#F5F5F0,5.89,4.5,PASS,Accent text
+light,accent,accent.aqua_sky.fg,surface,#306767,#FFFFFF,6.44,4.5,PASS,Accent text
+light,accent,text,accent.serenity.bg,#243443,#E9EDF9,10.89,4.5,PASS,Decorative tint text
+light,accent,text-muted,accent.serenity.bg,#586574,#E9EDF9,5.09,4.5,PASS,Decorative tint text
+light,accent,accent.serenity.fg,accent.serenity.bg,#415986,#E9EDF9,5.99,4.5,PASS,Decorative tint text
+light,accent,accent.serenity.fg,canvas,#415986,#F5F5F0,6.40,4.5,PASS,Accent text
+light,accent,accent.serenity.fg,surface,#415986,#FFFFFF,7.00,4.5,PASS,Accent text
+light,accent,text,accent.peach_fuzz.bg,#243443,#FFF0E6,11.45,4.5,PASS,Decorative tint text
+light,accent,text-muted,accent.peach_fuzz.bg,#586574,#FFF0E6,5.34,4.5,PASS,Decorative tint text
+light,accent,accent.peach_fuzz.fg,accent.peach_fuzz.bg,#8A522C,#FFF0E6,5.67,4.5,PASS,Decorative tint text
+light,accent,accent.peach_fuzz.fg,canvas,#8A522C,#F5F5F0,5.78,4.5,PASS,Accent text
+light,accent,accent.peach_fuzz.fg,surface,#8A522C,#FFFFFF,6.32,4.5,PASS,Accent text
+light,accent,text,accent.mimosa.bg,#243443,#FFF3D9,11.58,4.5,PASS,Decorative tint text
+light,accent,text-muted,accent.mimosa.bg,#586574,#FFF3D9,5.41,4.5,PASS,Decorative tint text
+light,accent,accent.mimosa.fg,accent.mimosa.bg,#805719,#FFF3D9,5.79,4.5,PASS,Decorative tint text
+light,accent,accent.mimosa.fg,canvas,#805719,#F5F5F0,5.83,4.5,PASS,Accent text
+light,accent,accent.mimosa.fg,surface,#805719,#FFFFFF,6.37,4.5,PASS,Accent text
+light,accent,text,accent.very_peri.bg,#243443,#EFEDF9,11.02,4.5,PASS,Decorative tint text
+light,accent,text-muted,accent.very_peri.bg,#586574,#EFEDF9,5.14,4.5,PASS,Decorative tint text
+light,accent,accent.very_peri.fg,accent.very_peri.bg,#605793,#EFEDF9,5.53,4.5,PASS,Decorative tint text
+light,accent,accent.very_peri.fg,canvas,#605793,#F5F5F0,5.85,4.5,PASS,Accent text
+light,accent,accent.very_peri.fg,surface,#605793,#FFFFFF,6.40,4.5,PASS,Accent text
+light,accent,text,accent.rose_quartz.bg,#243443,#FBE7E7,10.74,4.5,PASS,Decorative tint text
+light,accent,text-muted,accent.rose_quartz.bg,#586574,#FBE7E7,5.01,4.5,PASS,Decorative tint text
+light,accent,accent.rose_quartz.fg,accent.rose_quartz.bg,#A22E42,#FBE7E7,5.88,4.5,PASS,Decorative tint text
+light,accent,accent.rose_quartz.fg,canvas,#A22E42,#F5F5F0,6.39,4.5,PASS,Accent text
+light,accent,accent.rose_quartz.fg,surface,#A22E42,#FFFFFF,6.99,4.5,PASS,Accent text
+light,semantic,brand-fg,canvas,#0F4C81,#F5F5F0,8.10,4.5,PASS,Text
+light,semantic,brand-fg,surface,#0F4C81,#FFFFFF,8.86,4.5,PASS,Text
+light,semantic,brand-fg,task-surface,#0F4C81,#FFFFFF,8.86,4.5,PASS,Text
+light,semantic,brand-fg,surface-muted,#0F4C81,#EDF0EF,7.72,4.5,PASS,Text
+light,semantic,brand-fg,task-selected,#0F4C81,#E7F0F9,7.69,4.5,PASS,Text
+light,semantic,brand-fg,brand-soft,#0F4C81,#E7F0F9,7.69,4.5,PASS,Text
+light,semantic,info-fg,canvas,#275D82,#F5F5F0,6.46,4.5,PASS,Text
+light,semantic,info-fg,surface,#275D82,#FFFFFF,7.06,4.5,PASS,Text
+light,semantic,info-fg,task-surface,#275D82,#FFFFFF,7.06,4.5,PASS,Text
+light,semantic,info-fg,surface-muted,#275D82,#EDF0EF,6.16,4.5,PASS,Text
+light,semantic,info-fg,task-selected,#275D82,#E7F0F9,6.13,4.5,PASS,Text
+light,semantic,info-fg,info-soft,#275D82,#E7F0F9,6.13,4.5,PASS,Text
+light,semantic,warning-fg,canvas,#805719,#F5F5F0,5.83,4.5,PASS,Text
+light,semantic,warning-fg,surface,#805719,#FFFFFF,6.37,4.5,PASS,Text
+light,semantic,warning-fg,task-surface,#805719,#FFFFFF,6.37,4.5,PASS,Text
+light,semantic,warning-fg,surface-muted,#805719,#EDF0EF,5.56,4.5,PASS,Text
+light,semantic,warning-fg,task-selected,#805719,#E7F0F9,5.53,4.5,PASS,Text
+light,semantic,warning-fg,warning-soft,#805719,#FFF3D9,5.79,4.5,PASS,Text
+light,semantic,danger-fg,canvas,#A22E42,#F5F5F0,6.39,4.5,PASS,Text
+light,semantic,danger-fg,surface,#A22E42,#FFFFFF,6.99,4.5,PASS,Text
+light,semantic,danger-fg,task-surface,#A22E42,#FFFFFF,6.99,4.5,PASS,Text
+light,semantic,danger-fg,surface-muted,#A22E42,#EDF0EF,6.09,4.5,PASS,Text
+light,semantic,danger-fg,task-selected,#A22E42,#E7F0F9,6.06,4.5,PASS,Text
+light,semantic,danger-fg,danger-soft,#A22E42,#FBE7E7,5.88,4.5,PASS,Text
+light,brand,on-brand,brand-solid,#FFFFFF,#0F4C81,8.86,4.5,PASS,Button text
+light,brand,brand-solid,canvas,#0F4C81,#F5F5F0,8.10,3,PASS,Filled control boundary
+light,brand,brand-solid,surface,#0F4C81,#FFFFFF,8.86,3,PASS,Filled control boundary
+light,brand,brand-solid,task-surface,#0F4C81,#FFFFFF,8.86,3,PASS,Filled control boundary
+light,brand,brand-solid,task-selected,#0F4C81,#E7F0F9,7.69,3,PASS,Filled control boundary
+light,brand,on-brand,brand-hover,#FFFFFF,#0C406D,10.66,4.5,PASS,Button text
+light,brand,brand-hover,canvas,#0C406D,#F5F5F0,9.75,3,PASS,Filled control boundary
+light,brand,brand-hover,surface,#0C406D,#FFFFFF,10.66,3,PASS,Filled control boundary
+light,brand,brand-hover,task-surface,#0C406D,#FFFFFF,10.66,3,PASS,Filled control boundary
+light,brand,brand-hover,task-selected,#0C406D,#E7F0F9,9.25,3,PASS,Filled control boundary
+light,brand,on-brand,brand-active,#FFFFFF,#0A355B,12.55,4.5,PASS,Button text
+light,brand,brand-active,canvas,#0A355B,#F5F5F0,11.48,3,PASS,Filled control boundary
+light,brand,brand-active,surface,#0A355B,#FFFFFF,12.55,3,PASS,Filled control boundary
+light,brand,brand-active,task-surface,#0A355B,#FFFFFF,12.55,3,PASS,Filled control boundary
+light,brand,brand-active,task-selected,#0A355B,#E7F0F9,10.90,3,PASS,Filled control boundary
+light,danger,on-danger,danger-solid,#FFFFFF,#A22E42,6.99,4.5,PASS,Button text
+light,danger,danger-solid,canvas,#A22E42,#F5F5F0,6.39,3,PASS,Filled control boundary
+light,danger,danger-solid,surface,#A22E42,#FFFFFF,6.99,3,PASS,Filled control boundary
+light,danger,danger-solid,task-surface,#A22E42,#FFFFFF,6.99,3,PASS,Filled control boundary
+light,danger,danger-solid,task-selected,#A22E42,#E7F0F9,6.06,3,PASS,Filled control boundary
+light,danger,on-danger,danger-hover,#FFFFFF,#902537,8.38,4.5,PASS,Button text
+light,danger,danger-hover,canvas,#902537,#F5F5F0,7.66,3,PASS,Filled control boundary
+light,danger,danger-hover,surface,#902537,#FFFFFF,8.38,3,PASS,Filled control boundary
+light,danger,danger-hover,task-surface,#902537,#FFFFFF,8.38,3,PASS,Filled control boundary
+light,danger,danger-hover,task-selected,#902537,#E7F0F9,7.28,3,PASS,Filled control boundary
+light,danger,on-danger,danger-active,#FFFFFF,#76202F,10.41,4.5,PASS,Button text
+light,danger,danger-active,canvas,#76202F,#F5F5F0,9.52,3,PASS,Filled control boundary
+light,danger,danger-active,surface,#76202F,#FFFFFF,10.41,3,PASS,Filled control boundary
+light,danger,danger-active,task-surface,#76202F,#FFFFFF,10.41,3,PASS,Filled control boundary
+light,danger,danger-active,task-selected,#76202F,#E7F0F9,9.03,3,PASS,Filled control boundary
+light,info,on-info,info-solid,#FFFFFF,#275D82,7.06,4.5,PASS,Button text
+light,info,info-solid,canvas,#275D82,#F5F5F0,6.46,3,PASS,Filled control boundary
+light,info,info-solid,surface,#275D82,#FFFFFF,7.06,3,PASS,Filled control boundary
+light,info,info-solid,task-surface,#275D82,#FFFFFF,7.06,3,PASS,Filled control boundary
+light,info,info-solid,task-selected,#275D82,#E7F0F9,6.13,3,PASS,Filled control boundary
+light,disabled,disabled-fg,disabled-bg,#586574,#E8EBEA,4.96,4.5,PASS,Disabled text (voluntary)
+light,viewer,viewer.fg,viewer.canvas,#0F4C81,#F5F5F0,8.10,4.5,PASS,Viewer label
+light,viewer,viewer.fg,surface,#0F4C81,#FFFFFF,8.86,4.5,PASS,Viewer label
+light,viewer,viewer.fg,viewer.bg,#0F4C81,#E7F0F9,7.69,4.5,PASS,Viewer label
+light,viewer,viewer.on-accent,viewer.accent,#FFFFFF,#0F4C81,8.86,4.5,PASS,Viewer button text
+light,viewer,viewer.accent,viewer.canvas,#0F4C81,#F5F5F0,8.10,3,PASS,Viewer filled control boundary
+light,viewer,viewer.accent,surface,#0F4C81,#FFFFFF,8.86,3,PASS,Viewer filled control boundary
+light,viewer,viewer.accent,viewer.bg,#0F4C81,#E7F0F9,7.69,3,PASS,Viewer filled control boundary
+light,viewer,viewer.on-accent,viewer.hover,#FFFFFF,#0C406D,10.66,4.5,PASS,Viewer button text
+light,viewer,viewer.hover,viewer.canvas,#0C406D,#F5F5F0,9.75,3,PASS,Viewer filled control boundary
+light,viewer,viewer.hover,surface,#0C406D,#FFFFFF,10.66,3,PASS,Viewer filled control boundary
+light,viewer,viewer.hover,viewer.bg,#0C406D,#E7F0F9,9.25,3,PASS,Viewer filled control boundary
+light,viewer,viewer.on-accent,viewer.active,#FFFFFF,#0A355B,12.55,4.5,PASS,Viewer button text
+light,viewer,viewer.active,viewer.canvas,#0A355B,#F5F5F0,11.48,3,PASS,Viewer filled control boundary
+light,viewer,viewer.active,surface,#0A355B,#FFFFFF,12.55,3,PASS,Viewer filled control boundary
+light,viewer,viewer.active,viewer.bg,#0A355B,#E7F0F9,10.90,3,PASS,Viewer filled control boundary
+light,controls,control-border,canvas,#687785,#F5F5F0,4.21,3,PASS,Interactive border
+light,focus,focus,canvas,#0F4C81,#F5F5F0,8.10,3,PASS,Focus outline outside control
+light,controls,control-border,surface,#687785,#FFFFFF,4.60,3,PASS,Interactive border
+light,focus,focus,surface,#0F4C81,#FFFFFF,8.86,3,PASS,Focus outline outside control
+light,controls,control-border,surface-muted,#687785,#EDF0EF,4.01,3,PASS,Interactive border
+light,focus,focus,surface-muted,#0F4C81,#EDF0EF,7.72,3,PASS,Focus outline outside control
+light,controls,control-border,board-lane,#687785,#F5F5F0,4.21,3,PASS,Interactive border
+light,focus,focus,board-lane,#0F4C81,#F5F5F0,8.10,3,PASS,Focus outline outside control
+light,controls,control-border,task-surface,#687785,#FFFFFF,4.60,3,PASS,Interactive border
+light,focus,focus,task-surface,#0F4C81,#FFFFFF,8.86,3,PASS,Focus outline outside control
+light,controls,control-border,task-hover,#687785,#F0F5FA,4.19,3,PASS,Interactive border
+light,focus,focus,task-hover,#0F4C81,#F0F5FA,8.07,3,PASS,Focus outline outside control
+light,controls,control-border,task-selected,#687785,#E7F0F9,3.99,3,PASS,Interactive border
+light,focus,focus,task-selected,#0F4C81,#E7F0F9,7.69,3,PASS,Focus outline outside control
+light,controls,control-border,viewer.canvas,#687785,#F5F5F0,4.21,3,PASS,Interactive border
+light,focus,focus,viewer.canvas,#0F4C81,#F5F5F0,8.10,3,PASS,Focus outline outside control
+light,viewer,viewer.border,viewer.bg,#687785,#E7F0F9,3.99,3,PASS,Viewer interactive border
+light,viewer,viewer.border,viewer.canvas,#687785,#F5F5F0,4.21,3,PASS,Viewer interactive border
+light,viewer,viewer.border,surface,#687785,#FFFFFF,4.60,3,PASS,Viewer interactive border
+light,card,task-selected-border,task-surface,#0F4C81,#FFFFFF,8.86,3,PASS,Selection edge
+light,card,task-selected-border,task-selected,#0F4C81,#E7F0F9,7.69,3,PASS,Selection edge
+light,card,task-selected-border,canvas,#0F4C81,#F5F5F0,8.10,3,PASS,Selection edge
+light,card,task-selected-border,board-lane,#0F4C81,#F5F5F0,8.10,3,PASS,Selection edge
+light,progress,progress-border,progress-track,#687785,#E7EAE8,3.80,3,PASS,Meaningful track outline
+light,progress,progress-border,task-surface,#687785,#FFFFFF,4.60,3,PASS,Meaningful track outline
+light,progress,progress-border,surface,#687785,#FFFFFF,4.60,3,PASS,Meaningful track outline
+light,progress,progress-border,task-selected,#687785,#E7F0F9,3.99,3,PASS,Meaningful track outline
+light,chart,chart-outline,canvas,#243443,#F5F5F0,11.66,3,PASS,Chart outline or axis
+light,chart,chart-outline,surface,#243443,#FFFFFF,12.75,3,PASS,Chart outline or axis
+light,chart,chart-outline,surface-muted,#243443,#EDF0EF,11.12,3,PASS,Chart outline or axis
+light,chart,chart-outline,task-surface,#243443,#FFFFFF,12.75,3,PASS,Chart outline or axis
+light,chart,chart-outline,viewer.canvas,#243443,#F5F5F0,11.66,3,PASS,Chart outline or axis
+light,status,status.queued.fg,status.queued.bg,#666F7A,#F4F5F6,4.67,4.5,PASS,Badge text (text+icon)
+light,status,status.queued.border,status.queued.bg,#828891,#F4F5F6,3.27,3,PASS,Meaningful outline
+light,status,status.queued.border,canvas,#828891,#F5F5F0,3.27,3,PASS,Meaningful outline
+light,status,status.queued.border,surface,#828891,#FFFFFF,3.57,3,PASS,Meaningful outline
+light,status,status.queued.border,surface-muted,#828891,#EDF0EF,3.11,3,PASS,Meaningful outline
+light,status,status.queued.border,board-lane,#828891,#F5F5F0,3.27,3,PASS,Meaningful outline
+light,status,status.queued.border,task-surface,#828891,#FFFFFF,3.57,3,PASS,Meaningful outline
+light,status,status.queued.border,task-hover,#828891,#F0F5FA,3.26,3,PASS,Meaningful outline
+light,status,status.queued.border,task-selected,#828891,#E7F0F9,3.10,3,PASS,Meaningful outline
+light,status,status.queued.border,viewer.canvas,#828891,#F5F5F0,3.27,3,PASS,Meaningful outline
+light,status,status.queued.dot,status.queued.bg,#828891,#F4F5F6,3.27,3,PASS,Accessible dot (with label/icon)
+light,status,status.queued.dot,surface,#828891,#FFFFFF,3.57,3,PASS,Accessible dot (with label/icon)
+light,status,status.queued.dot,canvas,#828891,#F5F5F0,3.27,3,PASS,Accessible dot (with label/icon)
+light,status,status.queued.dot,task-surface,#828891,#FFFFFF,3.57,3,PASS,Accessible dot (with label/icon)
+light,status,status.queued.dot,task-selected,#828891,#E7F0F9,3.10,3,PASS,Accessible dot (with label/icon)
+light,status,status.queued.dot,viewer.canvas,#828891,#F5F5F0,3.27,3,PASS,Accessible dot (with label/icon)
+light,status,status.in_progress.fg,status.in_progress.bg,#846A3E,#FCF6ED,4.75,4.5,PASS,Badge text (text+icon)
+light,status,status.in_progress.border,status.in_progress.bg,#AA803D,#FCF6ED,3.33,3,PASS,Meaningful outline
+light,status,status.in_progress.border,canvas,#AA803D,#F5F5F0,3.27,3,PASS,Meaningful outline
+light,status,status.in_progress.border,surface,#AA803D,#FFFFFF,3.58,3,PASS,Meaningful outline
+light,status,status.in_progress.border,surface-muted,#AA803D,#EDF0EF,3.12,3,PASS,Meaningful outline
+light,status,status.in_progress.border,board-lane,#AA803D,#F5F5F0,3.27,3,PASS,Meaningful outline
+light,status,status.in_progress.border,task-surface,#AA803D,#FFFFFF,3.58,3,PASS,Meaningful outline
+light,status,status.in_progress.border,task-hover,#AA803D,#F0F5FA,3.26,3,PASS,Meaningful outline
+light,status,status.in_progress.border,task-selected,#AA803D,#E7F0F9,3.11,3,PASS,Meaningful outline
+light,status,status.in_progress.border,viewer.canvas,#AA803D,#F5F5F0,3.27,3,PASS,Meaningful outline
+light,status,status.in_progress.dot,status.in_progress.bg,#AA803D,#FCF6ED,3.33,3,PASS,Accessible dot (with label/icon)
+light,status,status.in_progress.dot,surface,#AA803D,#FFFFFF,3.58,3,PASS,Accessible dot (with label/icon)
+light,status,status.in_progress.dot,canvas,#AA803D,#F5F5F0,3.27,3,PASS,Accessible dot (with label/icon)
+light,status,status.in_progress.dot,task-surface,#AA803D,#FFFFFF,3.58,3,PASS,Accessible dot (with label/icon)
+light,status,status.in_progress.dot,task-selected,#AA803D,#E7F0F9,3.11,3,PASS,Accessible dot (with label/icon)
+light,status,status.in_progress.dot,viewer.canvas,#AA803D,#F5F5F0,3.27,3,PASS,Accessible dot (with label/icon)
+light,status,status.waiting.fg,status.waiting.bg,#6A67A4,#F5F3FB,4.67,4.5,PASS,Badge text (text+icon)
+light,status,status.waiting.border,status.waiting.bg,#887DCD,#F5F3FB,3.26,3,PASS,Meaningful outline
+light,status,status.waiting.border,canvas,#887DCD,#F5F5F0,3.28,3,PASS,Meaningful outline
+light,status,status.waiting.border,surface,#887DCD,#FFFFFF,3.58,3,PASS,Meaningful outline
+light,status,status.waiting.border,surface-muted,#887DCD,#EDF0EF,3.12,3,PASS,Meaningful outline
+light,status,status.waiting.border,board-lane,#887DCD,#F5F5F0,3.28,3,PASS,Meaningful outline
+light,status,status.waiting.border,task-surface,#887DCD,#FFFFFF,3.58,3,PASS,Meaningful outline
+light,status,status.waiting.border,task-hover,#887DCD,#F0F5FA,3.27,3,PASS,Meaningful outline
+light,status,status.waiting.border,task-selected,#887DCD,#E7F0F9,3.11,3,PASS,Meaningful outline
+light,status,status.waiting.border,viewer.canvas,#887DCD,#F5F5F0,3.28,3,PASS,Meaningful outline
+light,status,status.waiting.dot,status.waiting.bg,#887DCD,#F5F3FB,3.26,3,PASS,Accessible dot (with label/icon)
+light,status,status.waiting.dot,surface,#887DCD,#FFFFFF,3.58,3,PASS,Accessible dot (with label/icon)
+light,status,status.waiting.dot,canvas,#887DCD,#F5F5F0,3.28,3,PASS,Accessible dot (with label/icon)
+light,status,status.waiting.dot,task-surface,#887DCD,#FFFFFF,3.58,3,PASS,Accessible dot (with label/icon)
+light,status,status.waiting.dot,task-selected,#887DCD,#E7F0F9,3.11,3,PASS,Accessible dot (with label/icon)
+light,status,status.waiting.dot,viewer.canvas,#887DCD,#F5F5F0,3.28,3,PASS,Accessible dot (with label/icon)
+light,status,status.on_hold.fg,status.on_hold.bg,#4C7189,#EFF3F5,4.67,4.5,PASS,Badge text (text+icon)
+light,status,status.on_hold.border,status.on_hold.bg,#527B94,#EFF3F5,4.07,3,PASS,Meaningful outline
+light,status,status.on_hold.border,canvas,#527B94,#F5F5F0,4.16,3,PASS,Meaningful outline
+light,status,status.on_hold.border,surface,#527B94,#FFFFFF,4.55,3,PASS,Meaningful outline
+light,status,status.on_hold.border,surface-muted,#527B94,#EDF0EF,3.96,3,PASS,Meaningful outline
+light,status,status.on_hold.border,board-lane,#527B94,#F5F5F0,4.16,3,PASS,Meaningful outline
+light,status,status.on_hold.border,task-surface,#527B94,#FFFFFF,4.55,3,PASS,Meaningful outline
+light,status,status.on_hold.border,task-hover,#527B94,#F0F5FA,4.14,3,PASS,Meaningful outline
+light,status,status.on_hold.border,task-selected,#527B94,#E7F0F9,3.95,3,PASS,Meaningful outline
+light,status,status.on_hold.border,viewer.canvas,#527B94,#F5F5F0,4.16,3,PASS,Meaningful outline
+light,status,status.on_hold.dot,status.on_hold.bg,#527B94,#EFF3F5,4.07,3,PASS,Accessible dot (with label/icon)
+light,status,status.on_hold.dot,surface,#527B94,#FFFFFF,4.55,3,PASS,Accessible dot (with label/icon)
+light,status,status.on_hold.dot,canvas,#527B94,#F5F5F0,4.16,3,PASS,Accessible dot (with label/icon)
+light,status,status.on_hold.dot,task-surface,#527B94,#FFFFFF,4.55,3,PASS,Accessible dot (with label/icon)
+light,status,status.on_hold.dot,task-selected,#527B94,#E7F0F9,3.95,3,PASS,Accessible dot (with label/icon)
+light,status,status.on_hold.dot,viewer.canvas,#527B94,#F5F5F0,4.16,3,PASS,Accessible dot (with label/icon)
+light,status,status.closed.fg,status.closed.bg,#4A784B,#F1F6EF,4.70,4.5,PASS,Badge text (text+icon)
+light,status,status.closed.border,status.closed.bg,#5B954E,#F1F6EF,3.27,3,PASS,Meaningful outline
+light,status,status.closed.border,canvas,#5B954E,#F5F5F0,3.28,3,PASS,Meaningful outline
+light,status,status.closed.border,surface,#5B954E,#FFFFFF,3.59,3,PASS,Meaningful outline
+light,status,status.closed.border,surface-muted,#5B954E,#EDF0EF,3.13,3,PASS,Meaningful outline
+light,status,status.closed.border,board-lane,#5B954E,#F5F5F0,3.28,3,PASS,Meaningful outline
+light,status,status.closed.border,task-surface,#5B954E,#FFFFFF,3.59,3,PASS,Meaningful outline
+light,status,status.closed.border,task-hover,#5B954E,#F0F5FA,3.27,3,PASS,Meaningful outline
+light,status,status.closed.border,task-selected,#5B954E,#E7F0F9,3.11,3,PASS,Meaningful outline
+light,status,status.closed.border,viewer.canvas,#5B954E,#F5F5F0,3.28,3,PASS,Meaningful outline
+light,status,status.closed.dot,status.closed.bg,#5B954E,#F1F6EF,3.27,3,PASS,Accessible dot (with label/icon)
+light,status,status.closed.dot,surface,#5B954E,#FFFFFF,3.59,3,PASS,Accessible dot (with label/icon)
+light,status,status.closed.dot,canvas,#5B954E,#F5F5F0,3.28,3,PASS,Accessible dot (with label/icon)
+light,status,status.closed.dot,task-surface,#5B954E,#FFFFFF,3.59,3,PASS,Accessible dot (with label/icon)
+light,status,status.closed.dot,task-selected,#5B954E,#E7F0F9,3.11,3,PASS,Accessible dot (with label/icon)
+light,status,status.closed.dot,viewer.canvas,#5B954E,#F5F5F0,3.28,3,PASS,Accessible dot (with label/icon)
+light,status,status.cancelled.fg,status.cancelled.bg,#8F6260,#FAF3F2,4.69,4.5,PASS,Badge text (text+icon)
+light,status,status.cancelled.border,status.cancelled.bg,#BA756C,#FAF3F2,3.28,3,PASS,Meaningful outline
+light,status,status.cancelled.border,canvas,#BA756C,#F5F5F0,3.28,3,PASS,Meaningful outline
+light,status,status.cancelled.border,surface,#BA756C,#FFFFFF,3.59,3,PASS,Meaningful outline
+light,status,status.cancelled.border,surface-muted,#BA756C,#EDF0EF,3.13,3,PASS,Meaningful outline
+light,status,status.cancelled.border,board-lane,#BA756C,#F5F5F0,3.28,3,PASS,Meaningful outline
+light,status,status.cancelled.border,task-surface,#BA756C,#FFFFFF,3.59,3,PASS,Meaningful outline
+light,status,status.cancelled.border,task-hover,#BA756C,#F0F5FA,3.27,3,PASS,Meaningful outline
+light,status,status.cancelled.border,task-selected,#BA756C,#E7F0F9,3.12,3,PASS,Meaningful outline
+light,status,status.cancelled.border,viewer.canvas,#BA756C,#F5F5F0,3.28,3,PASS,Meaningful outline
+light,status,status.cancelled.dot,status.cancelled.bg,#BA756C,#FAF3F2,3.28,3,PASS,Accessible dot (with label/icon)
+light,status,status.cancelled.dot,surface,#BA756C,#FFFFFF,3.59,3,PASS,Accessible dot (with label/icon)
+light,status,status.cancelled.dot,canvas,#BA756C,#F5F5F0,3.28,3,PASS,Accessible dot (with label/icon)
+light,status,status.cancelled.dot,task-surface,#BA756C,#FFFFFF,3.59,3,PASS,Accessible dot (with label/icon)
+light,status,status.cancelled.dot,task-selected,#BA756C,#E7F0F9,3.12,3,PASS,Accessible dot (with label/icon)
+light,status,status.cancelled.dot,viewer.canvas,#BA756C,#F5F5F0,3.28,3,PASS,Accessible dot (with label/icon)
+light,priority,priority.p1.fg,priority.p1.bg,#C93028,#FCECEB,4.66,4.5,PASS,Badge text (text+icon)
+light,priority,priority.p1.border,priority.p1.bg,#D93025,#FCECEB,4.17,3,PASS,Meaningful outline
+light,priority,priority.p1.border,canvas,#D93025,#F5F5F0,4.36,3,PASS,Meaningful outline
+light,priority,priority.p1.border,surface,#D93025,#FFFFFF,4.77,3,PASS,Meaningful outline
+light,priority,priority.p1.border,surface-muted,#D93025,#EDF0EF,4.16,3,PASS,Meaningful outline
+light,priority,priority.p1.border,board-lane,#D93025,#F5F5F0,4.36,3,PASS,Meaningful outline
+light,priority,priority.p1.border,task-surface,#D93025,#FFFFFF,4.77,3,PASS,Meaningful outline
+light,priority,priority.p1.border,task-hover,#D93025,#F0F5FA,4.35,3,PASS,Meaningful outline
+light,priority,priority.p1.border,task-selected,#D93025,#E7F0F9,4.14,3,PASS,Meaningful outline
+light,priority,priority.p1.border,viewer.canvas,#D93025,#F5F5F0,4.36,3,PASS,Meaningful outline
+light,priority,priority.p1.dot,priority.p1.bg,#D93025,#FCECEB,4.17,3,PASS,Accessible dot (with label/icon)
+light,priority,priority.p1.dot,surface,#D93025,#FFFFFF,4.77,3,PASS,Accessible dot (with label/icon)
+light,priority,priority.p1.dot,canvas,#D93025,#F5F5F0,4.36,3,PASS,Accessible dot (with label/icon)
+light,priority,priority.p1.dot,task-surface,#D93025,#FFFFFF,4.77,3,PASS,Accessible dot (with label/icon)
+light,priority,priority.p1.dot,task-selected,#D93025,#E7F0F9,4.14,3,PASS,Accessible dot (with label/icon)
+light,priority,priority.p1.dot,viewer.canvas,#D93025,#F5F5F0,4.36,3,PASS,Accessible dot (with label/icon)
+light,priority,priority.p2.fg,priority.p2.bg,#94631E,#FEF4E8,4.76,4.5,PASS,Badge text (text+icon)
+light,priority,priority.p2.border,priority.p2.bg,#C1760F,#FEF4E8,3.29,3,PASS,Meaningful outline
+light,priority,priority.p2.border,canvas,#C1760F,#F5F5F0,3.27,3,PASS,Meaningful outline
+light,priority,priority.p2.border,surface,#C1760F,#FFFFFF,3.58,3,PASS,Meaningful outline
+light,priority,priority.p2.border,surface-muted,#C1760F,#EDF0EF,3.12,3,PASS,Meaningful outline
+light,priority,priority.p2.border,board-lane,#C1760F,#F5F5F0,3.27,3,PASS,Meaningful outline
+light,priority,priority.p2.border,task-surface,#C1760F,#FFFFFF,3.58,3,PASS,Meaningful outline
+light,priority,priority.p2.border,task-hover,#C1760F,#F0F5FA,3.26,3,PASS,Meaningful outline
+light,priority,priority.p2.border,task-selected,#C1760F,#E7F0F9,3.11,3,PASS,Meaningful outline
+light,priority,priority.p2.border,viewer.canvas,#C1760F,#F5F5F0,3.27,3,PASS,Meaningful outline
+light,priority,priority.p2.dot,priority.p2.bg,#C1760F,#FEF4E8,3.29,3,PASS,Accessible dot (with label/icon)
+light,priority,priority.p2.dot,surface,#C1760F,#FFFFFF,3.58,3,PASS,Accessible dot (with label/icon)
+light,priority,priority.p2.dot,canvas,#C1760F,#F5F5F0,3.27,3,PASS,Accessible dot (with label/icon)
+light,priority,priority.p2.dot,task-surface,#C1760F,#FFFFFF,3.58,3,PASS,Accessible dot (with label/icon)
+light,priority,priority.p2.dot,task-selected,#C1760F,#E7F0F9,3.11,3,PASS,Accessible dot (with label/icon)
+light,priority,priority.p2.dot,viewer.canvas,#C1760F,#F5F5F0,3.27,3,PASS,Accessible dot (with label/icon)
+light,priority,priority.p3.fg,priority.p3.bg,#786E28,#FEFAE8,4.94,4.5,PASS,Badge text (text+icon)
+light,priority,priority.p3.border,priority.p3.bg,#9B861C,#FEFAE8,3.45,3,PASS,Meaningful outline
+light,priority,priority.p3.border,canvas,#9B861C,#F5F5F0,3.30,3,PASS,Meaningful outline
+light,priority,priority.p3.border,surface,#9B861C,#FFFFFF,3.61,3,PASS,Meaningful outline
+light,priority,priority.p3.border,surface-muted,#9B861C,#EDF0EF,3.15,3,PASS,Meaningful outline
+light,priority,priority.p3.border,board-lane,#9B861C,#F5F5F0,3.30,3,PASS,Meaningful outline
+light,priority,priority.p3.border,task-surface,#9B861C,#FFFFFF,3.61,3,PASS,Meaningful outline
+light,priority,priority.p3.border,task-hover,#9B861C,#F0F5FA,3.29,3,PASS,Meaningful outline
+light,priority,priority.p3.border,task-selected,#9B861C,#E7F0F9,3.13,3,PASS,Meaningful outline
+light,priority,priority.p3.border,viewer.canvas,#9B861C,#F5F5F0,3.30,3,PASS,Meaningful outline
+light,priority,priority.p3.dot,priority.p3.bg,#9B861C,#FEFAE8,3.45,3,PASS,Accessible dot (with label/icon)
+light,priority,priority.p3.dot,surface,#9B861C,#FFFFFF,3.61,3,PASS,Accessible dot (with label/icon)
+light,priority,priority.p3.dot,canvas,#9B861C,#F5F5F0,3.30,3,PASS,Accessible dot (with label/icon)
+light,priority,priority.p3.dot,task-surface,#9B861C,#FFFFFF,3.61,3,PASS,Accessible dot (with label/icon)
+light,priority,priority.p3.dot,task-selected,#9B861C,#E7F0F9,3.13,3,PASS,Accessible dot (with label/icon)
+light,priority,priority.p3.dot,viewer.canvas,#9B861C,#F5F5F0,3.30,3,PASS,Accessible dot (with label/icon)
+light,priority,priority.p4.fg,priority.p4.bg,#656D7B,#F2F2F4,4.66,4.5,PASS,Badge text (text+icon)
+light,priority,priority.p4.border,priority.p4.bg,#6B7280,#F2F2F4,4.32,3,PASS,Meaningful outline
+light,priority,priority.p4.border,canvas,#6B7280,#F5F5F0,4.42,3,PASS,Meaningful outline
+light,priority,priority.p4.border,surface,#6B7280,#FFFFFF,4.83,3,PASS,Meaningful outline
+light,priority,priority.p4.border,surface-muted,#6B7280,#EDF0EF,4.22,3,PASS,Meaningful outline
+light,priority,priority.p4.border,board-lane,#6B7280,#F5F5F0,4.42,3,PASS,Meaningful outline
+light,priority,priority.p4.border,task-surface,#6B7280,#FFFFFF,4.83,3,PASS,Meaningful outline
+light,priority,priority.p4.border,task-hover,#6B7280,#F0F5FA,4.41,3,PASS,Meaningful outline
+light,priority,priority.p4.border,task-selected,#6B7280,#E7F0F9,4.20,3,PASS,Meaningful outline
+light,priority,priority.p4.border,viewer.canvas,#6B7280,#F5F5F0,4.42,3,PASS,Meaningful outline
+light,priority,priority.p4.dot,priority.p4.bg,#6B7280,#F2F2F4,4.32,3,PASS,Accessible dot (with label/icon)
+light,priority,priority.p4.dot,surface,#6B7280,#FFFFFF,4.83,3,PASS,Accessible dot (with label/icon)
+light,priority,priority.p4.dot,canvas,#6B7280,#F5F5F0,4.42,3,PASS,Accessible dot (with label/icon)
+light,priority,priority.p4.dot,task-surface,#6B7280,#FFFFFF,4.83,3,PASS,Accessible dot (with label/icon)
+light,priority,priority.p4.dot,task-selected,#6B7280,#E7F0F9,4.20,3,PASS,Accessible dot (with label/icon)
+light,priority,priority.p4.dot,viewer.canvas,#6B7280,#F5F5F0,4.42,3,PASS,Accessible dot (with label/icon)
+light,priority,priority.p5.fg,priority.p5.bg,#646F7C,#F6F7F8,4.77,4.5,PASS,Badge text (text+icon)
+light,priority,priority.p5.border,priority.p5.bg,#7F8895,#F6F7F8,3.34,3,PASS,Meaningful outline
+light,priority,priority.p5.border,canvas,#7F8895,#F5F5F0,3.28,3,PASS,Meaningful outline
+light,priority,priority.p5.border,surface,#7F8895,#FFFFFF,3.58,3,PASS,Meaningful outline
+light,priority,priority.p5.border,surface-muted,#7F8895,#EDF0EF,3.13,3,PASS,Meaningful outline
+light,priority,priority.p5.border,board-lane,#7F8895,#F5F5F0,3.28,3,PASS,Meaningful outline
+light,priority,priority.p5.border,task-surface,#7F8895,#FFFFFF,3.58,3,PASS,Meaningful outline
+light,priority,priority.p5.border,task-hover,#7F8895,#F0F5FA,3.27,3,PASS,Meaningful outline
+light,priority,priority.p5.border,task-selected,#7F8895,#E7F0F9,3.11,3,PASS,Meaningful outline
+light,priority,priority.p5.border,viewer.canvas,#7F8895,#F5F5F0,3.28,3,PASS,Meaningful outline
+light,priority,priority.p5.dot,priority.p5.bg,#7F8895,#F6F7F8,3.34,3,PASS,Accessible dot (with label/icon)
+light,priority,priority.p5.dot,surface,#7F8895,#FFFFFF,3.58,3,PASS,Accessible dot (with label/icon)
+light,priority,priority.p5.dot,canvas,#7F8895,#F5F5F0,3.28,3,PASS,Accessible dot (with label/icon)
+light,priority,priority.p5.dot,task-surface,#7F8895,#FFFFFF,3.58,3,PASS,Accessible dot (with label/icon)
+light,priority,priority.p5.dot,task-selected,#7F8895,#E7F0F9,3.11,3,PASS,Accessible dot (with label/icon)
+light,priority,priority.p5.dot,viewer.canvas,#7F8895,#F5F5F0,3.28,3,PASS,Accessible dot (with label/icon)
+light,category,category.asset_building.fg,category.asset_building.bg,#243443,#FFFFFF,12.75,4.5,PASS,Badge text (text+icon)
+light,category,category.asset_building.border,category.asset_building.bg,#687785,#FFFFFF,4.60,3,PASS,Meaningful outline
+light,category,category.asset_building.border,canvas,#687785,#F5F5F0,4.21,3,PASS,Meaningful outline
+light,category,category.asset_building.border,surface,#687785,#FFFFFF,4.60,3,PASS,Meaningful outline
+light,category,category.asset_building.border,surface-muted,#687785,#EDF0EF,4.01,3,PASS,Meaningful outline
+light,category,category.asset_building.border,board-lane,#687785,#F5F5F0,4.21,3,PASS,Meaningful outline
+light,category,category.asset_building.border,task-surface,#687785,#FFFFFF,4.60,3,PASS,Meaningful outline
+light,category,category.asset_building.border,task-hover,#687785,#F0F5FA,4.19,3,PASS,Meaningful outline
+light,category,category.asset_building.border,task-selected,#687785,#E7F0F9,3.99,3,PASS,Meaningful outline
+light,category,category.asset_building.border,viewer.canvas,#687785,#F5F5F0,4.21,3,PASS,Meaningful outline
+light,category,category.asset_building.dot,category.asset_building.bg,#2F6FDE,#FFFFFF,4.72,3,PASS,Accessible dot (with label/icon)
+light,category,category.asset_building.dot,surface,#2F6FDE,#FFFFFF,4.72,3,PASS,Accessible dot (with label/icon)
+light,category,category.asset_building.dot,canvas,#2F6FDE,#F5F5F0,4.32,3,PASS,Accessible dot (with label/icon)
+light,category,category.asset_building.dot,task-surface,#2F6FDE,#FFFFFF,4.72,3,PASS,Accessible dot (with label/icon)
+light,category,category.asset_building.dot,task-selected,#2F6FDE,#E7F0F9,4.10,3,PASS,Accessible dot (with label/icon)
+light,category,category.asset_building.dot,viewer.canvas,#2F6FDE,#F5F5F0,4.32,3,PASS,Accessible dot (with label/icon)
+light,category,category.admin_docs.fg,category.admin_docs.bg,#217597,#EBF7FB,4.74,4.5,PASS,Badge text (text+icon)
+light,category,category.admin_docs.border,category.admin_docs.bg,#2091BA,#EBF7FB,3.30,3,PASS,Meaningful outline
+light,category,category.admin_docs.border,canvas,#2091BA,#F5F5F0,3.30,3,PASS,Meaningful outline
+light,category,category.admin_docs.border,surface,#2091BA,#FFFFFF,3.61,3,PASS,Meaningful outline
+light,category,category.admin_docs.border,surface-muted,#2091BA,#EDF0EF,3.15,3,PASS,Meaningful outline
+light,category,category.admin_docs.border,board-lane,#2091BA,#F5F5F0,3.30,3,PASS,Meaningful outline
+light,category,category.admin_docs.border,task-surface,#2091BA,#FFFFFF,3.61,3,PASS,Meaningful outline
+light,category,category.admin_docs.border,task-hover,#2091BA,#F0F5FA,3.29,3,PASS,Meaningful outline
+light,category,category.admin_docs.border,task-selected,#2091BA,#E7F0F9,3.13,3,PASS,Meaningful outline
+light,category,category.admin_docs.border,viewer.canvas,#2091BA,#F5F5F0,3.30,3,PASS,Meaningful outline
+light,category,category.admin_docs.dot,category.admin_docs.bg,#2091BA,#EBF7FB,3.30,3,PASS,Accessible dot (with label/icon)
+light,category,category.admin_docs.dot,surface,#2091BA,#FFFFFF,3.61,3,PASS,Accessible dot (with label/icon)
+light,category,category.admin_docs.dot,canvas,#2091BA,#F5F5F0,3.30,3,PASS,Accessible dot (with label/icon)
+light,category,category.admin_docs.dot,task-surface,#2091BA,#FFFFFF,3.61,3,PASS,Accessible dot (with label/icon)
+light,category,category.admin_docs.dot,task-selected,#2091BA,#E7F0F9,3.13,3,PASS,Accessible dot (with label/icon)
+light,category,category.admin_docs.dot,viewer.canvas,#2091BA,#F5F5F0,3.30,3,PASS,Accessible dot (with label/icon)
+light,category,category.purchasing_bills.fg,category.purchasing_bills.bg,#2B7B53,#ECF6F0,4.68,4.5,PASS,Badge text (text+icon)
+light,category,category.purchasing_bills.border,category.purchasing_bills.bg,#2E995A,#ECF6F0,3.27,3,PASS,Meaningful outline
+light,category,category.purchasing_bills.border,canvas,#2E995A,#F5F5F0,3.30,3,PASS,Meaningful outline
+light,category,category.purchasing_bills.border,surface,#2E995A,#FFFFFF,3.61,3,PASS,Meaningful outline
+light,category,category.purchasing_bills.border,surface-muted,#2E995A,#EDF0EF,3.15,3,PASS,Meaningful outline
+light,category,category.purchasing_bills.border,board-lane,#2E995A,#F5F5F0,3.30,3,PASS,Meaningful outline
+light,category,category.purchasing_bills.border,task-surface,#2E995A,#FFFFFF,3.61,3,PASS,Meaningful outline
+light,category,category.purchasing_bills.border,task-hover,#2E995A,#F0F5FA,3.29,3,PASS,Meaningful outline
+light,category,category.purchasing_bills.border,task-selected,#2E995A,#E7F0F9,3.13,3,PASS,Meaningful outline
+light,category,category.purchasing_bills.border,viewer.canvas,#2E995A,#F5F5F0,3.30,3,PASS,Meaningful outline
+light,category,category.purchasing_bills.dot,category.purchasing_bills.bg,#2E995A,#ECF6F0,3.27,3,PASS,Accessible dot (with label/icon)
+light,category,category.purchasing_bills.dot,surface,#2E995A,#FFFFFF,3.61,3,PASS,Accessible dot (with label/icon)
+light,category,category.purchasing_bills.dot,canvas,#2E995A,#F5F5F0,3.30,3,PASS,Accessible dot (with label/icon)
+light,category,category.purchasing_bills.dot,task-surface,#2E995A,#FFFFFF,3.61,3,PASS,Accessible dot (with label/icon)
+light,category,category.purchasing_bills.dot,task-selected,#2E995A,#E7F0F9,3.13,3,PASS,Accessible dot (with label/icon)
+light,category,category.purchasing_bills.dot,viewer.canvas,#2E995A,#F5F5F0,3.30,3,PASS,Accessible dot (with label/icon)
+light,category,category.gov_compliance.fg,category.gov_compliance.bg,#7B4FC9,#F3EFFA,4.87,4.5,PASS,Badge text (text+icon)
+light,category,category.gov_compliance.border,category.gov_compliance.bg,#7B4FC9,#F3EFFA,4.87,3,PASS,Meaningful outline
+light,category,category.gov_compliance.border,canvas,#7B4FC9,#F5F5F0,5.05,3,PASS,Meaningful outline
+light,category,category.gov_compliance.border,surface,#7B4FC9,#FFFFFF,5.52,3,PASS,Meaningful outline
+light,category,category.gov_compliance.border,surface-muted,#7B4FC9,#EDF0EF,4.81,3,PASS,Meaningful outline
+light,category,category.gov_compliance.border,board-lane,#7B4FC9,#F5F5F0,5.05,3,PASS,Meaningful outline
+light,category,category.gov_compliance.border,task-surface,#7B4FC9,#FFFFFF,5.52,3,PASS,Meaningful outline
+light,category,category.gov_compliance.border,task-hover,#7B4FC9,#F0F5FA,5.03,3,PASS,Meaningful outline
+light,category,category.gov_compliance.border,task-selected,#7B4FC9,#E7F0F9,4.79,3,PASS,Meaningful outline
+light,category,category.gov_compliance.border,viewer.canvas,#7B4FC9,#F5F5F0,5.05,3,PASS,Meaningful outline
+light,category,category.gov_compliance.dot,category.gov_compliance.bg,#7B4FC9,#F3EFFA,4.87,3,PASS,Accessible dot (with label/icon)
+light,category,category.gov_compliance.dot,surface,#7B4FC9,#FFFFFF,5.52,3,PASS,Accessible dot (with label/icon)
+light,category,category.gov_compliance.dot,canvas,#7B4FC9,#F5F5F0,5.05,3,PASS,Accessible dot (with label/icon)
+light,category,category.gov_compliance.dot,task-surface,#7B4FC9,#FFFFFF,5.52,3,PASS,Accessible dot (with label/icon)
+light,category,category.gov_compliance.dot,task-selected,#7B4FC9,#E7F0F9,4.79,3,PASS,Accessible dot (with label/icon)
+light,category,category.gov_compliance.dot,viewer.canvas,#7B4FC9,#F5F5F0,5.05,3,PASS,Accessible dot (with label/icon)
+light,category,category.project_system.fg,category.project_system.bg,#537920,#F3F9E8,4.74,4.5,PASS,Badge text (text+icon)
+light,category,category.project_system.border,category.project_system.bg,#669412,#F3F9E8,3.36,3,PASS,Meaningful outline
+light,category,category.project_system.border,canvas,#669412,#F5F5F0,3.31,3,PASS,Meaningful outline
+light,category,category.project_system.border,surface,#669412,#FFFFFF,3.61,3,PASS,Meaningful outline
+light,category,category.project_system.border,surface-muted,#669412,#EDF0EF,3.15,3,PASS,Meaningful outline
+light,category,category.project_system.border,board-lane,#669412,#F5F5F0,3.31,3,PASS,Meaningful outline
+light,category,category.project_system.border,task-surface,#669412,#FFFFFF,3.61,3,PASS,Meaningful outline
+light,category,category.project_system.border,task-hover,#669412,#F0F5FA,3.30,3,PASS,Meaningful outline
+light,category,category.project_system.border,task-selected,#669412,#E7F0F9,3.14,3,PASS,Meaningful outline
+light,category,category.project_system.border,viewer.canvas,#669412,#F5F5F0,3.31,3,PASS,Meaningful outline
+light,category,category.project_system.dot,category.project_system.bg,#669412,#F3F9E8,3.36,3,PASS,Accessible dot (with label/icon)
+light,category,category.project_system.dot,surface,#669412,#FFFFFF,3.61,3,PASS,Accessible dot (with label/icon)
+light,category,category.project_system.dot,canvas,#669412,#F5F5F0,3.31,3,PASS,Accessible dot (with label/icon)
+light,category,category.project_system.dot,task-surface,#669412,#FFFFFF,3.61,3,PASS,Accessible dot (with label/icon)
+light,category,category.project_system.dot,task-selected,#669412,#E7F0F9,3.14,3,PASS,Accessible dot (with label/icon)
+light,category,category.project_system.dot,viewer.canvas,#669412,#F5F5F0,3.31,3,PASS,Accessible dot (with label/icon)
+light,category,category.employee_activity.fg,category.employee_activity.bg,#A84C83,#FCF0F6,4.70,4.5,PASS,Badge text (text+icon)
+light,category,category.employee_activity.border,category.employee_activity.bg,#D9559B,#FCF0F6,3.31,3,PASS,Meaningful outline
+light,category,category.employee_activity.border,canvas,#D9559B,#F5F5F0,3.36,3,PASS,Meaningful outline
+light,category,category.employee_activity.border,surface,#D9559B,#FFFFFF,3.67,3,PASS,Meaningful outline
+light,category,category.employee_activity.border,surface-muted,#D9559B,#EDF0EF,3.20,3,PASS,Meaningful outline
+light,category,category.employee_activity.border,board-lane,#D9559B,#F5F5F0,3.36,3,PASS,Meaningful outline
+light,category,category.employee_activity.border,task-surface,#D9559B,#FFFFFF,3.67,3,PASS,Meaningful outline
+light,category,category.employee_activity.border,task-hover,#D9559B,#F0F5FA,3.35,3,PASS,Meaningful outline
+light,category,category.employee_activity.border,task-selected,#D9559B,#E7F0F9,3.19,3,PASS,Meaningful outline
+light,category,category.employee_activity.border,viewer.canvas,#D9559B,#F5F5F0,3.36,3,PASS,Meaningful outline
+light,category,category.employee_activity.dot,category.employee_activity.bg,#D9559B,#FCF0F6,3.31,3,PASS,Accessible dot (with label/icon)
+light,category,category.employee_activity.dot,surface,#D9559B,#FFFFFF,3.67,3,PASS,Accessible dot (with label/icon)
+light,category,category.employee_activity.dot,canvas,#D9559B,#F5F5F0,3.36,3,PASS,Accessible dot (with label/icon)
+light,category,category.employee_activity.dot,task-surface,#D9559B,#FFFFFF,3.67,3,PASS,Accessible dot (with label/icon)
+light,category,category.employee_activity.dot,task-selected,#D9559B,#E7F0F9,3.19,3,PASS,Accessible dot (with label/icon)
+light,category,category.employee_activity.dot,viewer.canvas,#D9559B,#F5F5F0,3.36,3,PASS,Accessible dot (with label/icon)
+light,category,category.damage_scrap.fg,category.damage_scrap.bg,#3B3F45,#EDEEEE,9.11,4.5,PASS,Badge text (text+icon)
+light,category,category.damage_scrap.border,category.damage_scrap.bg,#3B3F45,#EDEEEE,9.11,3,PASS,Meaningful outline
+light,category,category.damage_scrap.border,canvas,#3B3F45,#F5F5F0,9.68,3,PASS,Meaningful outline
+light,category,category.damage_scrap.border,surface,#3B3F45,#FFFFFF,10.59,3,PASS,Meaningful outline
+light,category,category.damage_scrap.border,surface-muted,#3B3F45,#EDF0EF,9.23,3,PASS,Meaningful outline
+light,category,category.damage_scrap.border,board-lane,#3B3F45,#F5F5F0,9.68,3,PASS,Meaningful outline
+light,category,category.damage_scrap.border,task-surface,#3B3F45,#FFFFFF,10.59,3,PASS,Meaningful outline
+light,category,category.damage_scrap.border,task-hover,#3B3F45,#F0F5FA,9.66,3,PASS,Meaningful outline
+light,category,category.damage_scrap.border,task-selected,#3B3F45,#E7F0F9,9.19,3,PASS,Meaningful outline
+light,category,category.damage_scrap.border,viewer.canvas,#3B3F45,#F5F5F0,9.68,3,PASS,Meaningful outline
+light,category,category.damage_scrap.dot,category.damage_scrap.bg,#3B3F45,#EDEEEE,9.11,3,PASS,Accessible dot (with label/icon)
+light,category,category.damage_scrap.dot,surface,#3B3F45,#FFFFFF,10.59,3,PASS,Accessible dot (with label/icon)
+light,category,category.damage_scrap.dot,canvas,#3B3F45,#F5F5F0,9.68,3,PASS,Accessible dot (with label/icon)
+light,category,category.damage_scrap.dot,task-surface,#3B3F45,#FFFFFF,10.59,3,PASS,Accessible dot (with label/icon)
+light,category,category.damage_scrap.dot,task-selected,#3B3F45,#E7F0F9,9.19,3,PASS,Accessible dot (with label/icon)
+light,category,category.damage_scrap.dot,viewer.canvas,#3B3F45,#F5F5F0,9.68,3,PASS,Accessible dot (with label/icon)
+light,sla,sla.ok.fg,sla.ok.bg,#337757,#EDF4F0,4.80,4.5,PASS,Badge text (text+icon)
+light,sla,sla.ok.border,sla.ok.bg,#36845B,#EDF4F0,4.08,3,PASS,Meaningful outline
+light,sla,sla.ok.border,canvas,#36845B,#F5F5F0,4.17,3,PASS,Meaningful outline
+light,sla,sla.ok.border,surface,#36845B,#FFFFFF,4.56,3,PASS,Meaningful outline
+light,sla,sla.ok.border,surface-muted,#36845B,#EDF0EF,3.97,3,PASS,Meaningful outline
+light,sla,sla.ok.border,board-lane,#36845B,#F5F5F0,4.17,3,PASS,Meaningful outline
+light,sla,sla.ok.border,task-surface,#36845B,#FFFFFF,4.56,3,PASS,Meaningful outline
+light,sla,sla.ok.border,task-hover,#36845B,#F0F5FA,4.15,3,PASS,Meaningful outline
+light,sla,sla.ok.border,task-selected,#36845B,#E7F0F9,3.96,3,PASS,Meaningful outline
+light,sla,sla.ok.border,viewer.canvas,#36845B,#F5F5F0,4.17,3,PASS,Meaningful outline
+light,sla,sla.ok.dot,sla.ok.bg,#36845B,#EDF4F0,4.08,3,PASS,Accessible dot (with label/icon)
+light,sla,sla.ok.dot,surface,#36845B,#FFFFFF,4.56,3,PASS,Accessible dot (with label/icon)
+light,sla,sla.ok.dot,canvas,#36845B,#F5F5F0,4.17,3,PASS,Accessible dot (with label/icon)
+light,sla,sla.ok.dot,task-surface,#36845B,#FFFFFF,4.56,3,PASS,Accessible dot (with label/icon)
+light,sla,sla.ok.dot,task-selected,#36845B,#E7F0F9,3.96,3,PASS,Accessible dot (with label/icon)
+light,sla,sla.ok.dot,viewer.canvas,#36845B,#F5F5F0,4.17,3,PASS,Accessible dot (with label/icon)
+light,sla,sla.ok.fg,canvas,#337757,#F5F5F0,4.90,4.5,PASS,Inline SLA text
+light,sla,sla.ok.fg,surface,#337757,#FFFFFF,5.36,4.5,PASS,Inline SLA text
+light,sla,sla.ok.fg,task-surface,#337757,#FFFFFF,5.36,4.5,PASS,Inline SLA text
+light,sla,sla.ok.fg,task-hover,#337757,#F0F5FA,4.89,4.5,PASS,Inline SLA text
+light,sla,sla.ok.fg,task-selected,#337757,#E7F0F9,4.65,4.5,PASS,Inline SLA text
+light,sla,sla.ok.fg,viewer.canvas,#337757,#F5F5F0,4.90,4.5,PASS,Inline SLA text
+light,sla,sla.ok.bar,progress-track,#337757,#E7EAE8,4.42,3,PASS,SLA bar / gauge mark
+light,sla,sla.ok.bar,task-surface,#337757,#FFFFFF,5.36,3,PASS,SLA bar / gauge mark
+light,sla,sla.ok.bar,surface,#337757,#FFFFFF,5.36,3,PASS,SLA bar / gauge mark
+light,sla,sla.ok.bar,task-selected,#337757,#E7F0F9,4.65,3,PASS,SLA bar / gauge mark
+light,sla,sla.near.fg,sla.near.bg,#866531,#FBF4EB,4.91,4.5,PASS,Badge text (text+icon)
+light,sla,sla.near.border,sla.near.bg,#B57C27,#FBF4EB,3.27,3,PASS,Meaningful outline
+light,sla,sla.near.border,canvas,#B57C27,#F5F5F0,3.27,3,PASS,Meaningful outline
+light,sla,sla.near.border,surface,#B57C27,#FFFFFF,3.57,3,PASS,Meaningful outline
+light,sla,sla.near.border,surface-muted,#B57C27,#EDF0EF,3.12,3,PASS,Meaningful outline
+light,sla,sla.near.border,board-lane,#B57C27,#F5F5F0,3.27,3,PASS,Meaningful outline
+light,sla,sla.near.border,task-surface,#B57C27,#FFFFFF,3.57,3,PASS,Meaningful outline
+light,sla,sla.near.border,task-hover,#B57C27,#F0F5FA,3.26,3,PASS,Meaningful outline
+light,sla,sla.near.border,task-selected,#B57C27,#E7F0F9,3.10,3,PASS,Meaningful outline
+light,sla,sla.near.border,viewer.canvas,#B57C27,#F5F5F0,3.27,3,PASS,Meaningful outline
+light,sla,sla.near.dot,sla.near.bg,#B57C27,#FBF4EB,3.27,3,PASS,Accessible dot (with label/icon)
+light,sla,sla.near.dot,surface,#B57C27,#FFFFFF,3.57,3,PASS,Accessible dot (with label/icon)
+light,sla,sla.near.dot,canvas,#B57C27,#F5F5F0,3.27,3,PASS,Accessible dot (with label/icon)
+light,sla,sla.near.dot,task-surface,#B57C27,#FFFFFF,3.57,3,PASS,Accessible dot (with label/icon)
+light,sla,sla.near.dot,task-selected,#B57C27,#E7F0F9,3.10,3,PASS,Accessible dot (with label/icon)
+light,sla,sla.near.dot,viewer.canvas,#B57C27,#F5F5F0,3.27,3,PASS,Accessible dot (with label/icon)
+light,sla,sla.near.fg,canvas,#866531,#F5F5F0,4.90,4.5,PASS,Inline SLA text
+light,sla,sla.near.fg,surface,#866531,#FFFFFF,5.36,4.5,PASS,Inline SLA text
+light,sla,sla.near.fg,task-surface,#866531,#FFFFFF,5.36,4.5,PASS,Inline SLA text
+light,sla,sla.near.fg,task-hover,#866531,#F0F5FA,4.88,4.5,PASS,Inline SLA text
+light,sla,sla.near.fg,task-selected,#866531,#E7F0F9,4.65,4.5,PASS,Inline SLA text
+light,sla,sla.near.fg,viewer.canvas,#866531,#F5F5F0,4.90,4.5,PASS,Inline SLA text
+light,sla,sla.near.bar,progress-track,#866531,#E7EAE8,4.42,3,PASS,SLA bar / gauge mark
+light,sla,sla.near.bar,task-surface,#866531,#FFFFFF,5.36,3,PASS,SLA bar / gauge mark
+light,sla,sla.near.bar,surface,#866531,#FFFFFF,5.36,3,PASS,SLA bar / gauge mark
+light,sla,sla.near.bar,task-selected,#866531,#E7F0F9,4.65,3,PASS,SLA bar / gauge mark
+light,sla,sla.over.fg,sla.over.bg,#C13935,#FAEDED,4.71,4.5,PASS,Badge text (text+icon)
+light,sla,sla.over.border,sla.over.bg,#C83935,#FAEDED,4.50,3,PASS,Meaningful outline
+light,sla,sla.over.border,canvas,#C83935,#F5F5F0,4.69,3,PASS,Meaningful outline
+light,sla,sla.over.border,surface,#C83935,#FFFFFF,5.13,3,PASS,Meaningful outline
+light,sla,sla.over.border,surface-muted,#C83935,#EDF0EF,4.47,3,PASS,Meaningful outline
+light,sla,sla.over.border,board-lane,#C83935,#F5F5F0,4.69,3,PASS,Meaningful outline
+light,sla,sla.over.border,task-surface,#C83935,#FFFFFF,5.13,3,PASS,Meaningful outline
+light,sla,sla.over.border,task-hover,#C83935,#F0F5FA,4.68,3,PASS,Meaningful outline
+light,sla,sla.over.border,task-selected,#C83935,#E7F0F9,4.45,3,PASS,Meaningful outline
+light,sla,sla.over.border,viewer.canvas,#C83935,#F5F5F0,4.69,3,PASS,Meaningful outline
+light,sla,sla.over.dot,sla.over.bg,#C83935,#FAEDED,4.50,3,PASS,Accessible dot (with label/icon)
+light,sla,sla.over.dot,surface,#C83935,#FFFFFF,5.13,3,PASS,Accessible dot (with label/icon)
+light,sla,sla.over.dot,canvas,#C83935,#F5F5F0,4.69,3,PASS,Accessible dot (with label/icon)
+light,sla,sla.over.dot,task-surface,#C83935,#FFFFFF,5.13,3,PASS,Accessible dot (with label/icon)
+light,sla,sla.over.dot,task-selected,#C83935,#E7F0F9,4.45,3,PASS,Accessible dot (with label/icon)
+light,sla,sla.over.dot,viewer.canvas,#C83935,#F5F5F0,4.69,3,PASS,Accessible dot (with label/icon)
+light,sla,sla.over.fg,canvas,#C13935,#F5F5F0,4.92,4.5,PASS,Inline SLA text
+light,sla,sla.over.fg,surface,#C13935,#FFFFFF,5.38,4.5,PASS,Inline SLA text
+light,sla,sla.over.fg,task-surface,#C13935,#FFFFFF,5.38,4.5,PASS,Inline SLA text
+light,sla,sla.over.fg,task-hover,#C13935,#F0F5FA,4.90,4.5,PASS,Inline SLA text
+light,sla,sla.over.fg,task-selected,#C13935,#E7F0F9,4.67,4.5,PASS,Inline SLA text
+light,sla,sla.over.fg,viewer.canvas,#C13935,#F5F5F0,4.92,4.5,PASS,Inline SLA text
+light,sla,sla.over.bar,progress-track,#C13935,#E7EAE8,4.44,3,PASS,SLA bar / gauge mark
+light,sla,sla.over.bar,task-surface,#C13935,#FFFFFF,5.38,3,PASS,SLA bar / gauge mark
+light,sla,sla.over.bar,surface,#C13935,#FFFFFF,5.38,3,PASS,SLA bar / gauge mark
+light,sla,sla.over.bar,task-selected,#C13935,#E7F0F9,4.67,3,PASS,SLA bar / gauge mark
+light,sla,sla.paused.fg,sla.paused.bg,#5D6A87,#F3F4F7,4.93,4.5,PASS,Badge text (text+icon)
+light,sla,sla.paused.border,sla.paused.bg,#7883A7,#F3F4F7,3.41,3,PASS,Meaningful outline
+light,sla,sla.paused.border,canvas,#7883A7,#F5F5F0,3.43,3,PASS,Meaningful outline
+light,sla,sla.paused.border,surface,#7883A7,#FFFFFF,3.75,3,PASS,Meaningful outline
+light,sla,sla.paused.border,surface-muted,#7883A7,#EDF0EF,3.27,3,PASS,Meaningful outline
+light,sla,sla.paused.border,board-lane,#7883A7,#F5F5F0,3.43,3,PASS,Meaningful outline
+light,sla,sla.paused.border,task-surface,#7883A7,#FFFFFF,3.75,3,PASS,Meaningful outline
+light,sla,sla.paused.border,task-hover,#7883A7,#F0F5FA,3.42,3,PASS,Meaningful outline
+light,sla,sla.paused.border,task-selected,#7883A7,#E7F0F9,3.25,3,PASS,Meaningful outline
+light,sla,sla.paused.border,viewer.canvas,#7883A7,#F5F5F0,3.43,3,PASS,Meaningful outline
+light,sla,sla.paused.dot,sla.paused.bg,#7883A7,#F3F4F7,3.41,3,PASS,Accessible dot (with label/icon)
+light,sla,sla.paused.dot,surface,#7883A7,#FFFFFF,3.75,3,PASS,Accessible dot (with label/icon)
+light,sla,sla.paused.dot,canvas,#7883A7,#F5F5F0,3.43,3,PASS,Accessible dot (with label/icon)
+light,sla,sla.paused.dot,task-surface,#7883A7,#FFFFFF,3.75,3,PASS,Accessible dot (with label/icon)
+light,sla,sla.paused.dot,task-selected,#7883A7,#E7F0F9,3.25,3,PASS,Accessible dot (with label/icon)
+light,sla,sla.paused.dot,viewer.canvas,#7883A7,#F5F5F0,3.43,3,PASS,Accessible dot (with label/icon)
+light,sla,sla.paused.fg,canvas,#5D6A87,#F5F5F0,4.95,4.5,PASS,Inline SLA text
+light,sla,sla.paused.fg,surface,#5D6A87,#FFFFFF,5.42,4.5,PASS,Inline SLA text
+light,sla,sla.paused.fg,task-surface,#5D6A87,#FFFFFF,5.42,4.5,PASS,Inline SLA text
+light,sla,sla.paused.fg,task-hover,#5D6A87,#F0F5FA,4.94,4.5,PASS,Inline SLA text
+light,sla,sla.paused.fg,task-selected,#5D6A87,#E7F0F9,4.70,4.5,PASS,Inline SLA text
+light,sla,sla.paused.fg,viewer.canvas,#5D6A87,#F5F5F0,4.95,4.5,PASS,Inline SLA text
+light,sla,sla.paused.bar,progress-track,#5D6A87,#E7EAE8,4.47,3,PASS,SLA bar / gauge mark
+light,sla,sla.paused.bar,task-surface,#5D6A87,#FFFFFF,5.42,3,PASS,SLA bar / gauge mark
+light,sla,sla.paused.bar,surface,#5D6A87,#FFFFFF,5.42,3,PASS,SLA bar / gauge mark
+light,sla,sla.paused.bar,task-selected,#5D6A87,#E7F0F9,4.70,3,PASS,SLA bar / gauge mark
+light,sla,sla.unset.fg,sla.unset.bg,#626C6C,#F3F4F3,4.91,4.5,PASS,Badge text (text+icon)
+light,sla,sla.unset.border,sla.unset.bg,#79817B,#F3F4F3,3.64,3,PASS,Meaningful outline
+light,sla,sla.unset.border,canvas,#79817B,#F5F5F0,3.67,3,PASS,Meaningful outline
+light,sla,sla.unset.border,surface,#79817B,#FFFFFF,4.01,3,PASS,Meaningful outline
+light,sla,sla.unset.border,surface-muted,#79817B,#EDF0EF,3.50,3,PASS,Meaningful outline
+light,sla,sla.unset.border,board-lane,#79817B,#F5F5F0,3.67,3,PASS,Meaningful outline
+light,sla,sla.unset.border,task-surface,#79817B,#FFFFFF,4.01,3,PASS,Meaningful outline
+light,sla,sla.unset.border,task-hover,#79817B,#F0F5FA,3.65,3,PASS,Meaningful outline
+light,sla,sla.unset.border,task-selected,#79817B,#E7F0F9,3.48,3,PASS,Meaningful outline
+light,sla,sla.unset.border,viewer.canvas,#79817B,#F5F5F0,3.67,3,PASS,Meaningful outline
+light,sla,sla.unset.dot,sla.unset.bg,#79817B,#F3F4F3,3.64,3,PASS,Accessible dot (with label/icon)
+light,sla,sla.unset.dot,surface,#79817B,#FFFFFF,4.01,3,PASS,Accessible dot (with label/icon)
+light,sla,sla.unset.dot,canvas,#79817B,#F5F5F0,3.67,3,PASS,Accessible dot (with label/icon)
+light,sla,sla.unset.dot,task-surface,#79817B,#FFFFFF,4.01,3,PASS,Accessible dot (with label/icon)
+light,sla,sla.unset.dot,task-selected,#79817B,#E7F0F9,3.48,3,PASS,Accessible dot (with label/icon)
+light,sla,sla.unset.dot,viewer.canvas,#79817B,#F5F5F0,3.67,3,PASS,Accessible dot (with label/icon)
+light,sla,sla.unset.fg,canvas,#626C6C,#F5F5F0,4.95,4.5,PASS,Inline SLA text
+light,sla,sla.unset.fg,surface,#626C6C,#FFFFFF,5.41,4.5,PASS,Inline SLA text
+light,sla,sla.unset.fg,task-surface,#626C6C,#FFFFFF,5.41,4.5,PASS,Inline SLA text
+light,sla,sla.unset.fg,task-hover,#626C6C,#F0F5FA,4.93,4.5,PASS,Inline SLA text
+light,sla,sla.unset.fg,task-selected,#626C6C,#E7F0F9,4.70,4.5,PASS,Inline SLA text
+light,sla,sla.unset.fg,viewer.canvas,#626C6C,#F5F5F0,4.95,4.5,PASS,Inline SLA text
+light,sla,sla.unset.bar,progress-track,#626C6C,#E7EAE8,4.47,3,PASS,SLA bar / gauge mark
+light,sla,sla.unset.bar,task-surface,#626C6C,#FFFFFF,5.41,3,PASS,SLA bar / gauge mark
+light,sla,sla.unset.bar,surface,#626C6C,#FFFFFF,5.41,3,PASS,SLA bar / gauge mark
+light,sla,sla.unset.bar,task-selected,#626C6C,#E7F0F9,4.70,3,PASS,SLA bar / gauge mark
+light,badge,badge.confidential.fg,badge.confidential.bg,#775244,#F3EFEE,5.98,4.5,PASS,Badge text (text+icon)
+light,badge,badge.confidential.border,badge.confidential.bg,#775244,#F3EFEE,5.98,3,PASS,Meaningful outline
+light,badge,badge.confidential.border,canvas,#775244,#F5F5F0,6.24,3,PASS,Meaningful outline
+light,badge,badge.confidential.border,surface,#775244,#FFFFFF,6.83,3,PASS,Meaningful outline
+light,badge,badge.confidential.border,surface-muted,#775244,#EDF0EF,5.96,3,PASS,Meaningful outline
+light,badge,badge.confidential.border,board-lane,#775244,#F5F5F0,6.24,3,PASS,Meaningful outline
+light,badge,badge.confidential.border,task-surface,#775244,#FFFFFF,6.83,3,PASS,Meaningful outline
+light,badge,badge.confidential.border,task-hover,#775244,#F0F5FA,6.23,3,PASS,Meaningful outline
+light,badge,badge.confidential.border,task-selected,#775244,#E7F0F9,5.93,3,PASS,Meaningful outline
+light,badge,badge.confidential.border,viewer.canvas,#775244,#F5F5F0,6.24,3,PASS,Meaningful outline
+light,badge,badge.confidential.dot,badge.confidential.bg,#775244,#F3EFEE,5.98,3,PASS,Accessible dot (with label/icon)
+light,badge,badge.confidential.dot,surface,#775244,#FFFFFF,6.83,3,PASS,Accessible dot (with label/icon)
+light,badge,badge.confidential.dot,canvas,#775244,#F5F5F0,6.24,3,PASS,Accessible dot (with label/icon)
+light,badge,badge.confidential.dot,task-surface,#775244,#FFFFFF,6.83,3,PASS,Accessible dot (with label/icon)
+light,badge,badge.confidential.dot,task-selected,#775244,#E7F0F9,5.93,3,PASS,Accessible dot (with label/icon)
+light,badge,badge.confidential.dot,viewer.canvas,#775244,#F5F5F0,6.24,3,PASS,Accessible dot (with label/icon)
+light,badge,badge.hr.fg,badge.hr.bg,#586B9B,#F0F2F6,4.69,4.5,PASS,Badge text (text+icon)
+light,badge,badge.hr.border,badge.hr.bg,#596C9C,#F0F2F6,4.63,3,PASS,Meaningful outline
+light,badge,badge.hr.border,canvas,#596C9C,#F5F5F0,4.74,3,PASS,Meaningful outline
+light,badge,badge.hr.border,surface,#596C9C,#FFFFFF,5.19,3,PASS,Meaningful outline
+light,badge,badge.hr.border,surface-muted,#596C9C,#EDF0EF,4.52,3,PASS,Meaningful outline
+light,badge,badge.hr.border,board-lane,#596C9C,#F5F5F0,4.74,3,PASS,Meaningful outline
+light,badge,badge.hr.border,task-surface,#596C9C,#FFFFFF,5.19,3,PASS,Meaningful outline
+light,badge,badge.hr.border,task-hover,#596C9C,#F0F5FA,4.73,3,PASS,Meaningful outline
+light,badge,badge.hr.border,task-selected,#596C9C,#E7F0F9,4.50,3,PASS,Meaningful outline
+light,badge,badge.hr.border,viewer.canvas,#596C9C,#F5F5F0,4.74,3,PASS,Meaningful outline
+light,badge,badge.hr.dot,badge.hr.bg,#596C9C,#F0F2F6,4.63,3,PASS,Accessible dot (with label/icon)
+light,badge,badge.hr.dot,surface,#596C9C,#FFFFFF,5.19,3,PASS,Accessible dot (with label/icon)
+light,badge,badge.hr.dot,canvas,#596C9C,#F5F5F0,4.74,3,PASS,Accessible dot (with label/icon)
+light,badge,badge.hr.dot,task-surface,#596C9C,#FFFFFF,5.19,3,PASS,Accessible dot (with label/icon)
+light,badge,badge.hr.dot,task-selected,#596C9C,#E7F0F9,4.50,3,PASS,Accessible dot (with label/icon)
+light,badge,badge.hr.dot,viewer.canvas,#596C9C,#F5F5F0,4.74,3,PASS,Accessible dot (with label/icon)
+light,badge,badge.trello.fg,badge.trello.bg,#3071A2,#ECF3F7,4.67,4.5,PASS,Badge text (text+icon)
+light,badge,badge.trello.border,badge.trello.bg,#3176A9,#ECF3F7,4.36,3,PASS,Meaningful outline
+light,badge,badge.trello.border,canvas,#3176A9,#F5F5F0,4.47,3,PASS,Meaningful outline
+light,badge,badge.trello.border,surface,#3176A9,#FFFFFF,4.89,3,PASS,Meaningful outline
+light,badge,badge.trello.border,surface-muted,#3176A9,#EDF0EF,4.26,3,PASS,Meaningful outline
+light,badge,badge.trello.border,board-lane,#3176A9,#F5F5F0,4.47,3,PASS,Meaningful outline
+light,badge,badge.trello.border,task-surface,#3176A9,#FFFFFF,4.89,3,PASS,Meaningful outline
+light,badge,badge.trello.border,task-hover,#3176A9,#F0F5FA,4.46,3,PASS,Meaningful outline
+light,badge,badge.trello.border,task-selected,#3176A9,#E7F0F9,4.24,3,PASS,Meaningful outline
+light,badge,badge.trello.border,viewer.canvas,#3176A9,#F5F5F0,4.47,3,PASS,Meaningful outline
+light,badge,badge.trello.dot,badge.trello.bg,#3176A9,#ECF3F7,4.36,3,PASS,Accessible dot (with label/icon)
+light,badge,badge.trello.dot,surface,#3176A9,#FFFFFF,4.89,3,PASS,Accessible dot (with label/icon)
+light,badge,badge.trello.dot,canvas,#3176A9,#F5F5F0,4.47,3,PASS,Accessible dot (with label/icon)
+light,badge,badge.trello.dot,task-surface,#3176A9,#FFFFFF,4.89,3,PASS,Accessible dot (with label/icon)
+light,badge,badge.trello.dot,task-selected,#3176A9,#E7F0F9,4.24,3,PASS,Accessible dot (with label/icon)
+light,badge,badge.trello.dot,viewer.canvas,#3176A9,#F5F5F0,4.47,3,PASS,Accessible dot (with label/icon)
+light,badge,badge.topic.fg,badge.topic.bg,#627063,#F2F3F2,4.70,4.5,PASS,Badge text (text+icon)
+light,badge,badge.topic.border,badge.topic.bg,#707D6A,#F2F3F2,3.91,3,PASS,Meaningful outline
+light,badge,badge.topic.border,canvas,#707D6A,#F5F5F0,3.98,3,PASS,Meaningful outline
+light,badge,badge.topic.border,surface,#707D6A,#FFFFFF,4.35,3,PASS,Meaningful outline
+light,badge,badge.topic.border,surface-muted,#707D6A,#EDF0EF,3.79,3,PASS,Meaningful outline
+light,badge,badge.topic.border,board-lane,#707D6A,#F5F5F0,3.98,3,PASS,Meaningful outline
+light,badge,badge.topic.border,task-surface,#707D6A,#FFFFFF,4.35,3,PASS,Meaningful outline
+light,badge,badge.topic.border,task-hover,#707D6A,#F0F5FA,3.96,3,PASS,Meaningful outline
+light,badge,badge.topic.border,task-selected,#707D6A,#E7F0F9,3.77,3,PASS,Meaningful outline
+light,badge,badge.topic.border,viewer.canvas,#707D6A,#F5F5F0,3.98,3,PASS,Meaningful outline
+light,badge,badge.topic.dot,badge.topic.bg,#707D6A,#F2F3F2,3.91,3,PASS,Accessible dot (with label/icon)
+light,badge,badge.topic.dot,surface,#707D6A,#FFFFFF,4.35,3,PASS,Accessible dot (with label/icon)
+light,badge,badge.topic.dot,canvas,#707D6A,#F5F5F0,3.98,3,PASS,Accessible dot (with label/icon)
+light,badge,badge.topic.dot,task-surface,#707D6A,#FFFFFF,4.35,3,PASS,Accessible dot (with label/icon)
+light,badge,badge.topic.dot,task-selected,#707D6A,#E7F0F9,3.77,3,PASS,Accessible dot (with label/icon)
+light,badge,badge.topic.dot,viewer.canvas,#707D6A,#F5F5F0,3.98,3,PASS,Accessible dot (with label/icon)
+dark,core,text,canvas,#F3F7FA,#19222D,14.90,4.5,PASS,Text
+dark,core,text,surface,#F3F7FA,#26323E,12.12,4.5,PASS,Text
+dark,core,text,surface-muted,#F3F7FA,#303D4A,10.30,4.5,PASS,Text
+dark,core,text,board-lane,#F3F7FA,#19222D,14.90,4.5,PASS,Text
+dark,core,text,task-surface,#F3F7FA,#26323E,12.12,4.5,PASS,Text
+dark,core,text,task-hover,#F3F7FA,#303D4A,10.30,4.5,PASS,Text
+dark,core,text,task-selected,#F3F7FA,#2A4057,9.90,4.5,PASS,Text
+dark,core,text,viewer.canvas,#F3F7FA,#19222D,14.90,4.5,PASS,Text
+dark,core,text,brand-soft,#F3F7FA,#2A4057,9.90,4.5,PASS,Text
+dark,core,text,viewer.bg,#F3F7FA,#2A4057,9.90,4.5,PASS,Text
+dark,core,text-muted,canvas,#C0CBD5,#19222D,9.74,4.5,PASS,Text
+dark,core,text-muted,surface,#C0CBD5,#26323E,7.92,4.5,PASS,Text
+dark,core,text-muted,surface-muted,#C0CBD5,#303D4A,6.74,4.5,PASS,Text
+dark,core,text-muted,board-lane,#C0CBD5,#19222D,9.74,4.5,PASS,Text
+dark,core,text-muted,task-surface,#C0CBD5,#26323E,7.92,4.5,PASS,Text
+dark,core,text-muted,task-hover,#C0CBD5,#303D4A,6.74,4.5,PASS,Text
+dark,core,text-muted,task-selected,#C0CBD5,#2A4057,6.47,4.5,PASS,Text
+dark,core,text-muted,viewer.canvas,#C0CBD5,#19222D,9.74,4.5,PASS,Text
+dark,core,text-muted,brand-soft,#C0CBD5,#2A4057,6.47,4.5,PASS,Text
+dark,core,text-muted,viewer.bg,#C0CBD5,#2A4057,6.47,4.5,PASS,Text
+dark,accent,text,accent.cerulean.bg,#F3F7FA,#2A4057,9.90,4.5,PASS,Decorative tint text
+dark,accent,text-muted,accent.cerulean.bg,#C0CBD5,#2A4057,6.47,4.5,PASS,Decorative tint text
+dark,accent,accent.cerulean.fg,accent.cerulean.bg,#BBD6F1,#2A4057,7.11,4.5,PASS,Decorative tint text
+dark,accent,accent.cerulean.fg,canvas,#BBD6F1,#19222D,10.70,4.5,PASS,Accent text
+dark,accent,accent.cerulean.fg,surface,#BBD6F1,#26323E,8.71,4.5,PASS,Accent text
+dark,accent,text,accent.aqua_sky.bg,#F3F7FA,#264348,9.85,4.5,PASS,Decorative tint text
+dark,accent,text-muted,accent.aqua_sky.bg,#C0CBD5,#264348,6.44,4.5,PASS,Decorative tint text
+dark,accent,accent.aqua_sky.fg,accent.aqua_sky.bg,#B4E0DE,#264348,7.41,4.5,PASS,Decorative tint text
+dark,accent,accent.aqua_sky.fg,canvas,#B4E0DE,#19222D,11.21,4.5,PASS,Accent text
+dark,accent,accent.aqua_sky.fg,surface,#B4E0DE,#26323E,9.11,4.5,PASS,Accent text
+dark,accent,text,accent.serenity.bg,#F3F7FA,#303D57,10.10,4.5,PASS,Decorative tint text
+dark,accent,text-muted,accent.serenity.bg,#C0CBD5,#303D57,6.60,4.5,PASS,Decorative tint text
+dark,accent,accent.serenity.fg,accent.serenity.bg,#C4D2F1,#303D57,7.17,4.5,PASS,Decorative tint text
+dark,accent,accent.serenity.fg,canvas,#C4D2F1,#19222D,10.58,4.5,PASS,Accent text
+dark,accent,accent.serenity.fg,surface,#C4D2F1,#26323E,8.60,4.5,PASS,Accent text
+dark,accent,text,accent.peach_fuzz.bg,#F3F7FA,#49382E,10.32,4.5,PASS,Decorative tint text
+dark,accent,text-muted,accent.peach_fuzz.bg,#C0CBD5,#49382E,6.75,4.5,PASS,Decorative tint text
+dark,accent,accent.peach_fuzz.fg,accent.peach_fuzz.bg,#FFD2B8,#49382E,8.03,4.5,PASS,Decorative tint text
+dark,accent,accent.peach_fuzz.fg,canvas,#FFD2B8,#19222D,11.59,4.5,PASS,Accent text
+dark,accent,accent.peach_fuzz.fg,surface,#FFD2B8,#26323E,9.43,4.5,PASS,Accent text
+dark,accent,text,accent.mimosa.bg,#F3F7FA,#41301C,11.71,4.5,PASS,Decorative tint text
+dark,accent,text-muted,accent.mimosa.bg,#C0CBD5,#41301C,7.66,4.5,PASS,Decorative tint text
+dark,accent,accent.mimosa.fg,accent.mimosa.bg,#F8D18D,#41301C,8.71,4.5,PASS,Decorative tint text
+dark,accent,accent.mimosa.fg,canvas,#F8D18D,#19222D,11.08,4.5,PASS,Accent text
+dark,accent,accent.mimosa.fg,surface,#F8D18D,#26323E,9.01,4.5,PASS,Accent text
+dark,accent,text,accent.very_peri.bg,#F3F7FA,#39354D,10.89,4.5,PASS,Decorative tint text
+dark,accent,text-muted,accent.very_peri.bg,#C0CBD5,#39354D,7.12,4.5,PASS,Decorative tint text
+dark,accent,accent.very_peri.fg,accent.very_peri.bg,#D4D0F4,#39354D,7.89,4.5,PASS,Decorative tint text
+dark,accent,accent.very_peri.fg,canvas,#D4D0F4,#19222D,10.80,4.5,PASS,Accent text
+dark,accent,accent.very_peri.fg,surface,#D4D0F4,#26323E,8.78,4.5,PASS,Accent text
+dark,accent,text,accent.rose_quartz.bg,#F3F7FA,#4A2C39,11.40,4.5,PASS,Decorative tint text
+dark,accent,text-muted,accent.rose_quartz.bg,#C0CBD5,#4A2C39,7.45,4.5,PASS,Decorative tint text
+dark,accent,accent.rose_quartz.fg,accent.rose_quartz.bg,#F5B7C3,#4A2C39,7.27,4.5,PASS,Decorative tint text
+dark,accent,accent.rose_quartz.fg,canvas,#F5B7C3,#19222D,9.51,4.5,PASS,Accent text
+dark,accent,accent.rose_quartz.fg,surface,#F5B7C3,#26323E,7.74,4.5,PASS,Accent text
+dark,semantic,brand-fg,canvas,#BBD6F1,#19222D,10.70,4.5,PASS,Text
+dark,semantic,brand-fg,surface,#BBD6F1,#26323E,8.71,4.5,PASS,Text
+dark,semantic,brand-fg,task-surface,#BBD6F1,#26323E,8.71,4.5,PASS,Text
+dark,semantic,brand-fg,surface-muted,#BBD6F1,#303D4A,7.40,4.5,PASS,Text
+dark,semantic,brand-fg,task-selected,#BBD6F1,#2A4057,7.11,4.5,PASS,Text
+dark,semantic,brand-fg,brand-soft,#BBD6F1,#2A4057,7.11,4.5,PASS,Text
+dark,semantic,info-fg,canvas,#A8D6F5,#19222D,10.40,4.5,PASS,Text
+dark,semantic,info-fg,surface,#A8D6F5,#26323E,8.46,4.5,PASS,Text
+dark,semantic,info-fg,task-surface,#A8D6F5,#26323E,8.46,4.5,PASS,Text
+dark,semantic,info-fg,surface-muted,#A8D6F5,#303D4A,7.19,4.5,PASS,Text
+dark,semantic,info-fg,task-selected,#A8D6F5,#2A4057,6.91,4.5,PASS,Text
+dark,semantic,info-fg,info-soft,#A8D6F5,#243B4B,7.55,4.5,PASS,Text
+dark,semantic,warning-fg,canvas,#F8D18D,#19222D,11.08,4.5,PASS,Text
+dark,semantic,warning-fg,surface,#F8D18D,#26323E,9.01,4.5,PASS,Text
+dark,semantic,warning-fg,task-surface,#F8D18D,#26323E,9.01,4.5,PASS,Text
+dark,semantic,warning-fg,surface-muted,#F8D18D,#303D4A,7.66,4.5,PASS,Text
+dark,semantic,warning-fg,task-selected,#F8D18D,#2A4057,7.36,4.5,PASS,Text
+dark,semantic,warning-fg,warning-soft,#F8D18D,#41301C,8.71,4.5,PASS,Text
+dark,semantic,danger-fg,canvas,#F5B7C3,#19222D,9.51,4.5,PASS,Text
+dark,semantic,danger-fg,surface,#F5B7C3,#26323E,7.74,4.5,PASS,Text
+dark,semantic,danger-fg,task-surface,#F5B7C3,#26323E,7.74,4.5,PASS,Text
+dark,semantic,danger-fg,surface-muted,#F5B7C3,#303D4A,6.58,4.5,PASS,Text
+dark,semantic,danger-fg,task-selected,#F5B7C3,#2A4057,6.32,4.5,PASS,Text
+dark,semantic,danger-fg,danger-soft,#F5B7C3,#4A2C39,7.27,4.5,PASS,Text
+dark,brand,on-brand,brand-solid,#172C43,#9BB7D4,6.85,4.5,PASS,Button text
+dark,brand,brand-solid,canvas,#9BB7D4,#19222D,7.74,3,PASS,Filled control boundary
+dark,brand,brand-solid,surface,#9BB7D4,#26323E,6.29,3,PASS,Filled control boundary
+dark,brand,brand-solid,task-surface,#9BB7D4,#26323E,6.29,3,PASS,Filled control boundary
+dark,brand,brand-solid,task-selected,#9BB7D4,#2A4057,5.14,3,PASS,Filled control boundary
+dark,brand,on-brand,brand-hover,#172C43,#B0C8E0,8.25,4.5,PASS,Button text
+dark,brand,brand-hover,canvas,#B0C8E0,#19222D,9.31,3,PASS,Filled control boundary
+dark,brand,brand-hover,surface,#B0C8E0,#26323E,7.58,3,PASS,Filled control boundary
+dark,brand,brand-hover,task-surface,#B0C8E0,#26323E,7.58,3,PASS,Filled control boundary
+dark,brand,brand-hover,task-selected,#B0C8E0,#2A4057,6.19,3,PASS,Filled control boundary
+dark,brand,on-brand,brand-active,#172C43,#C3D6EA,9.56,4.5,PASS,Button text
+dark,brand,brand-active,canvas,#C3D6EA,#19222D,10.80,3,PASS,Filled control boundary
+dark,brand,brand-active,surface,#C3D6EA,#26323E,8.78,3,PASS,Filled control boundary
+dark,brand,brand-active,task-surface,#C3D6EA,#26323E,8.78,3,PASS,Filled control boundary
+dark,brand,brand-active,task-selected,#C3D6EA,#2A4057,7.17,3,PASS,Filled control boundary
+dark,danger,on-danger,danger-solid,#421C29,#F5B7C3,8.70,4.5,PASS,Button text
+dark,danger,danger-solid,canvas,#F5B7C3,#19222D,9.51,3,PASS,Filled control boundary
+dark,danger,danger-solid,surface,#F5B7C3,#26323E,7.74,3,PASS,Filled control boundary
+dark,danger,danger-solid,task-surface,#F5B7C3,#26323E,7.74,3,PASS,Filled control boundary
+dark,danger,danger-solid,task-selected,#F5B7C3,#2A4057,6.32,3,PASS,Filled control boundary
+dark,danger,on-danger,danger-hover,#421C29,#F9CDD4,10.29,4.5,PASS,Button text
+dark,danger,danger-hover,canvas,#F9CDD4,#19222D,11.25,3,PASS,Filled control boundary
+dark,danger,danger-hover,surface,#F9CDD4,#26323E,9.15,3,PASS,Filled control boundary
+dark,danger,danger-hover,task-surface,#F9CDD4,#26323E,9.15,3,PASS,Filled control boundary
+dark,danger,danger-hover,task-selected,#F9CDD4,#2A4057,7.47,3,PASS,Filled control boundary
+dark,danger,on-danger,danger-active,#421C29,#FBE0E4,11.81,4.5,PASS,Button text
+dark,danger,danger-active,canvas,#FBE0E4,#19222D,12.91,3,PASS,Filled control boundary
+dark,danger,danger-active,surface,#FBE0E4,#26323E,10.50,3,PASS,Filled control boundary
+dark,danger,danger-active,task-surface,#FBE0E4,#26323E,10.50,3,PASS,Filled control boundary
+dark,danger,danger-active,task-selected,#FBE0E4,#2A4057,8.57,3,PASS,Filled control boundary
+dark,info,on-info,info-solid,#142B3B,#A8D6F5,9.46,4.5,PASS,Button text
+dark,info,info-solid,canvas,#A8D6F5,#19222D,10.40,3,PASS,Filled control boundary
+dark,info,info-solid,surface,#A8D6F5,#26323E,8.46,3,PASS,Filled control boundary
+dark,info,info-solid,task-surface,#A8D6F5,#26323E,8.46,3,PASS,Filled control boundary
+dark,info,info-solid,task-selected,#A8D6F5,#2A4057,6.91,3,PASS,Filled control boundary
+dark,disabled,disabled-fg,disabled-bg,#C0CBD5,#34424E,6.26,4.5,PASS,Disabled text (voluntary)
+dark,viewer,viewer.fg,viewer.canvas,#BBD6F1,#19222D,10.70,4.5,PASS,Viewer label
+dark,viewer,viewer.fg,surface,#BBD6F1,#26323E,8.71,4.5,PASS,Viewer label
+dark,viewer,viewer.fg,viewer.bg,#BBD6F1,#2A4057,7.11,4.5,PASS,Viewer label
+dark,viewer,viewer.on-accent,viewer.accent,#172C43,#9BB7D4,6.85,4.5,PASS,Viewer button text
+dark,viewer,viewer.accent,viewer.canvas,#9BB7D4,#19222D,7.74,3,PASS,Viewer filled control boundary
+dark,viewer,viewer.accent,surface,#9BB7D4,#26323E,6.29,3,PASS,Viewer filled control boundary
+dark,viewer,viewer.accent,viewer.bg,#9BB7D4,#2A4057,5.14,3,PASS,Viewer filled control boundary
+dark,viewer,viewer.on-accent,viewer.hover,#172C43,#B0C8E0,8.25,4.5,PASS,Viewer button text
+dark,viewer,viewer.hover,viewer.canvas,#B0C8E0,#19222D,9.31,3,PASS,Viewer filled control boundary
+dark,viewer,viewer.hover,surface,#B0C8E0,#26323E,7.58,3,PASS,Viewer filled control boundary
+dark,viewer,viewer.hover,viewer.bg,#B0C8E0,#2A4057,6.19,3,PASS,Viewer filled control boundary
+dark,viewer,viewer.on-accent,viewer.active,#172C43,#C3D6EA,9.56,4.5,PASS,Viewer button text
+dark,viewer,viewer.active,viewer.canvas,#C3D6EA,#19222D,10.80,3,PASS,Viewer filled control boundary
+dark,viewer,viewer.active,surface,#C3D6EA,#26323E,8.78,3,PASS,Viewer filled control boundary
+dark,viewer,viewer.active,viewer.bg,#C3D6EA,#2A4057,7.17,3,PASS,Viewer filled control boundary
+dark,controls,control-border,canvas,#A1ADBA,#19222D,7.03,3,PASS,Interactive border
+dark,focus,focus,canvas,#BBD6F1,#19222D,10.70,3,PASS,Focus outline outside control
+dark,controls,control-border,surface,#A1ADBA,#26323E,5.72,3,PASS,Interactive border
+dark,focus,focus,surface,#BBD6F1,#26323E,8.71,3,PASS,Focus outline outside control
+dark,controls,control-border,surface-muted,#A1ADBA,#303D4A,4.86,3,PASS,Interactive border
+dark,focus,focus,surface-muted,#BBD6F1,#303D4A,7.40,3,PASS,Focus outline outside control
+dark,controls,control-border,board-lane,#A1ADBA,#19222D,7.03,3,PASS,Interactive border
+dark,focus,focus,board-lane,#BBD6F1,#19222D,10.70,3,PASS,Focus outline outside control
+dark,controls,control-border,task-surface,#A1ADBA,#26323E,5.72,3,PASS,Interactive border
+dark,focus,focus,task-surface,#BBD6F1,#26323E,8.71,3,PASS,Focus outline outside control
+dark,controls,control-border,task-hover,#A1ADBA,#303D4A,4.86,3,PASS,Interactive border
+dark,focus,focus,task-hover,#BBD6F1,#303D4A,7.40,3,PASS,Focus outline outside control
+dark,controls,control-border,task-selected,#A1ADBA,#2A4057,4.67,3,PASS,Interactive border
+dark,focus,focus,task-selected,#BBD6F1,#2A4057,7.11,3,PASS,Focus outline outside control
+dark,controls,control-border,viewer.canvas,#A1ADBA,#19222D,7.03,3,PASS,Interactive border
+dark,focus,focus,viewer.canvas,#BBD6F1,#19222D,10.70,3,PASS,Focus outline outside control
+dark,viewer,viewer.border,viewer.bg,#A1ADBA,#2A4057,4.67,3,PASS,Viewer interactive border
+dark,viewer,viewer.border,viewer.canvas,#A1ADBA,#19222D,7.03,3,PASS,Viewer interactive border
+dark,viewer,viewer.border,surface,#A1ADBA,#26323E,5.72,3,PASS,Viewer interactive border
+dark,card,task-selected-border,task-surface,#9BB7D4,#26323E,6.29,3,PASS,Selection edge
+dark,card,task-selected-border,task-selected,#9BB7D4,#2A4057,5.14,3,PASS,Selection edge
+dark,card,task-selected-border,canvas,#9BB7D4,#19222D,7.74,3,PASS,Selection edge
+dark,card,task-selected-border,board-lane,#9BB7D4,#19222D,7.74,3,PASS,Selection edge
+dark,progress,progress-border,progress-track,#A1ADBA,#3A4856,4.11,3,PASS,Meaningful track outline
+dark,progress,progress-border,task-surface,#A1ADBA,#26323E,5.72,3,PASS,Meaningful track outline
+dark,progress,progress-border,surface,#A1ADBA,#26323E,5.72,3,PASS,Meaningful track outline
+dark,progress,progress-border,task-selected,#A1ADBA,#2A4057,4.67,3,PASS,Meaningful track outline
+dark,chart,chart-outline,canvas,#F3F7FA,#19222D,14.90,3,PASS,Chart outline or axis
+dark,chart,chart-outline,surface,#F3F7FA,#26323E,12.12,3,PASS,Chart outline or axis
+dark,chart,chart-outline,surface-muted,#F3F7FA,#303D4A,10.30,3,PASS,Chart outline or axis
+dark,chart,chart-outline,task-surface,#F3F7FA,#26323E,12.12,3,PASS,Chart outline or axis
+dark,chart,chart-outline,viewer.canvas,#F3F7FA,#19222D,14.90,3,PASS,Chart outline or axis
+dark,status,status.queued.fg,status.queued.bg,#B1B5BC,#3C4652,4.66,4.5,PASS,Badge text (text+icon)
+dark,status,status.queued.border,status.queued.bg,#8E939C,#3C4652,3.11,3,PASS,Meaningful outline
+dark,status,status.queued.border,canvas,#8E939C,#19222D,5.20,3,PASS,Meaningful outline
+dark,status,status.queued.border,surface,#8E939C,#26323E,4.23,3,PASS,Meaningful outline
+dark,status,status.queued.border,surface-muted,#8E939C,#303D4A,3.60,3,PASS,Meaningful outline
+dark,status,status.queued.border,board-lane,#8E939C,#19222D,5.20,3,PASS,Meaningful outline
+dark,status,status.queued.border,task-surface,#8E939C,#26323E,4.23,3,PASS,Meaningful outline
+dark,status,status.queued.border,task-hover,#8E939C,#303D4A,3.60,3,PASS,Meaningful outline
+dark,status,status.queued.border,task-selected,#8E939C,#2A4057,3.45,3,PASS,Meaningful outline
+dark,status,status.queued.border,viewer.canvas,#8E939C,#19222D,5.20,3,PASS,Meaningful outline
+dark,status,status.queued.dot,status.queued.bg,#8E939C,#3C4652,3.11,3,PASS,Accessible dot (with label/icon)
+dark,status,status.queued.dot,surface,#8E939C,#26323E,4.23,3,PASS,Accessible dot (with label/icon)
+dark,status,status.queued.dot,canvas,#8E939C,#19222D,5.20,3,PASS,Accessible dot (with label/icon)
+dark,status,status.queued.dot,task-surface,#8E939C,#26323E,4.23,3,PASS,Accessible dot (with label/icon)
+dark,status,status.queued.dot,task-selected,#8E939C,#2A4057,3.45,3,PASS,Accessible dot (with label/icon)
+dark,status,status.queued.dot,viewer.canvas,#8E939C,#19222D,5.20,3,PASS,Accessible dot (with label/icon)
+dark,status,status.in_progress.fg,status.in_progress.bg,#E7B466,#504A3D,4.66,4.5,PASS,Badge text (text+icon)
+dark,status,status.in_progress.border,status.in_progress.bg,#E3A03A,#504A3D,3.92,3,PASS,Meaningful outline
+dark,status,status.in_progress.border,canvas,#E3A03A,#19222D,7.15,3,PASS,Meaningful outline
+dark,status,status.in_progress.border,surface,#E3A03A,#26323E,5.82,3,PASS,Meaningful outline
+dark,status,status.in_progress.border,surface-muted,#E3A03A,#303D4A,4.94,3,PASS,Meaningful outline
+dark,status,status.in_progress.border,board-lane,#E3A03A,#19222D,7.15,3,PASS,Meaningful outline
+dark,status,status.in_progress.border,task-surface,#E3A03A,#26323E,5.82,3,PASS,Meaningful outline
+dark,status,status.in_progress.border,task-hover,#E3A03A,#303D4A,4.94,3,PASS,Meaningful outline
+dark,status,status.in_progress.border,task-selected,#E3A03A,#2A4057,4.75,3,PASS,Meaningful outline
+dark,status,status.in_progress.border,viewer.canvas,#E3A03A,#19222D,7.15,3,PASS,Meaningful outline
+dark,status,status.in_progress.dot,status.in_progress.bg,#E3A03A,#504A3D,3.92,3,PASS,Accessible dot (with label/icon)
+dark,status,status.in_progress.dot,surface,#E3A03A,#26323E,5.82,3,PASS,Accessible dot (with label/icon)
+dark,status,status.in_progress.dot,canvas,#E3A03A,#19222D,7.15,3,PASS,Accessible dot (with label/icon)
+dark,status,status.in_progress.dot,task-surface,#E3A03A,#26323E,5.82,3,PASS,Accessible dot (with label/icon)
+dark,status,status.in_progress.dot,task-selected,#E3A03A,#2A4057,4.75,3,PASS,Accessible dot (with label/icon)
+dark,status,status.in_progress.dot,viewer.canvas,#E3A03A,#19222D,7.15,3,PASS,Accessible dot (with label/icon)
+dark,status,status.waiting.fg,status.waiting.bg,#B4AEE1,#3C435E,4.68,4.5,PASS,Badge text (text+icon)
+dark,status,status.waiting.border,status.waiting.bg,#9389D4,#3C435E,3.14,3,PASS,Meaningful outline
+dark,status,status.waiting.border,canvas,#9389D4,#19222D,5.18,3,PASS,Meaningful outline
+dark,status,status.waiting.border,surface,#9389D4,#26323E,4.21,3,PASS,Meaningful outline
+dark,status,status.waiting.border,surface-muted,#9389D4,#303D4A,3.58,3,PASS,Meaningful outline
+dark,status,status.waiting.border,board-lane,#9389D4,#19222D,5.18,3,PASS,Meaningful outline
+dark,status,status.waiting.border,task-surface,#9389D4,#26323E,4.21,3,PASS,Meaningful outline
+dark,status,status.waiting.border,task-hover,#9389D4,#303D4A,3.58,3,PASS,Meaningful outline
+dark,status,status.waiting.border,task-selected,#9389D4,#2A4057,3.44,3,PASS,Meaningful outline
+dark,status,status.waiting.border,viewer.canvas,#9389D4,#19222D,5.18,3,PASS,Meaningful outline
+dark,status,status.waiting.dot,status.waiting.bg,#9389D4,#3C435E,3.14,3,PASS,Accessible dot (with label/icon)
+dark,status,status.waiting.dot,surface,#9389D4,#26323E,4.21,3,PASS,Accessible dot (with label/icon)
+dark,status,status.waiting.dot,canvas,#9389D4,#19222D,5.18,3,PASS,Accessible dot (with label/icon)
+dark,status,status.waiting.dot,task-surface,#9389D4,#26323E,4.21,3,PASS,Accessible dot (with label/icon)
+dark,status,status.waiting.dot,task-selected,#9389D4,#2A4057,3.44,3,PASS,Accessible dot (with label/icon)
+dark,status,status.waiting.dot,viewer.canvas,#9389D4,#19222D,5.18,3,PASS,Accessible dot (with label/icon)
+dark,status,status.on_hold.fg,status.on_hold.bg,#99B2C1,#304251,4.69,4.5,PASS,Badge text (text+icon)
+dark,status,status.on_hold.border,status.on_hold.bg,#6F91A6,#304251,3.10,3,PASS,Meaningful outline
+dark,status,status.on_hold.border,canvas,#6F91A6,#19222D,4.80,3,PASS,Meaningful outline
+dark,status,status.on_hold.border,surface,#6F91A6,#26323E,3.90,3,PASS,Meaningful outline
+dark,status,status.on_hold.border,surface-muted,#6F91A6,#303D4A,3.32,3,PASS,Meaningful outline
+dark,status,status.on_hold.border,board-lane,#6F91A6,#19222D,4.80,3,PASS,Meaningful outline
+dark,status,status.on_hold.border,task-surface,#6F91A6,#26323E,3.90,3,PASS,Meaningful outline
+dark,status,status.on_hold.border,task-hover,#6F91A6,#303D4A,3.32,3,PASS,Meaningful outline
+dark,status,status.on_hold.border,task-selected,#6F91A6,#2A4057,3.19,3,PASS,Meaningful outline
+dark,status,status.on_hold.border,viewer.canvas,#6F91A6,#19222D,4.80,3,PASS,Meaningful outline
+dark,status,status.on_hold.dot,status.on_hold.bg,#6F91A6,#304251,3.10,3,PASS,Accessible dot (with label/icon)
+dark,status,status.on_hold.dot,surface,#6F91A6,#26323E,3.90,3,PASS,Accessible dot (with label/icon)
+dark,status,status.on_hold.dot,canvas,#6F91A6,#19222D,4.80,3,PASS,Accessible dot (with label/icon)
+dark,status,status.on_hold.dot,task-surface,#6F91A6,#26323E,3.90,3,PASS,Accessible dot (with label/icon)
+dark,status,status.on_hold.dot,task-selected,#6F91A6,#2A4057,3.19,3,PASS,Accessible dot (with label/icon)
+dark,status,status.on_hold.dot,viewer.canvas,#6F91A6,#19222D,4.80,3,PASS,Accessible dot (with label/icon)
+dark,status,status.closed.fg,status.closed.bg,#97BE90,#324942,4.65,4.5,PASS,Badge text (text+icon)
+dark,status,status.closed.border,status.closed.bg,#65A058,#324942,3.10,3,PASS,Meaningful outline
+dark,status,status.closed.border,canvas,#65A058,#19222D,5.14,3,PASS,Meaningful outline
+dark,status,status.closed.border,surface,#65A058,#26323E,4.18,3,PASS,Meaningful outline
+dark,status,status.closed.border,surface-muted,#65A058,#303D4A,3.55,3,PASS,Meaningful outline
+dark,status,status.closed.border,board-lane,#65A058,#19222D,5.14,3,PASS,Meaningful outline
+dark,status,status.closed.border,task-surface,#65A058,#26323E,4.18,3,PASS,Meaningful outline
+dark,status,status.closed.border,task-hover,#65A058,#303D4A,3.55,3,PASS,Meaningful outline
+dark,status,status.closed.border,task-selected,#65A058,#2A4057,3.41,3,PASS,Meaningful outline
+dark,status,status.closed.border,viewer.canvas,#65A058,#19222D,5.14,3,PASS,Meaningful outline
+dark,status,status.closed.dot,status.closed.bg,#65A058,#324942,3.10,3,PASS,Accessible dot (with label/icon)
+dark,status,status.closed.dot,surface,#65A058,#26323E,4.18,3,PASS,Accessible dot (with label/icon)
+dark,status,status.closed.dot,canvas,#65A058,#19222D,5.14,3,PASS,Accessible dot (with label/icon)
+dark,status,status.closed.dot,task-surface,#65A058,#26323E,4.18,3,PASS,Accessible dot (with label/icon)
+dark,status,status.closed.dot,task-selected,#65A058,#2A4057,3.41,3,PASS,Accessible dot (with label/icon)
+dark,status,status.closed.dot,viewer.canvas,#65A058,#19222D,5.14,3,PASS,Accessible dot (with label/icon)
+dark,status,status.cancelled.fg,status.cancelled.bg,#D9A9A3,#4A4249,4.69,4.5,PASS,Badge text (text+icon)
+dark,status,status.cancelled.border,status.cancelled.bg,#CA7F74,#4A4249,3.14,3,PASS,Meaningful outline
+dark,status,status.cancelled.border,canvas,#CA7F74,#19222D,5.20,3,PASS,Meaningful outline
+dark,status,status.cancelled.border,surface,#CA7F74,#26323E,4.23,3,PASS,Meaningful outline
+dark,status,status.cancelled.border,surface-muted,#CA7F74,#303D4A,3.59,3,PASS,Meaningful outline
+dark,status,status.cancelled.border,board-lane,#CA7F74,#19222D,5.20,3,PASS,Meaningful outline
+dark,status,status.cancelled.border,task-surface,#CA7F74,#26323E,4.23,3,PASS,Meaningful outline
+dark,status,status.cancelled.border,task-hover,#CA7F74,#303D4A,3.59,3,PASS,Meaningful outline
+dark,status,status.cancelled.border,task-selected,#CA7F74,#2A4057,3.45,3,PASS,Meaningful outline
+dark,status,status.cancelled.border,viewer.canvas,#CA7F74,#19222D,5.20,3,PASS,Meaningful outline
+dark,status,status.cancelled.dot,status.cancelled.bg,#CA7F74,#4A4249,3.14,3,PASS,Accessible dot (with label/icon)
+dark,status,status.cancelled.dot,surface,#CA7F74,#26323E,4.23,3,PASS,Accessible dot (with label/icon)
+dark,status,status.cancelled.dot,canvas,#CA7F74,#19222D,5.20,3,PASS,Accessible dot (with label/icon)
+dark,status,status.cancelled.dot,task-surface,#CA7F74,#26323E,4.23,3,PASS,Accessible dot (with label/icon)
+dark,status,status.cancelled.dot,task-selected,#CA7F74,#2A4057,3.45,3,PASS,Accessible dot (with label/icon)
+dark,status,status.cancelled.dot,viewer.canvas,#CA7F74,#19222D,5.20,3,PASS,Accessible dot (with label/icon)
+dark,priority,priority.p1.fg,priority.p1.bg,#E58E89,#4D3238,4.68,4.5,PASS,Badge text (text+icon)
+dark,priority,priority.p1.border,priority.p1.bg,#E0645C,#4D3238,3.36,3,PASS,Meaningful outline
+dark,priority,priority.p1.border,canvas,#E0645C,#19222D,4.70,3,PASS,Meaningful outline
+dark,priority,priority.p1.border,surface,#E0645C,#26323E,3.82,3,PASS,Meaningful outline
+dark,priority,priority.p1.border,surface-muted,#E0645C,#303D4A,3.25,3,PASS,Meaningful outline
+dark,priority,priority.p1.border,board-lane,#E0645C,#19222D,4.70,3,PASS,Meaningful outline
+dark,priority,priority.p1.border,task-surface,#E0645C,#26323E,3.82,3,PASS,Meaningful outline
+dark,priority,priority.p1.border,task-hover,#E0645C,#303D4A,3.25,3,PASS,Meaningful outline
+dark,priority,priority.p1.border,task-selected,#E0645C,#2A4057,3.12,3,PASS,Meaningful outline
+dark,priority,priority.p1.border,viewer.canvas,#E0645C,#19222D,4.70,3,PASS,Meaningful outline
+dark,priority,priority.p1.dot,priority.p1.bg,#E0645C,#4D3238,3.36,3,PASS,Accessible dot (with label/icon)
+dark,priority,priority.p1.dot,surface,#E0645C,#26323E,3.82,3,PASS,Accessible dot (with label/icon)
+dark,priority,priority.p1.dot,canvas,#E0645C,#19222D,4.70,3,PASS,Accessible dot (with label/icon)
+dark,priority,priority.p1.dot,task-surface,#E0645C,#26323E,3.82,3,PASS,Accessible dot (with label/icon)
+dark,priority,priority.p1.dot,task-selected,#E0645C,#2A4057,3.12,3,PASS,Accessible dot (with label/icon)
+dark,priority,priority.p1.dot,viewer.canvas,#E0645C,#19222D,4.70,3,PASS,Accessible dot (with label/icon)
+dark,priority,priority.p2.fg,priority.p2.bg,#F1A946,#524530,4.66,4.5,PASS,Badge text (text+icon)
+dark,priority,priority.p2.border,priority.p2.bg,#F08A00,#524530,3.70,3,PASS,Meaningful outline
+dark,priority,priority.p2.border,canvas,#F08A00,#19222D,6.38,3,PASS,Meaningful outline
+dark,priority,priority.p2.border,surface,#F08A00,#26323E,5.19,3,PASS,Meaningful outline
+dark,priority,priority.p2.border,surface-muted,#F08A00,#303D4A,4.41,3,PASS,Meaningful outline
+dark,priority,priority.p2.border,board-lane,#F08A00,#19222D,6.38,3,PASS,Meaningful outline
+dark,priority,priority.p2.border,task-surface,#F08A00,#26323E,5.19,3,PASS,Meaningful outline
+dark,priority,priority.p2.border,task-hover,#F08A00,#303D4A,4.41,3,PASS,Meaningful outline
+dark,priority,priority.p2.border,task-selected,#F08A00,#2A4057,4.23,3,PASS,Meaningful outline
+dark,priority,priority.p2.border,viewer.canvas,#F08A00,#19222D,6.38,3,PASS,Meaningful outline
+dark,priority,priority.p2.dot,priority.p2.bg,#F08A00,#524530,3.70,3,PASS,Accessible dot (with label/icon)
+dark,priority,priority.p2.dot,surface,#F08A00,#26323E,5.19,3,PASS,Accessible dot (with label/icon)
+dark,priority,priority.p2.dot,canvas,#F08A00,#19222D,6.38,3,PASS,Accessible dot (with label/icon)
+dark,priority,priority.p2.dot,task-surface,#F08A00,#26323E,5.19,3,PASS,Accessible dot (with label/icon)
+dark,priority,priority.p2.dot,task-selected,#F08A00,#2A4057,4.23,3,PASS,Accessible dot (with label/icon)
+dark,priority,priority.p2.dot,viewer.canvas,#F08A00,#19222D,6.38,3,PASS,Accessible dot (with label/icon)
+dark,priority,priority.p3.fg,priority.p3.bg,#F2C200,#535230,4.77,4.5,PASS,Badge text (text+icon)
+dark,priority,priority.p3.border,priority.p3.bg,#F2C200,#535230,4.77,3,PASS,Meaningful outline
+dark,priority,priority.p3.border,canvas,#F2C200,#19222D,9.55,3,PASS,Meaningful outline
+dark,priority,priority.p3.border,surface,#F2C200,#26323E,7.77,3,PASS,Meaningful outline
+dark,priority,priority.p3.border,surface-muted,#F2C200,#303D4A,6.60,3,PASS,Meaningful outline
+dark,priority,priority.p3.border,board-lane,#F2C200,#19222D,9.55,3,PASS,Meaningful outline
+dark,priority,priority.p3.border,task-surface,#F2C200,#26323E,7.77,3,PASS,Meaningful outline
+dark,priority,priority.p3.border,task-hover,#F2C200,#303D4A,6.60,3,PASS,Meaningful outline
+dark,priority,priority.p3.border,task-selected,#F2C200,#2A4057,6.34,3,PASS,Meaningful outline
+dark,priority,priority.p3.border,viewer.canvas,#F2C200,#19222D,9.55,3,PASS,Meaningful outline
+dark,priority,priority.p3.dot,priority.p3.bg,#F2C200,#535230,4.77,3,PASS,Accessible dot (with label/icon)
+dark,priority,priority.p3.dot,surface,#F2C200,#26323E,7.77,3,PASS,Accessible dot (with label/icon)
+dark,priority,priority.p3.dot,canvas,#F2C200,#19222D,9.55,3,PASS,Accessible dot (with label/icon)
+dark,priority,priority.p3.dot,task-surface,#F2C200,#26323E,7.77,3,PASS,Accessible dot (with label/icon)
+dark,priority,priority.p3.dot,task-selected,#F2C200,#2A4057,6.34,3,PASS,Accessible dot (with label/icon)
+dark,priority,priority.p3.dot,viewer.canvas,#F2C200,#19222D,9.55,3,PASS,Accessible dot (with label/icon)
+dark,priority,priority.p4.fg,priority.p4.bg,#A7ADB6,#35404D,4.67,4.5,PASS,Badge text (text+icon)
+dark,priority,priority.p4.border,priority.p4.bg,#868D98,#35404D,3.15,3,PASS,Meaningful outline
+dark,priority,priority.p4.border,canvas,#868D98,#19222D,4.80,3,PASS,Meaningful outline
+dark,priority,priority.p4.border,surface,#868D98,#26323E,3.90,3,PASS,Meaningful outline
+dark,priority,priority.p4.border,surface-muted,#868D98,#303D4A,3.32,3,PASS,Meaningful outline
+dark,priority,priority.p4.border,board-lane,#868D98,#19222D,4.80,3,PASS,Meaningful outline
+dark,priority,priority.p4.border,task-surface,#868D98,#26323E,3.90,3,PASS,Meaningful outline
+dark,priority,priority.p4.border,task-hover,#868D98,#303D4A,3.32,3,PASS,Meaningful outline
+dark,priority,priority.p4.border,task-selected,#868D98,#2A4057,3.19,3,PASS,Meaningful outline
+dark,priority,priority.p4.border,viewer.canvas,#868D98,#19222D,4.80,3,PASS,Meaningful outline
+dark,priority,priority.p4.dot,priority.p4.bg,#868D98,#35404D,3.15,3,PASS,Accessible dot (with label/icon)
+dark,priority,priority.p4.dot,surface,#868D98,#26323E,3.90,3,PASS,Accessible dot (with label/icon)
+dark,priority,priority.p4.dot,canvas,#868D98,#19222D,4.80,3,PASS,Accessible dot (with label/icon)
+dark,priority,priority.p4.dot,task-surface,#868D98,#26323E,3.90,3,PASS,Accessible dot (with label/icon)
+dark,priority,priority.p4.dot,task-selected,#868D98,#2A4057,3.19,3,PASS,Accessible dot (with label/icon)
+dark,priority,priority.p4.dot,viewer.canvas,#868D98,#19222D,4.80,3,PASS,Accessible dot (with label/icon)
+dark,priority,priority.p5.fg,priority.p5.bg,#B6BCC6,#404B57,4.66,4.5,PASS,Badge text (text+icon)
+dark,priority,priority.p5.border,priority.p5.bg,#9CA3AF,#404B57,3.50,3,PASS,Meaningful outline
+dark,priority,priority.p5.border,canvas,#9CA3AF,#19222D,6.32,3,PASS,Meaningful outline
+dark,priority,priority.p5.border,surface,#9CA3AF,#26323E,5.14,3,PASS,Meaningful outline
+dark,priority,priority.p5.border,surface-muted,#9CA3AF,#303D4A,4.37,3,PASS,Meaningful outline
+dark,priority,priority.p5.border,board-lane,#9CA3AF,#19222D,6.32,3,PASS,Meaningful outline
+dark,priority,priority.p5.border,task-surface,#9CA3AF,#26323E,5.14,3,PASS,Meaningful outline
+dark,priority,priority.p5.border,task-hover,#9CA3AF,#303D4A,4.37,3,PASS,Meaningful outline
+dark,priority,priority.p5.border,task-selected,#9CA3AF,#2A4057,4.20,3,PASS,Meaningful outline
+dark,priority,priority.p5.border,viewer.canvas,#9CA3AF,#19222D,6.32,3,PASS,Meaningful outline
+dark,priority,priority.p5.dot,priority.p5.bg,#9CA3AF,#404B57,3.50,3,PASS,Accessible dot (with label/icon)
+dark,priority,priority.p5.dot,surface,#9CA3AF,#26323E,5.14,3,PASS,Accessible dot (with label/icon)
+dark,priority,priority.p5.dot,canvas,#9CA3AF,#19222D,6.32,3,PASS,Accessible dot (with label/icon)
+dark,priority,priority.p5.dot,task-surface,#9CA3AF,#26323E,5.14,3,PASS,Accessible dot (with label/icon)
+dark,priority,priority.p5.dot,task-selected,#9CA3AF,#2A4057,4.20,3,PASS,Accessible dot (with label/icon)
+dark,priority,priority.p5.dot,viewer.canvas,#9CA3AF,#19222D,6.32,3,PASS,Accessible dot (with label/icon)
+dark,category,category.asset_building.fg,category.asset_building.bg,#F3F7FA,#26323E,12.12,4.5,PASS,Badge text (text+icon)
+dark,category,category.asset_building.border,category.asset_building.bg,#A1ADBA,#26323E,5.72,3,PASS,Meaningful outline
+dark,category,category.asset_building.border,canvas,#A1ADBA,#19222D,7.03,3,PASS,Meaningful outline
+dark,category,category.asset_building.border,surface,#A1ADBA,#26323E,5.72,3,PASS,Meaningful outline
+dark,category,category.asset_building.border,surface-muted,#A1ADBA,#303D4A,4.86,3,PASS,Meaningful outline
+dark,category,category.asset_building.border,board-lane,#A1ADBA,#19222D,7.03,3,PASS,Meaningful outline
+dark,category,category.asset_building.border,task-surface,#A1ADBA,#26323E,5.72,3,PASS,Meaningful outline
+dark,category,category.asset_building.border,task-hover,#A1ADBA,#303D4A,4.86,3,PASS,Meaningful outline
+dark,category,category.asset_building.border,task-selected,#A1ADBA,#2A4057,4.67,3,PASS,Meaningful outline
+dark,category,category.asset_building.border,viewer.canvas,#A1ADBA,#19222D,7.03,3,PASS,Meaningful outline
+dark,category,category.asset_building.dot,category.asset_building.bg,#568AE4,#26323E,3.82,3,PASS,Accessible dot (with label/icon)
+dark,category,category.asset_building.dot,surface,#568AE4,#26323E,3.82,3,PASS,Accessible dot (with label/icon)
+dark,category,category.asset_building.dot,canvas,#568AE4,#19222D,4.70,3,PASS,Accessible dot (with label/icon)
+dark,category,category.asset_building.dot,task-surface,#568AE4,#26323E,3.82,3,PASS,Accessible dot (with label/icon)
+dark,category,category.asset_building.dot,task-selected,#568AE4,#2A4057,3.12,3,PASS,Accessible dot (with label/icon)
+dark,category,category.asset_building.dot,viewer.canvas,#568AE4,#19222D,4.70,3,PASS,Accessible dot (with label/icon)
+dark,category,category.admin_docs.fg,category.admin_docs.bg,#6DC2E0,#244B5E,4.66,4.5,PASS,Badge text (text+icon)
+dark,category,category.admin_docs.border,category.admin_docs.bg,#1FA3D1,#244B5E,3.22,3,PASS,Meaningful outline
+dark,category,category.admin_docs.border,canvas,#1FA3D1,#19222D,5.52,3,PASS,Meaningful outline
+dark,category,category.admin_docs.border,surface,#1FA3D1,#26323E,4.49,3,PASS,Meaningful outline
+dark,category,category.admin_docs.border,surface-muted,#1FA3D1,#303D4A,3.81,3,PASS,Meaningful outline
+dark,category,category.admin_docs.border,board-lane,#1FA3D1,#19222D,5.52,3,PASS,Meaningful outline
+dark,category,category.admin_docs.border,task-surface,#1FA3D1,#26323E,4.49,3,PASS,Meaningful outline
+dark,category,category.admin_docs.border,task-hover,#1FA3D1,#303D4A,3.81,3,PASS,Meaningful outline
+dark,category,category.admin_docs.border,task-selected,#1FA3D1,#2A4057,3.66,3,PASS,Meaningful outline
+dark,category,category.admin_docs.border,viewer.canvas,#1FA3D1,#19222D,5.52,3,PASS,Meaningful outline
+dark,category,category.admin_docs.dot,category.admin_docs.bg,#1FA3D1,#244B5E,3.22,3,PASS,Accessible dot (with label/icon)
+dark,category,category.admin_docs.dot,surface,#1FA3D1,#26323E,4.49,3,PASS,Accessible dot (with label/icon)
+dark,category,category.admin_docs.dot,canvas,#1FA3D1,#19222D,5.52,3,PASS,Accessible dot (with label/icon)
+dark,category,category.admin_docs.dot,task-surface,#1FA3D1,#26323E,4.49,3,PASS,Accessible dot (with label/icon)
+dark,category,category.admin_docs.dot,task-selected,#1FA3D1,#2A4057,3.66,3,PASS,Accessible dot (with label/icon)
+dark,category,category.admin_docs.dot,viewer.canvas,#1FA3D1,#19222D,5.52,3,PASS,Accessible dot (with label/icon)
+dark,category,category.purchasing_bills.fg,category.purchasing_bills.bg,#7DC29B,#284A44,4.67,4.5,PASS,Badge text (text+icon)
+dark,category,category.purchasing_bills.border,category.purchasing_bills.bg,#3CA466,#284A44,3.11,3,PASS,Meaningful outline
+dark,category,category.purchasing_bills.border,canvas,#3CA466,#19222D,5.12,3,PASS,Meaningful outline
+dark,category,category.purchasing_bills.border,surface,#3CA466,#26323E,4.16,3,PASS,Meaningful outline
+dark,category,category.purchasing_bills.border,surface-muted,#3CA466,#303D4A,3.54,3,PASS,Meaningful outline
+dark,category,category.purchasing_bills.border,board-lane,#3CA466,#19222D,5.12,3,PASS,Meaningful outline
+dark,category,category.purchasing_bills.border,task-surface,#3CA466,#26323E,4.16,3,PASS,Meaningful outline
+dark,category,category.purchasing_bills.border,task-hover,#3CA466,#303D4A,3.54,3,PASS,Meaningful outline
+dark,category,category.purchasing_bills.border,task-selected,#3CA466,#2A4057,3.40,3,PASS,Meaningful outline
+dark,category,category.purchasing_bills.border,viewer.canvas,#3CA466,#19222D,5.12,3,PASS,Meaningful outline
+dark,category,category.purchasing_bills.dot,category.purchasing_bills.bg,#3CA466,#284A44,3.11,3,PASS,Accessible dot (with label/icon)
+dark,category,category.purchasing_bills.dot,surface,#3CA466,#26323E,4.16,3,PASS,Accessible dot (with label/icon)
+dark,category,category.purchasing_bills.dot,canvas,#3CA466,#19222D,5.12,3,PASS,Accessible dot (with label/icon)
+dark,category,category.purchasing_bills.dot,task-surface,#3CA466,#26323E,4.16,3,PASS,Accessible dot (with label/icon)
+dark,category,category.purchasing_bills.dot,task-selected,#3CA466,#2A4057,3.40,3,PASS,Accessible dot (with label/icon)
+dark,category,category.purchasing_bills.dot,viewer.canvas,#3CA466,#19222D,5.12,3,PASS,Accessible dot (with label/icon)
+dark,category,category.gov_compliance.fg,category.gov_compliance.bg,#B39EE0,#39385D,4.68,4.5,PASS,Badge text (text+icon)
+dark,category,category.gov_compliance.border,category.gov_compliance.bg,#9A7BD6,#39385D,3.26,3,PASS,Meaningful outline
+dark,category,category.gov_compliance.border,canvas,#9A7BD6,#19222D,4.72,3,PASS,Meaningful outline
+dark,category,category.gov_compliance.border,surface,#9A7BD6,#26323E,3.84,3,PASS,Meaningful outline
+dark,category,category.gov_compliance.border,surface-muted,#9A7BD6,#303D4A,3.27,3,PASS,Meaningful outline
+dark,category,category.gov_compliance.border,board-lane,#9A7BD6,#19222D,4.72,3,PASS,Meaningful outline
+dark,category,category.gov_compliance.border,task-surface,#9A7BD6,#26323E,3.84,3,PASS,Meaningful outline
+dark,category,category.gov_compliance.border,task-hover,#9A7BD6,#303D4A,3.27,3,PASS,Meaningful outline
+dark,category,category.gov_compliance.border,task-selected,#9A7BD6,#2A4057,3.14,3,PASS,Meaningful outline
+dark,category,category.gov_compliance.border,viewer.canvas,#9A7BD6,#19222D,4.72,3,PASS,Meaningful outline
+dark,category,category.gov_compliance.dot,category.gov_compliance.bg,#9A7BD6,#39385D,3.26,3,PASS,Accessible dot (with label/icon)
+dark,category,category.gov_compliance.dot,surface,#9A7BD6,#26323E,3.84,3,PASS,Accessible dot (with label/icon)
+dark,category,category.gov_compliance.dot,canvas,#9A7BD6,#19222D,4.72,3,PASS,Accessible dot (with label/icon)
+dark,category,category.gov_compliance.dot,task-surface,#9A7BD6,#26323E,3.84,3,PASS,Accessible dot (with label/icon)
+dark,category,category.gov_compliance.dot,task-selected,#9A7BD6,#2A4057,3.14,3,PASS,Accessible dot (with label/icon)
+dark,category,category.gov_compliance.dot,viewer.canvas,#9A7BD6,#19222D,4.72,3,PASS,Accessible dot (with label/icon)
+dark,category,category.project_system.fg,category.project_system.bg,#9EC944,#3A4F30,4.65,4.5,PASS,Badge text (text+icon)
+dark,category,category.project_system.border,category.project_system.bg,#7FB800,#3A4F30,3.74,3,PASS,Meaningful outline
+dark,category,category.project_system.border,canvas,#7FB800,#19222D,6.70,3,PASS,Meaningful outline
+dark,category,category.project_system.border,surface,#7FB800,#26323E,5.45,3,PASS,Meaningful outline
+dark,category,category.project_system.border,surface-muted,#7FB800,#303D4A,4.63,3,PASS,Meaningful outline
+dark,category,category.project_system.border,board-lane,#7FB800,#19222D,6.70,3,PASS,Meaningful outline
+dark,category,category.project_system.border,task-surface,#7FB800,#26323E,5.45,3,PASS,Meaningful outline
+dark,category,category.project_system.border,task-hover,#7FB800,#303D4A,4.63,3,PASS,Meaningful outline
+dark,category,category.project_system.border,task-selected,#7FB800,#2A4057,4.45,3,PASS,Meaningful outline
+dark,category,category.project_system.border,viewer.canvas,#7FB800,#19222D,6.70,3,PASS,Meaningful outline
+dark,category,category.project_system.dot,category.project_system.bg,#7FB800,#3A4F30,3.74,3,PASS,Accessible dot (with label/icon)
+dark,category,category.project_system.dot,surface,#7FB800,#26323E,5.45,3,PASS,Accessible dot (with label/icon)
+dark,category,category.project_system.dot,canvas,#7FB800,#19222D,6.70,3,PASS,Accessible dot (with label/icon)
+dark,category,category.project_system.dot,task-surface,#7FB800,#26323E,5.45,3,PASS,Accessible dot (with label/icon)
+dark,category,category.project_system.dot,task-selected,#7FB800,#2A4057,4.45,3,PASS,Accessible dot (with label/icon)
+dark,category,category.project_system.dot,viewer.canvas,#7FB800,#19222D,6.70,3,PASS,Accessible dot (with label/icon)
+dark,category,category.employee_activity.fg,category.employee_activity.bg,#E497C2,#4D3A52,4.65,4.5,PASS,Badge text (text+icon)
+dark,category,category.employee_activity.border,category.employee_activity.bg,#DB64A4,#4D3A52,3.12,3,PASS,Meaningful outline
+dark,category,category.employee_activity.border,canvas,#DB64A4,#19222D,4.87,3,PASS,Meaningful outline
+dark,category,category.employee_activity.border,surface,#DB64A4,#26323E,3.96,3,PASS,Meaningful outline
+dark,category,category.employee_activity.border,surface-muted,#DB64A4,#303D4A,3.37,3,PASS,Meaningful outline
+dark,category,category.employee_activity.border,board-lane,#DB64A4,#19222D,4.87,3,PASS,Meaningful outline
+dark,category,category.employee_activity.border,task-surface,#DB64A4,#26323E,3.96,3,PASS,Meaningful outline
+dark,category,category.employee_activity.border,task-hover,#DB64A4,#303D4A,3.37,3,PASS,Meaningful outline
+dark,category,category.employee_activity.border,task-selected,#DB64A4,#2A4057,3.23,3,PASS,Meaningful outline
+dark,category,category.employee_activity.border,viewer.canvas,#DB64A4,#19222D,4.87,3,PASS,Meaningful outline
+dark,category,category.employee_activity.dot,category.employee_activity.bg,#DB64A4,#4D3A52,3.12,3,PASS,Accessible dot (with label/icon)
+dark,category,category.employee_activity.dot,surface,#DB64A4,#26323E,3.96,3,PASS,Accessible dot (with label/icon)
+dark,category,category.employee_activity.dot,canvas,#DB64A4,#19222D,4.87,3,PASS,Accessible dot (with label/icon)
+dark,category,category.employee_activity.dot,task-surface,#DB64A4,#26323E,3.96,3,PASS,Accessible dot (with label/icon)
+dark,category,category.employee_activity.dot,task-selected,#DB64A4,#2A4057,3.23,3,PASS,Accessible dot (with label/icon)
+dark,category,category.employee_activity.dot,viewer.canvas,#DB64A4,#19222D,4.87,3,PASS,Accessible dot (with label/icon)
+dark,category,category.damage_scrap.fg,category.damage_scrap.bg,#9B9FA3,#2B3540,4.67,4.5,PASS,Badge text (text+icon)
+dark,category,category.damage_scrap.border,category.damage_scrap.bg,#888C91,#2B3540,3.68,3,PASS,Meaningful outline
+dark,category,category.damage_scrap.border,canvas,#888C91,#19222D,4.75,3,PASS,Meaningful outline
+dark,category,category.damage_scrap.border,surface,#888C91,#26323E,3.86,3,PASS,Meaningful outline
+dark,category,category.damage_scrap.border,surface-muted,#888C91,#303D4A,3.28,3,PASS,Meaningful outline
+dark,category,category.damage_scrap.border,board-lane,#888C91,#19222D,4.75,3,PASS,Meaningful outline
+dark,category,category.damage_scrap.border,task-surface,#888C91,#26323E,3.86,3,PASS,Meaningful outline
+dark,category,category.damage_scrap.border,task-hover,#888C91,#303D4A,3.28,3,PASS,Meaningful outline
+dark,category,category.damage_scrap.border,task-selected,#888C91,#2A4057,3.15,3,PASS,Meaningful outline
+dark,category,category.damage_scrap.border,viewer.canvas,#888C91,#19222D,4.75,3,PASS,Meaningful outline
+dark,category,category.damage_scrap.dot,category.damage_scrap.bg,#888C91,#2B3540,3.68,3,PASS,Accessible dot (with label/icon)
+dark,category,category.damage_scrap.dot,surface,#888C91,#26323E,3.86,3,PASS,Accessible dot (with label/icon)
+dark,category,category.damage_scrap.dot,canvas,#888C91,#19222D,4.75,3,PASS,Accessible dot (with label/icon)
+dark,category,category.damage_scrap.dot,task-surface,#888C91,#26323E,3.86,3,PASS,Accessible dot (with label/icon)
+dark,category,category.damage_scrap.dot,task-selected,#888C91,#2A4057,3.15,3,PASS,Accessible dot (with label/icon)
+dark,category,category.damage_scrap.dot,viewer.canvas,#888C91,#19222D,4.75,3,PASS,Accessible dot (with label/icon)
+dark,sla,sla.ok.fg,sla.ok.bg,#89B7A1,#2A4444,4.66,4.5,PASS,Badge text (text+icon)
+dark,sla,sla.ok.border,sla.ok.bg,#589978,#2A4444,3.11,3,PASS,Meaningful outline
+dark,sla,sla.ok.border,canvas,#589978,#19222D,4.77,3,PASS,Meaningful outline
+dark,sla,sla.ok.border,surface,#589978,#26323E,3.88,3,PASS,Meaningful outline
+dark,sla,sla.ok.border,surface-muted,#589978,#303D4A,3.30,3,PASS,Meaningful outline
+dark,sla,sla.ok.border,board-lane,#589978,#19222D,4.77,3,PASS,Meaningful outline
+dark,sla,sla.ok.border,task-surface,#589978,#26323E,3.88,3,PASS,Meaningful outline
+dark,sla,sla.ok.border,task-hover,#589978,#303D4A,3.30,3,PASS,Meaningful outline
+dark,sla,sla.ok.border,task-selected,#589978,#2A4057,3.17,3,PASS,Meaningful outline
+dark,sla,sla.ok.border,viewer.canvas,#589978,#19222D,4.77,3,PASS,Meaningful outline
+dark,sla,sla.ok.dot,sla.ok.bg,#589978,#2A4444,3.11,3,PASS,Accessible dot (with label/icon)
+dark,sla,sla.ok.dot,surface,#589978,#26323E,3.88,3,PASS,Accessible dot (with label/icon)
+dark,sla,sla.ok.dot,canvas,#589978,#19222D,4.77,3,PASS,Accessible dot (with label/icon)
+dark,sla,sla.ok.dot,task-surface,#589978,#26323E,3.88,3,PASS,Accessible dot (with label/icon)
+dark,sla,sla.ok.dot,task-selected,#589978,#2A4057,3.17,3,PASS,Accessible dot (with label/icon)
+dark,sla,sla.ok.dot,viewer.canvas,#589978,#19222D,4.77,3,PASS,Accessible dot (with label/icon)
+dark,sla,sla.ok.fg,canvas,#89B7A1,#19222D,7.15,4.5,PASS,Inline SLA text
+dark,sla,sla.ok.fg,surface,#89B7A1,#26323E,5.81,4.5,PASS,Inline SLA text
+dark,sla,sla.ok.fg,task-surface,#89B7A1,#26323E,5.81,4.5,PASS,Inline SLA text
+dark,sla,sla.ok.fg,task-hover,#89B7A1,#303D4A,4.94,4.5,PASS,Inline SLA text
+dark,sla,sla.ok.fg,task-selected,#89B7A1,#2A4057,4.75,4.5,PASS,Inline SLA text
+dark,sla,sla.ok.fg,viewer.canvas,#89B7A1,#19222D,7.15,4.5,PASS,Inline SLA text
+dark,sla,sla.ok.bar,progress-track,#89B7A1,#3A4856,4.17,3,PASS,SLA bar / gauge mark
+dark,sla,sla.ok.bar,task-surface,#89B7A1,#26323E,5.81,3,PASS,SLA bar / gauge mark
+dark,sla,sla.ok.bar,surface,#89B7A1,#26323E,5.81,3,PASS,SLA bar / gauge mark
+dark,sla,sla.ok.bar,task-selected,#89B7A1,#2A4057,4.75,3,PASS,SLA bar / gauge mark
+dark,sla,sla.near.fg,sla.near.bg,#DDAF6B,#4C4538,4.70,4.5,PASS,Badge text (text+icon)
+dark,sla,sla.near.border,sla.near.bg,#D18A22,#4C4538,3.33,3,PASS,Meaningful outline
+dark,sla,sla.near.border,canvas,#D18A22,#19222D,5.63,3,PASS,Meaningful outline
+dark,sla,sla.near.border,surface,#D18A22,#26323E,4.58,3,PASS,Meaningful outline
+dark,sla,sla.near.border,surface-muted,#D18A22,#303D4A,3.89,3,PASS,Meaningful outline
+dark,sla,sla.near.border,board-lane,#D18A22,#19222D,5.63,3,PASS,Meaningful outline
+dark,sla,sla.near.border,task-surface,#D18A22,#26323E,4.58,3,PASS,Meaningful outline
+dark,sla,sla.near.border,task-hover,#D18A22,#303D4A,3.89,3,PASS,Meaningful outline
+dark,sla,sla.near.border,task-selected,#D18A22,#2A4057,3.74,3,PASS,Meaningful outline
+dark,sla,sla.near.border,viewer.canvas,#D18A22,#19222D,5.63,3,PASS,Meaningful outline
+dark,sla,sla.near.dot,sla.near.bg,#D18A22,#4C4538,3.33,3,PASS,Accessible dot (with label/icon)
+dark,sla,sla.near.dot,surface,#D18A22,#26323E,4.58,3,PASS,Accessible dot (with label/icon)
+dark,sla,sla.near.dot,canvas,#D18A22,#19222D,5.63,3,PASS,Accessible dot (with label/icon)
+dark,sla,sla.near.dot,task-surface,#D18A22,#26323E,4.58,3,PASS,Accessible dot (with label/icon)
+dark,sla,sla.near.dot,task-selected,#D18A22,#2A4057,3.74,3,PASS,Accessible dot (with label/icon)
+dark,sla,sla.near.dot,viewer.canvas,#D18A22,#19222D,5.63,3,PASS,Accessible dot (with label/icon)
+dark,sla,sla.near.fg,canvas,#DDAF6B,#19222D,7.97,4.5,PASS,Inline SLA text
+dark,sla,sla.near.fg,surface,#DDAF6B,#26323E,6.48,4.5,PASS,Inline SLA text
+dark,sla,sla.near.fg,task-surface,#DDAF6B,#26323E,6.48,4.5,PASS,Inline SLA text
+dark,sla,sla.near.fg,task-hover,#DDAF6B,#303D4A,5.51,4.5,PASS,Inline SLA text
+dark,sla,sla.near.fg,task-selected,#DDAF6B,#2A4057,5.29,4.5,PASS,Inline SLA text
+dark,sla,sla.near.fg,viewer.canvas,#DDAF6B,#19222D,7.97,4.5,PASS,Inline SLA text
+dark,sla,sla.near.bar,progress-track,#DDAF6B,#3A4856,4.65,3,PASS,SLA bar / gauge mark
+dark,sla,sla.near.bar,task-surface,#DDAF6B,#26323E,6.48,3,PASS,SLA bar / gauge mark
+dark,sla,sla.near.bar,surface,#DDAF6B,#26323E,6.48,3,PASS,SLA bar / gauge mark
+dark,sla,sla.near.bar,task-selected,#DDAF6B,#2A4057,5.29,3,PASS,SLA bar / gauge mark
+dark,sla,sla.over.fg,sla.over.bg,#DE9A9A,#4A343C,4.98,4.5,PASS,Badge text (text+icon)
+dark,sla,sla.over.border,sla.over.bg,#D46C6A,#4A343C,3.33,3,PASS,Meaningful outline
+dark,sla,sla.over.border,canvas,#D46C6A,#19222D,4.70,3,PASS,Meaningful outline
+dark,sla,sla.over.border,surface,#D46C6A,#26323E,3.83,3,PASS,Meaningful outline
+dark,sla,sla.over.border,surface-muted,#D46C6A,#303D4A,3.25,3,PASS,Meaningful outline
+dark,sla,sla.over.border,board-lane,#D46C6A,#19222D,4.70,3,PASS,Meaningful outline
+dark,sla,sla.over.border,task-surface,#D46C6A,#26323E,3.83,3,PASS,Meaningful outline
+dark,sla,sla.over.border,task-hover,#D46C6A,#303D4A,3.25,3,PASS,Meaningful outline
+dark,sla,sla.over.border,task-selected,#D46C6A,#2A4057,3.12,3,PASS,Meaningful outline
+dark,sla,sla.over.border,viewer.canvas,#D46C6A,#19222D,4.70,3,PASS,Meaningful outline
+dark,sla,sla.over.dot,sla.over.bg,#D46C6A,#4A343C,3.33,3,PASS,Accessible dot (with label/icon)
+dark,sla,sla.over.dot,surface,#D46C6A,#26323E,3.83,3,PASS,Accessible dot (with label/icon)
+dark,sla,sla.over.dot,canvas,#D46C6A,#19222D,4.70,3,PASS,Accessible dot (with label/icon)
+dark,sla,sla.over.dot,task-surface,#D46C6A,#26323E,3.83,3,PASS,Accessible dot (with label/icon)
+dark,sla,sla.over.dot,task-selected,#D46C6A,#2A4057,3.12,3,PASS,Accessible dot (with label/icon)
+dark,sla,sla.over.dot,viewer.canvas,#D46C6A,#19222D,4.70,3,PASS,Accessible dot (with label/icon)
+dark,sla,sla.over.fg,canvas,#DE9A9A,#19222D,7.03,4.5,PASS,Inline SLA text
+dark,sla,sla.over.fg,surface,#DE9A9A,#26323E,5.72,4.5,PASS,Inline SLA text
+dark,sla,sla.over.fg,task-surface,#DE9A9A,#26323E,5.72,4.5,PASS,Inline SLA text
+dark,sla,sla.over.fg,task-hover,#DE9A9A,#303D4A,4.86,4.5,PASS,Inline SLA text
+dark,sla,sla.over.fg,task-selected,#DE9A9A,#2A4057,4.67,4.5,PASS,Inline SLA text
+dark,sla,sla.over.fg,viewer.canvas,#DE9A9A,#19222D,7.03,4.5,PASS,Inline SLA text
+dark,sla,sla.over.bar,progress-track,#DE9A9A,#3A4856,4.10,3,PASS,SLA bar / gauge mark
+dark,sla,sla.over.bar,task-surface,#DE9A9A,#26323E,5.72,3,PASS,SLA bar / gauge mark
+dark,sla,sla.over.bar,surface,#DE9A9A,#26323E,5.72,3,PASS,SLA bar / gauge mark
+dark,sla,sla.over.bar,task-selected,#DE9A9A,#2A4057,4.67,3,PASS,SLA bar / gauge mark
+dark,sla,sla.paused.fg,sla.paused.bg,#AAB3C9,#384455,4.70,4.5,PASS,Badge text (text+icon)
+dark,sla,sla.paused.border,sla.paused.bg,#8690B0,#384455,3.12,3,PASS,Meaningful outline
+dark,sla,sla.paused.border,canvas,#8690B0,#19222D,5.07,3,PASS,Meaningful outline
+dark,sla,sla.paused.border,surface,#8690B0,#26323E,4.12,3,PASS,Meaningful outline
+dark,sla,sla.paused.border,surface-muted,#8690B0,#303D4A,3.50,3,PASS,Meaningful outline
+dark,sla,sla.paused.border,board-lane,#8690B0,#19222D,5.07,3,PASS,Meaningful outline
+dark,sla,sla.paused.border,task-surface,#8690B0,#26323E,4.12,3,PASS,Meaningful outline
+dark,sla,sla.paused.border,task-hover,#8690B0,#303D4A,3.50,3,PASS,Meaningful outline
+dark,sla,sla.paused.border,task-selected,#8690B0,#2A4057,3.37,3,PASS,Meaningful outline
+dark,sla,sla.paused.border,viewer.canvas,#8690B0,#19222D,5.07,3,PASS,Meaningful outline
+dark,sla,sla.paused.dot,sla.paused.bg,#8690B0,#384455,3.12,3,PASS,Accessible dot (with label/icon)
+dark,sla,sla.paused.dot,surface,#8690B0,#26323E,4.12,3,PASS,Accessible dot (with label/icon)
+dark,sla,sla.paused.dot,canvas,#8690B0,#19222D,5.07,3,PASS,Accessible dot (with label/icon)
+dark,sla,sla.paused.dot,task-surface,#8690B0,#26323E,4.12,3,PASS,Accessible dot (with label/icon)
+dark,sla,sla.paused.dot,task-selected,#8690B0,#2A4057,3.37,3,PASS,Accessible dot (with label/icon)
+dark,sla,sla.paused.dot,viewer.canvas,#8690B0,#19222D,5.07,3,PASS,Accessible dot (with label/icon)
+dark,sla,sla.paused.fg,canvas,#AAB3C9,#19222D,7.65,4.5,PASS,Inline SLA text
+dark,sla,sla.paused.fg,surface,#AAB3C9,#26323E,6.22,4.5,PASS,Inline SLA text
+dark,sla,sla.paused.fg,task-surface,#AAB3C9,#26323E,6.22,4.5,PASS,Inline SLA text
+dark,sla,sla.paused.fg,task-hover,#AAB3C9,#303D4A,5.29,4.5,PASS,Inline SLA text
+dark,sla,sla.paused.fg,task-selected,#AAB3C9,#2A4057,5.08,4.5,PASS,Inline SLA text
+dark,sla,sla.paused.fg,viewer.canvas,#AAB3C9,#19222D,7.65,4.5,PASS,Inline SLA text
+dark,sla,sla.paused.bar,progress-track,#AAB3C9,#3A4856,4.46,3,PASS,SLA bar / gauge mark
+dark,sla,sla.paused.bar,task-surface,#AAB3C9,#26323E,6.22,3,PASS,SLA bar / gauge mark
+dark,sla,sla.paused.bar,surface,#AAB3C9,#26323E,6.22,3,PASS,SLA bar / gauge mark
+dark,sla,sla.paused.bar,task-selected,#AAB3C9,#2A4057,5.08,3,PASS,SLA bar / gauge mark
+dark,sla,sla.unset.fg,sla.unset.bg,#ABB1AF,#38434B,4.65,4.5,PASS,Badge text (text+icon)
+dark,sla,sla.unset.border,sla.unset.bg,#89908C,#38434B,3.10,3,PASS,Meaningful outline
+dark,sla,sla.unset.border,canvas,#89908C,#19222D,4.92,3,PASS,Meaningful outline
+dark,sla,sla.unset.border,surface,#89908C,#26323E,4.00,3,PASS,Meaningful outline
+dark,sla,sla.unset.border,surface-muted,#89908C,#303D4A,3.40,3,PASS,Meaningful outline
+dark,sla,sla.unset.border,board-lane,#89908C,#19222D,4.92,3,PASS,Meaningful outline
+dark,sla,sla.unset.border,task-surface,#89908C,#26323E,4.00,3,PASS,Meaningful outline
+dark,sla,sla.unset.border,task-hover,#89908C,#303D4A,3.40,3,PASS,Meaningful outline
+dark,sla,sla.unset.border,task-selected,#89908C,#2A4057,3.27,3,PASS,Meaningful outline
+dark,sla,sla.unset.border,viewer.canvas,#89908C,#19222D,4.92,3,PASS,Meaningful outline
+dark,sla,sla.unset.dot,sla.unset.bg,#89908C,#38434B,3.10,3,PASS,Accessible dot (with label/icon)
+dark,sla,sla.unset.dot,surface,#89908C,#26323E,4.00,3,PASS,Accessible dot (with label/icon)
+dark,sla,sla.unset.dot,canvas,#89908C,#19222D,4.92,3,PASS,Accessible dot (with label/icon)
+dark,sla,sla.unset.dot,task-surface,#89908C,#26323E,4.00,3,PASS,Accessible dot (with label/icon)
+dark,sla,sla.unset.dot,task-selected,#89908C,#2A4057,3.27,3,PASS,Accessible dot (with label/icon)
+dark,sla,sla.unset.dot,viewer.canvas,#89908C,#19222D,4.92,3,PASS,Accessible dot (with label/icon)
+dark,sla,sla.unset.fg,canvas,#ABB1AF,#19222D,7.37,4.5,PASS,Inline SLA text
+dark,sla,sla.unset.fg,surface,#ABB1AF,#26323E,5.99,4.5,PASS,Inline SLA text
+dark,sla,sla.unset.fg,task-surface,#ABB1AF,#26323E,5.99,4.5,PASS,Inline SLA text
+dark,sla,sla.unset.fg,task-hover,#ABB1AF,#303D4A,5.09,4.5,PASS,Inline SLA text
+dark,sla,sla.unset.fg,task-selected,#ABB1AF,#2A4057,4.89,4.5,PASS,Inline SLA text
+dark,sla,sla.unset.fg,viewer.canvas,#ABB1AF,#19222D,7.37,4.5,PASS,Inline SLA text
+dark,sla,sla.unset.bar,progress-track,#ABB1AF,#3A4856,4.30,3,PASS,SLA bar / gauge mark
+dark,sla,sla.unset.bar,task-surface,#ABB1AF,#26323E,5.99,3,PASS,SLA bar / gauge mark
+dark,sla,sla.unset.bar,surface,#ABB1AF,#26323E,5.99,3,PASS,SLA bar / gauge mark
+dark,sla,sla.unset.bar,task-selected,#ABB1AF,#2A4057,4.89,3,PASS,SLA bar / gauge mark
+dark,badge,badge.confidential.fg,badge.confidential.bg,#B3A19B,#38393F,4.65,4.5,PASS,Badge text (text+icon)
+dark,badge,badge.confidential.border,badge.confidential.bg,#9F877E,#38393F,3.42,3,PASS,Meaningful outline
+dark,badge,badge.confidential.border,canvas,#9F877E,#19222D,4.77,3,PASS,Meaningful outline
+dark,badge,badge.confidential.border,surface,#9F877E,#26323E,3.88,3,PASS,Meaningful outline
+dark,badge,badge.confidential.border,surface-muted,#9F877E,#303D4A,3.30,3,PASS,Meaningful outline
+dark,badge,badge.confidential.border,board-lane,#9F877E,#19222D,4.77,3,PASS,Meaningful outline
+dark,badge,badge.confidential.border,task-surface,#9F877E,#26323E,3.88,3,PASS,Meaningful outline
+dark,badge,badge.confidential.border,task-hover,#9F877E,#303D4A,3.30,3,PASS,Meaningful outline
+dark,badge,badge.confidential.border,task-selected,#9F877E,#2A4057,3.17,3,PASS,Meaningful outline
+dark,badge,badge.confidential.border,viewer.canvas,#9F877E,#19222D,4.77,3,PASS,Meaningful outline
+dark,badge,badge.confidential.dot,badge.confidential.bg,#9F877E,#38393F,3.42,3,PASS,Accessible dot (with label/icon)
+dark,badge,badge.confidential.dot,surface,#9F877E,#26323E,3.88,3,PASS,Accessible dot (with label/icon)
+dark,badge,badge.confidential.dot,canvas,#9F877E,#19222D,4.77,3,PASS,Accessible dot (with label/icon)
+dark,badge,badge.confidential.dot,task-surface,#9F877E,#26323E,3.88,3,PASS,Accessible dot (with label/icon)
+dark,badge,badge.confidential.dot,task-selected,#9F877E,#2A4057,3.17,3,PASS,Accessible dot (with label/icon)
+dark,badge,badge.confidential.dot,viewer.canvas,#9F877E,#19222D,4.77,3,PASS,Accessible dot (with label/icon)
+dark,badge,badge.hr.fg,badge.hr.bg,#A0ACC7,#313F53,4.69,4.5,PASS,Badge text (text+icon)
+dark,badge,badge.hr.border,badge.hr.bg,#7B8BB1,#313F53,3.14,3,PASS,Meaningful outline
+dark,badge,badge.hr.border,canvas,#7B8BB1,#19222D,4.72,3,PASS,Meaningful outline
+dark,badge,badge.hr.border,surface,#7B8BB1,#26323E,3.84,3,PASS,Meaningful outline
+dark,badge,badge.hr.border,surface-muted,#7B8BB1,#303D4A,3.26,3,PASS,Meaningful outline
+dark,badge,badge.hr.border,board-lane,#7B8BB1,#19222D,4.72,3,PASS,Meaningful outline
+dark,badge,badge.hr.border,task-surface,#7B8BB1,#26323E,3.84,3,PASS,Meaningful outline
+dark,badge,badge.hr.border,task-hover,#7B8BB1,#303D4A,3.26,3,PASS,Meaningful outline
+dark,badge,badge.hr.border,task-selected,#7B8BB1,#2A4057,3.13,3,PASS,Meaningful outline
+dark,badge,badge.hr.border,viewer.canvas,#7B8BB1,#19222D,4.72,3,PASS,Meaningful outline
+dark,badge,badge.hr.dot,badge.hr.bg,#7B8BB1,#313F53,3.14,3,PASS,Accessible dot (with label/icon)
+dark,badge,badge.hr.dot,surface,#7B8BB1,#26323E,3.84,3,PASS,Accessible dot (with label/icon)
+dark,badge,badge.hr.dot,canvas,#7B8BB1,#19222D,4.72,3,PASS,Accessible dot (with label/icon)
+dark,badge,badge.hr.dot,task-surface,#7B8BB1,#26323E,3.84,3,PASS,Accessible dot (with label/icon)
+dark,badge,badge.hr.dot,task-selected,#7B8BB1,#2A4057,3.13,3,PASS,Accessible dot (with label/icon)
+dark,badge,badge.hr.dot,viewer.canvas,#7B8BB1,#19222D,4.72,3,PASS,Accessible dot (with label/icon)
+dark,badge,badge.trello.fg,badge.trello.bg,#8AB1CE,#284156,4.68,4.5,PASS,Badge text (text+icon)
+dark,badge,badge.trello.border,badge.trello.bg,#5A91BA,#284156,3.13,3,PASS,Meaningful outline
+dark,badge,badge.trello.border,canvas,#5A91BA,#19222D,4.74,3,PASS,Meaningful outline
+dark,badge,badge.trello.border,surface,#5A91BA,#26323E,3.85,3,PASS,Meaningful outline
+dark,badge,badge.trello.border,surface-muted,#5A91BA,#303D4A,3.27,3,PASS,Meaningful outline
+dark,badge,badge.trello.border,board-lane,#5A91BA,#19222D,4.74,3,PASS,Meaningful outline
+dark,badge,badge.trello.border,task-surface,#5A91BA,#26323E,3.85,3,PASS,Meaningful outline
+dark,badge,badge.trello.border,task-hover,#5A91BA,#303D4A,3.27,3,PASS,Meaningful outline
+dark,badge,badge.trello.border,task-selected,#5A91BA,#2A4057,3.15,3,PASS,Meaningful outline
+dark,badge,badge.trello.border,viewer.canvas,#5A91BA,#19222D,4.74,3,PASS,Meaningful outline
+dark,badge,badge.trello.dot,badge.trello.bg,#5A91BA,#284156,3.13,3,PASS,Accessible dot (with label/icon)
+dark,badge,badge.trello.dot,surface,#5A91BA,#26323E,3.85,3,PASS,Accessible dot (with label/icon)
+dark,badge,badge.trello.dot,canvas,#5A91BA,#19222D,4.74,3,PASS,Accessible dot (with label/icon)
+dark,badge,badge.trello.dot,task-surface,#5A91BA,#26323E,3.85,3,PASS,Accessible dot (with label/icon)
+dark,badge,badge.trello.dot,task-selected,#5A91BA,#2A4057,3.15,3,PASS,Accessible dot (with label/icon)
+dark,badge,badge.trello.dot,viewer.canvas,#5A91BA,#19222D,4.74,3,PASS,Accessible dot (with label/icon)
+dark,badge,badge.topic.fg,badge.topic.bg,#A8B1A8,#364248,4.69,4.5,PASS,Badge text (text+icon)
+dark,badge,badge.topic.border,badge.topic.bg,#859181,#364248,3.14,3,PASS,Meaningful outline
+dark,badge,badge.topic.border,canvas,#859181,#19222D,4.87,3,PASS,Meaningful outline
+dark,badge,badge.topic.border,surface,#859181,#26323E,3.96,3,PASS,Meaningful outline
+dark,badge,badge.topic.border,surface-muted,#859181,#303D4A,3.36,3,PASS,Meaningful outline
+dark,badge,badge.topic.border,board-lane,#859181,#19222D,4.87,3,PASS,Meaningful outline
+dark,badge,badge.topic.border,task-surface,#859181,#26323E,3.96,3,PASS,Meaningful outline
+dark,badge,badge.topic.border,task-hover,#859181,#303D4A,3.36,3,PASS,Meaningful outline
+dark,badge,badge.topic.border,task-selected,#859181,#2A4057,3.23,3,PASS,Meaningful outline
+dark,badge,badge.topic.border,viewer.canvas,#859181,#19222D,4.87,3,PASS,Meaningful outline
+dark,badge,badge.topic.dot,badge.topic.bg,#859181,#364248,3.14,3,PASS,Accessible dot (with label/icon)
+dark,badge,badge.topic.dot,surface,#859181,#26323E,3.96,3,PASS,Accessible dot (with label/icon)
+dark,badge,badge.topic.dot,canvas,#859181,#19222D,4.87,3,PASS,Accessible dot (with label/icon)
+dark,badge,badge.topic.dot,task-surface,#859181,#26323E,3.96,3,PASS,Accessible dot (with label/icon)
+dark,badge,badge.topic.dot,task-selected,#859181,#2A4057,3.23,3,PASS,Accessible dot (with label/icon)
+dark,badge,badge.topic.dot,viewer.canvas,#859181,#19222D,4.87,3,PASS,Accessible dot (with label/icon)

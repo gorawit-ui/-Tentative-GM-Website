@@ -214,12 +214,12 @@ test.describe('ปฏิทินบริษัท (§13.4)', () => {
     await expectLayout(page);
   });
 
-  test('D-A09-7: text-h2 on a real input is 24px (the utility wins over the layered input style)', async ({ page }) => {
+  test('D-A09-7: text-h2 on a real input is the h2 size, 23px on a phone and 26px from 768px (the utility wins over the layered input style)', async ({ page }) => {
     await openAdmin(page, '/admin/calendars', 'ปฏิทินบริษัท');
     const year = page.getByLabel('ปีที่แสดง (พ.ศ.)');
     await expect(year).toHaveClass(/\btext-h2\b/);
-    expect(await year.evaluate((element) => getComputedStyle(element).fontSize)).toBe('24px');
-    // The same input style without the utility is body size, so the 24px comes from text-h2.
+    expect(await year.evaluate((element) => getComputedStyle(element).fontSize)).toBe((page.viewportSize()?.width ?? 0) < 768 ? '23px' : '26px');
+    // The same input style without the utility is body size, so the h2 size comes from text-h2.
     const name = page.getByLabel('ชื่อวันหยุด');
     expect(await name.evaluate((element) => getComputedStyle(element).fontSize)).toBe('16px');
   });

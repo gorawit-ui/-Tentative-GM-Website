@@ -6,6 +6,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { ApiCallError, apiCall } from '../api-client';
+import { StatusBadge } from '../components/Badges';
 import { Icon } from '../components/Icon';
 import { HOME_PATH } from '../routes';
 
@@ -35,9 +36,6 @@ export async function fetchDuplicates(query: DuplicateQuery): Promise<readonly D
   return (await apiCall<{ matches: readonly DuplicateMatch[] }>('GET', `/api/repair/duplicates?${params.toString()}`)).matches;
 }
 
-/** Part 4 `status_labels`. */
-const STATUS_LABELS: Readonly<Record<DuplicateMatch['status'], string>> = { queued: 'รอคิว', in_progress: 'กำลังทำ', waiting: 'รอผู้อื่น' };
-
 export const requestPath = (requestId: string) => `/requests/${encodeURIComponent(requestId)}`;
 
 /** U1: where it is, when the title (which a GM may have edited) does not already say so (prototype `card`). */
@@ -64,7 +62,7 @@ function DuplicateCard({
     <article className={`gm-dup-card${chosen ? ' gm-dup-card--chosen' : ''}`} data-testid="duplicate-card">
       <div className="gm-dup-card-top">
         <span className="gm-dup-number">{match.request_number}</span>
-        <span className={`gm-status-badge gm-status-badge--${match.status}`}>{STATUS_LABELS[match.status]}</span>
+        <StatusBadge status={match.status} />
       </div>
       <p className="gm-dup-title">{match.summary_title}</p>
       {place !== undefined && (

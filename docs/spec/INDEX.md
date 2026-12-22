@@ -24,7 +24,7 @@
 | In-app/email/no-account, `waiting` response, leave, short ID | [A1–A4](Part-2-Addendum.md) | A1–A4 + mobile guidance; F03 เปิดแทนดู Part 2 §7 |
 | หน้าจอทั้งหมด UI-01–UI-15: layout, components, states, จำนวนแตะ | [Part 3 UI spec](Part-3-UI-Spec.md) | ทุกหน้าจอ; U1–U5, P1–P2, F1–F6 และ P7-UX ชนะเมื่อขัดกัน |
 | Duplicate watcher/title/7-day board/stale visibility/photo | [U1–U5](Part-3-Addendum.md) | U1–U5 |
-| สี/type/spacing/contrast/motion | [Part 4](Part-4-Design-Tokens.md) | token/contrast tables; [reference tokens](../../reference/gm-design-tokens/README.md) |
+| สี/type/spacing/contrast/motion | [design v3](../../reference/gm-design-v3/README.md) (U01, `D-TP-46`) | tokens, contrast 1,288 คู่, component spec; ของเดิม: [Part 4](Part-4-Design-Tokens.md), [reference tokens](../../reference/gm-design-tokens/README.md) |
 | Cascade layers/laptop columns | [P1–P2](Part-4-Patch.md) | P1–P2 ชนะ entry/layout เดิม |
 | Approved prototype/mock flows | [Part 5 Guide](Part-5-Guide.md) / [QA](Part-5-QA.md) | [prototype](../../reference/Part-5-Prototype.html); mock ไม่ใช่ implementation |
 | Mobile filters/cards/wait input/copy/photo/nav | [F1–F6](Part-5-Patch.md) | F1–F6; ภายหลังผู้ใช้ยืนยัน Chromium ผ่าน |
@@ -37,7 +37,7 @@
 | Commands/counters/races/idempotency | [Part 6 clean](Part-6-Technical-Spec-Clean.md) | §6.6; implement [S08](../sessions/S08.md) |
 | Pure time snapshots/test examples | [Part 6 clean](Part-6-Technical-Spec-Clean.md) | §6.7; S01–S07 |
 | Renewal cycles/import/Scorecard/tick | [Part 6 clean](Part-6-Technical-Spec-Clean.md) | §6.8–6.9; B14–B24 (เขียนใหม่ตาม SC-1–SC-3; การเตือนใช้ SC-2 แทน §6.8 ข้อ 5–8) |
-| ลำดับงานหลัง Trello Pivot | [Build plan 2.3](Trello-Build-Plan-2.3.md) | ฉบับเสนอ รอยืนยัน; คำถาม Q-BP-1–4 |
+| ลำดับงานหลัง Trello Pivot | [Build plan 2.3](Trello-Build-Plan-2.3.md) | ยืนยันแล้ว (`D-TP-46`); U01 เสร็จ ถัดไป U02 |
 | Slack/Gmail/photo/QR/search/PWA/Trello | [Part 6 clean](Part-6-Technical-Spec-Clean.md) | §6.10; Gmail sender overridden by D4; **ส่วน Trello ถูกแทนด้วย [Trello Pivot](Trello-Pivot-2026-12.md)** |
 | Query/listener/index/server aggregates/metrics | [Part 6 clean](Part-6-Technical-Spec-Clean.md) | §6.11; A19/B03–06/B11/B23 |
 | Cost/free quota/US-vs-SG buckets | [Part 6 clean](Part-6-Technical-Spec-Clean.md) | §6.12 + sources S01–S24; actual SKU/quota Tim confirms W0 |

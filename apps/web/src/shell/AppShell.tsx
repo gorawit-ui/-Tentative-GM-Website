@@ -108,9 +108,7 @@ export function AppShell({ route, role, name, email, children }: ShellProps) {
       </a>
       <aside className="gm-sidebar" data-testid="sidebar" aria-label="GM One Stop Service">
         <Link to={AREA_PATHS.home} className="gm-brand">
-          <span className="gm-brand-symbol" aria-hidden="true">
-            GM
-          </span>
+          <img className="gm-brand-symbol" src="/icon.svg" alt="" width="36" height="36" />
           <span className="gm-brand-copy">
             <span className="gm-brand-name">One Stop Service</span>
             <span className="gm-brand-sub">TDFB · MATCHAZUKI</span>
@@ -145,9 +143,7 @@ export function AppShell({ route, role, name, email, children }: ShellProps) {
       <div className={showBottomNav ? 'gm-main-area gm-with-bottom-nav' : 'gm-main-area'}>
         <header className="gm-topbar">
           <Link to={AREA_PATHS.home} className="gm-brand gm-mobile-only">
-            <span className="gm-brand-symbol" aria-hidden="true">
-              GM
-            </span>
+            <img className="gm-brand-symbol" src="/icon.svg" alt="" width="36" height="36" />
             <span>
               <span className="gm-brand-name">GM Service</span>
               <span className="gm-brand-sub">One Stop Service</span>

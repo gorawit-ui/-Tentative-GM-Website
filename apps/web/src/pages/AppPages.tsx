@@ -7,6 +7,7 @@ import { Link } from 'react-router';
 import type { AdminSection, Role } from '@gm/domain';
 import { formatThaiDateTime } from '@gm/time';
 import { Icon, type IconName } from '../components/Icon';
+import { PageState } from '../components/PageState';
 import { ADMIN_LABELS, ROLE_LABELS } from '../labels';
 import { features } from '../features';
 import { HOME_PATH, MY_REQUESTS_PATH, REPAIR_PATH, TEAM_PATH } from '../routes';
@@ -109,28 +110,26 @@ export function AdminPage({ section }: { readonly section: AdminSection }) {
   return <PlaceholderPage title={ADMIN_LABELS[section]} what={ADMIN_PAGE_TEXT[section]} />;
 }
 
+function BackHome() {
+  return (
+    <Link to={HOME_PATH} className="gm-btn gm-btn--secondary">
+      กลับหน้าแรก
+    </Link>
+  );
+}
+
 export function ForbiddenPage({ role }: { readonly role: Role }) {
   return (
-    <>
-      <PageHead title="ไม่มีสิทธิ์เข้าหน้านี้">
-        <p>{`บัญชีนี้ (${ROLE_LABELS[role]}) เปิดหน้านี้ไม่ได้ ถ้าจำเป็นต้องใช้ ติดต่อ GM Admin`}</p>
-      </PageHead>
-      <Link to={HOME_PATH} className="gm-btn gm-btn--secondary">
-        กลับหน้าแรก
-      </Link>
-    </>
+    <PageState scene="no-access" title="ไม่มีสิทธิ์เข้าหน้านี้" headingLevel={1} action={<BackHome />}>
+      <p>{`บัญชีนี้ (${ROLE_LABELS[role]}) เปิดหน้านี้ไม่ได้ ถ้าจำเป็นต้องใช้ ติดต่อ GM Admin`}</p>
+    </PageState>
   );
 }
 
 export function NotFoundPage() {
   return (
-    <>
-      <PageHead title="ไม่พบหน้านี้">
-        <p>ลิงก์อาจพิมพ์ผิดหรือหน้านี้ไม่มีแล้ว</p>
-      </PageHead>
-      <Link to={HOME_PATH} className="gm-btn gm-btn--secondary">
-        กลับหน้าแรก
-      </Link>
-    </>
+    <PageState scene="search-empty" title="ไม่พบหน้านี้" headingLevel={1} action={<BackHome />}>
+      <p>ลิงก์อาจพิมพ์ผิดหรือหน้านี้ไม่มีแล้ว</p>
+    </PageState>
   );
 }

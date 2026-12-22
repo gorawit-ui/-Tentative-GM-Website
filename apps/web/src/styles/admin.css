@@ -16,9 +16,8 @@
 .gm-admin-empty p { color: rgb(var(--gm-text-muted)); }
 
 /* Badges with words (never colour alone): open / closed, and the health levels. */
-.gm-badge--ok { --badge-fg: rgb(var(--gm-brand-fg)); --badge-bg: rgb(var(--gm-brand-soft)); }
+.gm-badge--ok { --badge-fg: rgb(var(--gm-sla-ok-fg)); --badge-bg: rgb(var(--gm-sla-ok-bg)); }
 .gm-badge--muted { --badge-fg: rgb(var(--gm-text-muted)); --badge-bg: rgb(var(--gm-surface-muted)); }
-.gm-badge { font-size: var(--gm-font-size-caption); white-space: nowrap; }
 
 /* Form fields: label above, the control full width; the input text is body size here (utilities win). */
 .gm-field { display: grid; gap: var(--gm-space-2); min-width: 0; }
@@ -93,13 +92,13 @@
 
 /* Health. */
 .gm-health-summary { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gm-space-3); padding: var(--gm-space-4); border: 1px solid; border-radius: var(--gm-radius-card); }
-.gm-health-summary--ok { color: rgb(var(--gm-brand-fg)); background: rgb(var(--gm-brand-soft)); border-color: rgb(var(--gm-brand-fg)); }
+.gm-health-summary--ok { color: rgb(var(--gm-sla-ok-fg)); background: rgb(var(--gm-sla-ok-bg)); border-color: rgb(var(--gm-sla-ok-fg)); }
 .gm-health-summary--warning { color: rgb(var(--gm-warning-fg)); background: rgb(var(--gm-warning-soft)); border-color: rgb(var(--gm-warning-fg)); }
 .gm-health-summary--red { color: rgb(var(--gm-danger-fg)); background: rgb(var(--gm-danger-soft)); border-color: rgb(var(--gm-danger-fg)); }
 .gm-health-summary strong { font-weight: var(--gm-font-weight-semibold); }
 .gm-health-grid { display: grid; gap: var(--gm-space-4); }
 .gm-health-card { display: grid; gap: var(--gm-space-2); align-content: start; border-left-width: 6px; }
-.gm-health-card--ok { border-left-color: rgb(var(--gm-brand-solid)); }
+.gm-health-card--ok { border-left-color: rgb(var(--gm-sla-ok-border)); }
 .gm-health-card--warning { border-left-color: rgb(var(--gm-warning-fg)); }
 .gm-health-card--red { border-left-color: rgb(var(--gm-danger-solid)); }
 .gm-health-list { display: grid; gap: var(--gm-space-1); margin: 0; padding: 0; list-style: none; overflow-wrap: anywhere; }

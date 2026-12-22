@@ -38,9 +38,7 @@ export function LoginPage({ busy }: { readonly busy: boolean }) {
     <main className="gm-login" id="main">
       <div className="gm-login-card gm-page" data-testid="login-card">
         <div className="gm-login-brand">
-          <span className="gm-brand-symbol" aria-hidden="true">
-            GM
-          </span>
+          <img className="gm-brand-symbol" src="/icon.svg" alt="" width="36" height="36" />
           <h1>GM One Stop Service</h1>
         </div>
         <p>แจ้งซ่อม ติดตามงาน และติดต่อทีม GM ในที่เดียว</p>

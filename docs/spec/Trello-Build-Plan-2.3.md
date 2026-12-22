@@ -1,6 +1,6 @@
-# Build plan 2.3 — หลัง Trello Pivot (ฉบับเสนอ 22 ธ.ค. 2569)
+# Build plan 2.3 — หลัง Trello Pivot (ยืนยันแล้ว 22 ธ.ค. 2569)
 
-แทนลำดับงาน A15–A27, ด่าน B และ T01–T03 ใน [SESSION-TASKS](../SESSION-TASKS.md) ตาม [Trello Pivot](Trello-Pivot-2026-12.md) §7 ขั้น 2.3 — **เป็นข้อเสนอ รอผู้ใช้ยืนยันลำดับและตอบคำถามท้ายไฟล์** ยังไม่เริ่ม task ใดในแผนนี้
+แทนลำดับงาน A15–A27, ด่าน B และ T01–T03 ใน [SESSION-TASKS](../SESSION-TASKS.md) ตาม [Trello Pivot](Trello-Pivot-2026-12.md) §7 ขั้น 2.3 — **ผู้ใช้ยืนยันลำดับและตอบ Q-BP-1–4 “ตามที่เสนอ” แล้ว (`D-TP-46`)** ความคืบหน้า: U01 เสร็จ ([บันทึก](../sessions/U01.md)); ถัดไป U02
 
 กติกาเดิมคงอยู่: หนึ่งแถว = หนึ่ง session 2–4 ชม.รวม test (ใหญ่กว่านั้นแยกก่อนเริ่ม), DoD ท้าย SESSION-TASKS, test-first, emulator เท่านั้น, ไม่สร้าง resource บริษัทหรือ deploy โดยไม่อนุมัติ ยังไม่ใส่วันที่ (เริ่มใช้งานปี 2570, `D-TP-26`)
 
@@ -8,7 +8,7 @@
 
 | ID | Depends | งาน | Acceptance เฉพาะงาน | แทน |
 |---|---|---|---|---|
-| U01 | TP05 | token/ฟอนต์/component พื้นฐานตาม design handoff v3 (`D-TP-36`) | CSS อยู่ใน layer; ฟอนต์ self-host พร้อมไฟล์ license; contrast และ reduced motion ผ่าน; หน้าเดิมไม่พัง | — |
+| U01 ✓ | TP05 | token/ฟอนต์/component พื้นฐานตาม design handoff v3 (`D-TP-36`) | CSS อยู่ใน layer; ฟอนต์ self-host พร้อมไฟล์ license; contrast และ reduced motion ผ่าน; หน้าเดิมไม่พัง | — |
 | U02 | U01 | shell แยกเมนู GM / viewer + route `/maintenance`, `/admin/sla`, `/admin/trello` | viewer เปิด route ของ GM ไม่ได้ทั้งเมนูและ URL; API ตรวจสิทธิ์เอง | ส่วน shell ของ A18 |
 | U03 | U02 | บอร์ด GM มือถือ + desktop: สถานะรวม `on_hold`, หัวข้อ, priority, ตัวกรอง | เกณฑ์ 360/390/1366/1536 ของ A18–A19; bounded listener + unsubscribe | A18, A19 |
 | U04 | U03 | action บนการ์ด: รับ / เสร็จ / พัก / ปล่อย / รอผู้อื่น | งานที่ทำบ่อย ≤ 2 แตะ; revision conflict แสดงชัด; grant งานลับยืนยันแยก | A20 |

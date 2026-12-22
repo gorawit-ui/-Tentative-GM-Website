@@ -56,7 +56,7 @@ test('mobile: bottom nav in the Part 3 order, “แจ้งซ่อม” in 
   const [first, middle] = [await links.nth(0).boundingBox(), await repair.boundingBox()];
   expect(middle?.x).toBeGreaterThan(first?.x ?? 0);
   // Prominent: the brand fill, not the plain item colour.
-  expect(await repair.evaluate((element) => getComputedStyle(element).backgroundColor)).toBe('rgb(87, 121, 55)');
+  expect(await repair.evaluate((element) => getComputedStyle(element).backgroundColor)).toBe('rgb(15, 76, 129)');
   await repair.click();
   await expect(page).toHaveURL(REPAIR_URL);
   await expect(page.getByRole('heading', { level: 1, name: 'แจ้งซ่อม' })).toBeVisible();
@@ -73,8 +73,8 @@ test('desktop: sidebar as in the prototype and a top bar that always has “แ�
   const side = sidebar(page);
   await expect(side).toBeVisible();
   expect((await side.getByRole('link').allTextContents()).map((text) => text.trim())).toEqual(PRIMARY_DESKTOP);
-  // P2: 232px from 1366px wide.
-  expect((await page.getByTestId('sidebar').boundingBox())?.width).toBe(232);
+  // U01 (design v3): 220px from 1366px wide.
+  expect((await page.getByTestId('sidebar').boundingBox())?.width).toBe(220);
   const topRepair = page.getByRole('banner').getByRole('link', { name: 'แจ้งซ่อม' });
   await expect(topRepair).toBeVisible();
   await side.getByRole('link', { name: 'บอร์ดทีม' }).click();
