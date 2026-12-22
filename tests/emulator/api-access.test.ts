@@ -29,6 +29,7 @@ import {
   previewRelated,
   previewWaiting,
   readViewerCounts,
+  readWorkCalendar,
 } from '../../apps/api/src/endpoints/index';
 import { readTrelloRegistry } from '../../apps/api/src/admin/reads';
 import { GENERAL_REQUEST_ID, SAMPLE_REQUESTS, SECRET_REQUEST_ID, SUBJECTS, SUBJECT_KEYS, accessViewerOf, seedDocuments, type SubjectKey } from '../rules/fixtures/acl-matrix';
@@ -134,6 +135,8 @@ async function seed(): Promise<void> {
   await clearAuth();
   const batch = harness.db.batch();
   for (const [path, data] of seedDocuments()) batch.set(harness.db.doc(path), data);
+  // U03: the work calendar endpoint needs a real calendar; the holiday names stay on the server.
+  batch.set(harness.db.doc('calendars/company'), { timezone: 'Asia/Bangkok', open_weekdays: [1, 2, 3, 4, 5], holidays: ['2026-12-31'], holiday_names: { '2026-12-31': 'วันสิ้นปี' } });
   for (const [id, record] of Object.entries({ ...EXTRA_REQUESTS, ...LATE_REQUESTS })) {
     const { watcher_ids: _watchers, sensitivity_note: _note, ...detail } = record;
     batch.set(harness.db.doc(`requests/${id}`), detail);
@@ -185,6 +188,8 @@ async function call(endpoint: ApiEndpoint, token: string | undefined): Promise<u
       return countAwaitingConfirmation(deps, token);
     case 'viewer_counts':
       return readViewerCounts(deps, token);
+    case 'work_calendar':
+      return readWorkCalendar(deps, token);
     case 'trello_registry': {
       // The route's own guard (GM Admin only), then the read — the same two steps as GET /api/admin/trello.
       const caller = await authenticate(deps, token);
@@ -274,6 +279,9 @@ describe('every subject × every read/file endpoint matches the API matrix', () 
           case 'awaiting_confirmation':
             expect(result).toEqual({ count: key === 'requester' ? 1 : 0 });
             break;
+          case 'work_calendar':
+            expect(result).toEqual({ timezone: 'Asia/Bangkok', open_weekdays: [1, 2, 3, 4, 5], holidays: ['2026-12-31'] });
+            break;
           case 'trello_registry':
             expect(result).toEqual({ boards: [expect.objectContaining({ name: 'GM Main', label_count: 1 })], member_bindings: [] });
             break;
@@ -307,7 +315,7 @@ describe('every subject × every read/file endpoint matches the API matrix', () 
   });
 
   it('covers every endpoint of the matrix', () => {
-    expect(new Set(API_ENDPOINTS.map((endpoint) => endpoint.kind)).size).toBe(15);
+    expect(new Set(API_ENDPOINTS.map((endpoint) => endpoint.kind)).size).toBe(16);
   });
 });
 

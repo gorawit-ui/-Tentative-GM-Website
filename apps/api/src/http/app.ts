@@ -46,6 +46,7 @@ import {
   verifyCompanySignIn,
 } from '../endpoints/index';
 import { readViewerCounts } from '../endpoints/viewer';
+import { readWorkCalendar } from '../endpoints/work-calendar';
 import { route as healthRoute } from '../routes';
 import { corsDecision } from './cors';
 
@@ -430,6 +431,13 @@ function routes(deps: HttpDeps): readonly Route[] {
       method: 'GET',
       pattern: /^\/api\/viewer\/counts$/,
       handle: async ({ token }) => ({ status: 200, body: await readViewerCounts(api, token) }),
+    },
+    {
+      // U03: the company work calendar for the GM board (stale and waiting shown in business days).
+      name: 'gm.calendar',
+      method: 'GET',
+      pattern: /^\/api\/gm\/calendar$/,
+      handle: async ({ token }) => ({ status: 200, body: await readWorkCalendar(api, token) }),
     },
     {
       name: 'me.awaiting_confirmation',

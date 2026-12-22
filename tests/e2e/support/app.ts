@@ -81,14 +81,17 @@ export async function signInToShell(page: Page, key: AccountKey, path?: string):
   return who;
 }
 
-/** Logs out from wherever the layout has the button (mobile: “เมนูเพิ่มเติม”; desktop: sidebar or top bar). */
+/**
+ * Logs out from wherever the layout has the button (mobile: “เมนูเพิ่มเติม”; desktop: sidebar or top bar) and
+ * waits for the fresh login page: the address is already /login before that load (device.ts), so a test that
+ * goes on by the address alone collides with it.
+ */
 export async function logout(page: Page): Promise<void> {
-  if (isMobileWidth(page)) {
-    await page.getByRole('button', { name: 'เมนูเพิ่มเติม' }).click();
-    await page.getByRole('dialog', { name: 'เมนูเพิ่มเติม' }).getByRole('button', { name: 'ออกจากระบบ' }).click();
-    return;
-  }
-  await page.getByRole('button', { name: 'ออกจากระบบ' }).click();
+  if (isMobileWidth(page)) await page.getByRole('button', { name: 'เมนูเพิ่มเติม' }).click();
+  const scope = isMobileWidth(page) ? page.getByRole('dialog', { name: 'เมนูเพิ่มเติม' }) : page;
+  const freshPage = page.waitForEvent('load');
+  await scope.getByRole('button', { name: 'ออกจากระบบ' }).click();
+  await freshPage;
 }
 
 export async function horizontalOverflow(page: Page): Promise<number> {

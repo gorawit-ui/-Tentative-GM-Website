@@ -164,6 +164,23 @@ export {
 } from './related-people';
 export { boardSection, isOnLiveBoard, type BoardFacts, type BoardSection } from './board';
 export {
+  BOARD_NONE,
+  BOARD_STATUS_ORDER,
+  NO_BOARD_FILTER,
+  activeFilterCount,
+  boardTotals,
+  groupBoard,
+  isStaleNow,
+  matchesBoardFilter,
+  type BoardCard,
+  type BoardFilter,
+  type BoardFilterField,
+  type BoardGroup,
+  type BoardGrouping,
+  type BoardQuickFilter,
+  type BoardTotals,
+} from './board-view';
+export {
   canAttachToRequest,
   canContributeAsWatcher,
   canReadGmProjections,

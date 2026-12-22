@@ -1,0 +1,53 @@
+// U03 — a summary document as a board card, and what the card says about it (U4, F4, FU-10).
+import { describe, expect, it } from 'vitest';
+import type { CalendarSnapshot } from '@gm/time';
+import { cardSignals, gmCardOf } from './gm-card';
+
+const at = (iso: string) => Date.parse(iso);
+const NOW = at('2026-12-23T10:00:00+07:00');
+const CALENDAR: CalendarSnapshot = { timeZone: 'Asia/Bangkok', openWeekdays: [1, 2, 3, 4, 5], holidays: [] };
+const base = { request_number: 'GM-0001', summary_title: 'งาน', category: 'assets_facilities', priority: 'urgent', status: 'queued', is_confidential: false, stale: false, created_at: NOW, last_updated_at: NOW };
+const signals = (over: Record<string, unknown>, calendar: CalendarSnapshot | 'none' = CALENDAR) => cardSignals(gmCardOf('r1', { ...base, ...over }), NOW, calendar === 'none' ? undefined : calendar).map((signal) => signal.text);
+
+describe('gmCardOf', () => {
+  it('reads Timestamps and epoch milliseconds alike', () => {
+    const card = gmCardOf('r1', { ...base, created_at: { toMillis: () => 5 }, closed_at: { toMillis: () => 7 } });
+    expect(card).toMatchObject({ requestId: 'r1', number: 'GM-0001', createdAt: 5, closedAt: 7, lastUpdatedAt: NOW, priority: 'urgent' });
+  });
+  it('leaves absent fields out, and an old document without a priority is the default one (D-TP-7)', () => {
+    const { priority: _none, ...old } = base;
+    const card = gmCardOf('r1', old);
+    expect(card.priority).toBe('normal');
+    expect(card.assigneeId).toBeUndefined();
+    expect(card.topic).toBeUndefined();
+  });
+});
+
+describe('cardSignals', () => {
+  it('nothing to say about a fresh job', () => expect(signals({})).toEqual([]));
+
+  it('stale in business days; without the calendar the words stay, without a number', () => {
+    // Tue 15 Dec 10:00 → Wed 23 Dec 10:00 = 6 business days.
+    const stale = { stale: true, last_updated_at: at('2026-12-15T10:00:00+07:00') };
+    expect(signals(stale)).toEqual(['ไม่ขยับ 6 วันทำการ · ถึงเวลาติดตาม']);
+    expect(signals(stale, 'none')).toEqual(['ไม่ขยับเกิน 3 วันทำการ · ถึงเวลาติดตาม']);
+  });
+
+  it('waiting: on whom and for how long', () => {
+    expect(signals({ status: 'waiting', waiting_on_label: 'ช่างแอร์', waiting_since: at('2026-12-21T10:00:00+07:00') })).toEqual(['รอ ช่างแอร์ · 2 วันทำการ']);
+    expect(signals({ status: 'waiting' })).toEqual(['รอผู้อื่น']);
+  });
+
+  it('the order: requester not told, party answered, stale, waiting', () => {
+    expect(
+      signals({ status: 'waiting', waiting_on_label: 'ไอที', waiting_since: at('2026-12-15T10:00:00+07:00'), requester_not_notified: true, waiting_party_responded: true, stale: true, last_updated_at: at('2026-12-15T10:00:00+07:00') }),
+    ).toEqual(['ผู้ขอยังไม่ได้รับแจ้ง', 'ฝ่ายที่รอตอบแล้ว', 'ไม่ขยับ 6 วันทำการ · ถึงเวลาติดตาม', 'รอ ไอที · 6 วันทำการ']);
+  });
+
+  it('held, awaiting confirmation, closed and cancelled say since when', () => {
+    expect(signals({ status: 'on_hold', hold_started_at: at('2026-12-21T09:00:00+07:00') })).toEqual([expect.stringMatching(/^พักตั้งแต่ .*21 ธ\.ค\./)]);
+    expect(signals({ status: 'completed', awaiting_confirmation: true, auto_close_due_at: at('2026-12-28T09:00:00+07:00') })).toEqual([expect.stringMatching(/^รอผู้ขอยืนยัน · ปิดอัตโนมัติ .*28 ธ\.ค\./)]);
+    expect(signals({ status: 'completed', closed_at: at('2026-12-22T09:00:00+07:00') })).toEqual([expect.stringMatching(/^ปิดเมื่อ .*22 ธ\.ค\./)]);
+    expect(signals({ status: 'cancelled', cancelled_at: at('2026-12-22T09:00:00+07:00') })).toEqual([expect.stringMatching(/^ยกเลิกเมื่อ .*22 ธ\.ค\./)]);
+  });
+});

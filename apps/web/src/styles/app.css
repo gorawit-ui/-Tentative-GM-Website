@@ -20,3 +20,4 @@
 @import "./shell.css" layer(components);
 @import "./admin.css" layer(components);
 @import "./repair.css" layer(components);
+@import "./board.css" layer(components);

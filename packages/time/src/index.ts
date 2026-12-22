@@ -11,10 +11,10 @@ export {
   type IsoWeekday,
 } from './calendar';
 export { addBusinessDuration, addDuration, businessDuration } from './business-time';
-export { autoCloseDue, isAutoCloseDue, staleDueAt, staleState, type StaleState } from './lifecycle-clocks';
+export { STALE_AFTER_MS, autoCloseDue, isAutoCloseDue, staleDueAt, staleState, type StaleState } from './lifecycle-clocks';
 export { businessDateBucket, nextWorkingMorning, type BusinessDateBucket } from './business-date';
 export { bangkokDateOf, presenceExpiresAt, startOfNextBangkokDay } from './presence-clock';
-export { BOARD_RECENT_WINDOW_MS, boardRecentCutoff } from './board-window';
+export { BOARD_RECENT_WINDOW_MS, boardCutoffRefreshDue, boardRecentCutoff } from './board-window';
 export { MINUTE_MS, addElapsed } from './elapsed';
 export { formatBusinessDuration, type DurationTextContext } from './display';
 export {

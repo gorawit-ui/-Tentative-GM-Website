@@ -22,6 +22,15 @@ const PATHS = {
     </>
   ),
   users: <path d="M3 21v-3a6 6 0 0 1 12 0v3M16 5a3 3 0 0 1 0 6M18 15a5 5 0 0 1 3 4v2M12 8a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />,
+  search: (
+    <>
+      <circle cx="11" cy="11" r="6.5" />
+      <path d="m16 16 5 5" />
+    </>
+  ),
+  filter: <path d="M3 5h18l-7 8v6l-4 2v-8Z" />,
+  'chevron-down': <path d="m6 9 6 6 6-6" />,
+  refresh: <path d="M20 11a8 8 0 0 0-14.3-4L3 9.5M3 4v5.5h5.5M4 13a8 8 0 0 0 14.3 4l2.7-2.5M21 20v-5.5h-5.5" />,
   plus: <path d="M12 5v14M5 12h14" />,
   logout: <path d="M10 3H4v18h6M14 8l5 4-5 4M8 12h11" />,
   menu: <path d="M4 7h16M4 12h16M4 17h16" />,

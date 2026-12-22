@@ -8,6 +8,7 @@ type FirestoreValue =
   | { integerValue: string }
   | { doubleValue: number }
   | { stringValue: string }
+  | { timestampValue: string }
   | { arrayValue: { values: FirestoreValue[] } }
   | { mapValue: { fields: Record<string, FirestoreValue> } };
 
@@ -45,6 +46,8 @@ export function loadFixtures(): Fixtures {
 
 function toValue(value: unknown): FirestoreValue {
   if (value === null) return { nullValue: null };
+  // U03: a stored instant (Timestamp), as the API writes it.
+  if (value instanceof Date) return { timestampValue: value.toISOString() };
   if (typeof value === 'boolean') return { booleanValue: value };
   if (typeof value === 'number') return Number.isInteger(value) ? { integerValue: String(value) } : { doubleValue: value };
   if (typeof value === 'string') return { stringValue: value };
@@ -63,6 +66,7 @@ function fromValue(value: FirestoreValue): unknown {
   if ('integerValue' in value) return Number(value.integerValue);
   if ('doubleValue' in value) return value.doubleValue;
   if ('stringValue' in value) return value.stringValue;
+  if ('timestampValue' in value) return new Date(value.timestampValue);
   if ('arrayValue' in value) return (value.arrayValue.values ?? []).map(fromValue);
   return Object.fromEntries(Object.entries(value.mapValue.fields ?? {}).map(([key, item]) => [key, fromValue(item)]));
 }

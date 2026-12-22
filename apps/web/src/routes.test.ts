@@ -13,6 +13,8 @@ describe('routeOf', () => {
     ['/requests/new', '?type=maintenance&origin=gm_on_behalf', { area: 'gm_on_behalf' }],
     ['/requests/req-0427', '', { area: 'request_detail', requestId: 'req-0427' }],
     ['/board', '', { area: 'board' }],
+    ['/board/history', '?status=completed', { area: 'board', history: 'completed' }],
+    ['/board/history', '?status=cancelled', { area: 'board', history: 'cancelled' }],
     ['/team', '', { area: 'team' }],
     // U02 (D-TP-47): the public job list, the maintenance page and the two new Admin pages.
     ['/jobs', '', { area: 'jobs' }],
@@ -53,6 +55,8 @@ describe('routeOf', () => {
     ['/maintenance/loc-wh300', ''],
     ['/jobs/req-0427', ''],
     ['/dashboard', ''],
+    ['/board/history', ''],
+    ['/board/history', '?status=queued'],
     ['/q/', ''],
     ['/q/A11FixtureQrPackOne001/extra', ''],
     ['/requests/', ''],

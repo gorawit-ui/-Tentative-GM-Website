@@ -12,6 +12,8 @@ import { LocationDetailPage, LocationsPage } from './admin/LocationsPage';
 import { PeopleImportPage } from './admin/PeopleImportPage';
 import { QrPage, QrPrintPage } from './admin/QrPages';
 import { UsersPage } from './admin/UsersPage';
+import { BoardPage } from './board/BoardPage';
+import { HistoryPage } from './board/HistoryPage';
 import { AccountStatePage } from './pages/AccountStatePage';
 import { RepairPage } from './repair/RepairPage';
 import { AdminPage, FormPage, ForbiddenPage, HomePage, NotFoundPage, PlaceholderPage } from './pages/AppPages';
@@ -61,7 +63,7 @@ function Page({ route, role, name }: { readonly route: AppRoute; readonly role: 
     case 'request_detail':
       return <PlaceholderPage title={AREA_LABELS.request_detail} what="สรุปหรือรายละเอียดงานตามสิทธิ์ของบัญชีนี้ ประวัติ และสิ่งที่ทำได้ตามบทบาท" />;
     case 'board':
-      return <PlaceholderPage title="งานของทีม" what="งานเปิดทั้งหมดของทีม GM ตามสถานะ และงานปิด/ยกเลิก 7 วันล่าสุด" />;
+      return 'history' in route ? <HistoryPage key={route.history} status={route.history} /> : <BoardPage />;
     case 'jobs':
       // U07 fills it from `viewer_jobs` only (D-TP-44); this page never reads the GM's own summaries.
       return <PlaceholderPage title="รายการงาน" what="งานของทีม GM ที่เปิดให้ทุกคนดูได้ ส่วนงานอื่นแสดงเป็นจำนวนเท่านั้น" />;

@@ -46,13 +46,13 @@ export const SCREEN_SOURCES: readonly ScreenDataSources[] = [
     audience: GM_SUBJECTS,
     audienceLabel: 'GM Staff / GM Admin',
     firestore: [
-      { resource: 'gm_request_summaries', operations: ['list'], use: 'การ์ดทุกงานรวมงานลับ/stale แบบแบ่งหน้า' },
+      { resource: 'gm_request_summaries', operations: ['list'], use: 'การ์ดทุกงานรวมงานลับ/stale: listener 4 ชุด (เปิด / รอยืนยัน / ปิด 7 วัน / ยกเลิก 7 วัน) ชุดละไม่เกิน 200 + โหลดเพิ่ม; “ดูทั้งหมด” ทีละ 50 ไม่ใช่ listener (U03)' },
       { resource: 'people_picker', operations: ['list'], use: 'filter คน, sheet มอบหมาย/รอผู้อื่น/เพิ่มคนในงานลับ (D-ACL-1)' },
       { resource: 'gm_profile_summaries', operations: ['list'], use: 'presence/ลา ของ GM ใน sheet มอบหมาย' },
       { resource: 'locations', operations: ['list'], use: 'ชื่อสถานที่' },
       { resource: 'areas', operations: ['list'], use: 'ชื่อบริเวณ' },
     ],
-    api: ['ทุก action (รับ/มอบหมาย/รอ/เสร็จ/ยกเลิก/เปิดกลับ/ติดธงลับ) เป็น command ผ่าน API'],
+    api: ['U03: ปฏิทินบริษัท (GET /api/gm/calendar) เพื่อแสดงวันทำการ', 'ทุก action (รับ/มอบหมาย/รอ/เสร็จ/ยกเลิก/เปิดกลับ/ติดธงลับ) เป็น command ผ่าน API'],
     questions: [],
   },
   {

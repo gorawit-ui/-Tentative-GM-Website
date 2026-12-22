@@ -48,6 +48,16 @@ export function StatusBadge({ status }: { readonly status: RequestStatus }) {
   );
 }
 
+/** U03: the status as the heading of its group or column (icon and words, the group carries the tone). */
+export function StatusName({ status }: { readonly status: RequestStatus }) {
+  return (
+    <span className="gm-status-name">
+      <Icon name={STATUS_ICONS[status]} />
+      {STATUS_LABELS[status]}
+    </span>
+  );
+}
+
 export function PriorityBadge({ priority }: { readonly priority: Priority }) {
   return <Badge tone={`priority-${PRIORITY_TONES[priority]}`}>{priorityLabel(priority)}</Badge>;
 }
@@ -60,6 +70,22 @@ export function CategoryBadge({ category }: { readonly category: GmCategory }) {
       <span className="gm-badge-dot" aria-hidden="true" />
       {label.trelloName}
     </Badge>
+  );
+}
+
+export function categoryName(category: GmCategory): string {
+  return CATEGORIES.get(category)?.trelloName ?? '';
+}
+
+/** U03: the category as plain text with its dot, for lists where a badge per job would shout. */
+export function CategoryName({ category }: { readonly category: GmCategory }) {
+  const label = CATEGORIES.get(category);
+  if (label === undefined) return null;
+  return (
+    <span className="gm-category-name" data-tone={`category-${label.code.replaceAll('_', '-')}`}>
+      <span className="gm-badge-dot" aria-hidden="true" />
+      {label.trelloName}
+    </span>
   );
 }
 

@@ -1,6 +1,7 @@
 // A09 — the phase A routes of Part 2 §3.1 and the area each one belongs to. Query parameters are the
 // context of the page, never a permission: the area is checked with `canOpenArea`, and the API checks
 // every read and command again.
+import type { BoardHistoryStatus } from '@gm/contracts';
 import { ADMIN_SECTIONS, isQrId, type AdminSection, type AppArea } from '@gm/domain';
 
 export type AppRoute =
@@ -8,6 +9,8 @@ export type AppRoute =
   | { readonly area: 'request_detail'; readonly requestId: string }
   /** A12: a scanned QR code (`/q/:qr_id`) opens the repair form with that code; the API says what it points at. */
   | { readonly area: 'repair'; readonly qrId: string }
+  /** U03: every closed (or cancelled) job, a page at a time — “ดูทั้งหมด” of the board. */
+  | { readonly area: 'board'; readonly history: BoardHistoryStatus }
   | { readonly area: 'admin'; readonly section: AdminSection; readonly itemId?: string; readonly view?: 'print' | 'import' }
   | { readonly area: 'not_found' };
 
@@ -17,6 +20,8 @@ export const REPAIR_PATH = '/requests/new?type=maintenance&origin=requester';
 export const GM_CREATE_PATH = '/requests/new?type=gm_task&origin=gm_initiated';
 export const ON_BEHALF_PATH = '/requests/new?type=maintenance&origin=gm_on_behalf';
 export const BOARD_PATH = '/board';
+export const boardHistoryPath = (status: BoardHistoryStatus) => `/board/history?status=${status}`;
+export const requestPath = (requestId: string) => `/requests/${encodeURIComponent(requestId)}`;
 /** U02 (D-TP-47): the public job list (viewer_jobs) and the maintenance page. */
 export const JOBS_PATH = '/jobs';
 export const MAINTENANCE_PATH = '/maintenance';
@@ -64,6 +69,10 @@ export function routeOf(pathname: string, search: string): AppRoute {
       return { area: 'my_requests' };
     case BOARD_PATH:
       return { area: 'board' };
+    case '/board/history': {
+      const status = new URLSearchParams(search).get('status');
+      return status === 'completed' || status === 'cancelled' ? { area: 'board', history: status } : { area: 'not_found' };
+    }
     case JOBS_PATH:
       return { area: 'jobs' };
     case MAINTENANCE_PATH:

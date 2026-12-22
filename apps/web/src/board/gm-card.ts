@@ -1,0 +1,89 @@
+// U03 — one `gm_request_summaries` document as a card of the GM board, and the short lines the card says
+// about it. Decisions use the raw times (@gm/time); the text is rounded down by the shared formatter (F4).
+// Stored instants are Timestamps; the domain works in epoch milliseconds.
+import { DEFAULT_PRIORITY, PRIORITIES, isStaleNow, type BoardCard, type GmCategory, type Priority, type RequestStatus, type TopicCode } from '@gm/domain';
+import { STALE_AFTER_MS, businessDuration, formatBusinessDuration, formatThaiDateTime, type CalendarSnapshot, type Instant } from '@gm/time';
+import type { IconName } from '../components/Icon';
+
+export interface GmCard extends BoardCard {
+  readonly waitingOnLabel?: string | undefined;
+  readonly waitingSince?: Instant | undefined;
+  readonly partyResponded: boolean;
+  readonly holdStartedAt?: Instant | undefined;
+  readonly awaitingConfirmation: boolean;
+  readonly autoCloseDueAt?: Instant | undefined;
+  readonly requesterNotNotified: boolean;
+}
+
+const text = (value: unknown) => (typeof value === 'string' && value !== '' ? value : undefined);
+
+function instant(value: unknown): Instant | undefined {
+  if (typeof value === 'number') return value;
+  const stored = value as { readonly toMillis?: () => number } | null | undefined;
+  return typeof stored?.toMillis === 'function' ? stored.toMillis() : undefined;
+}
+
+export function gmCardOf(requestId: string, data: Readonly<Record<string, unknown>>): GmCard {
+  const createdAt = instant(data.created_at) ?? 0;
+  return {
+    requestId,
+    number: text(data.request_number) ?? requestId,
+    title: text(data.summary_title) ?? '',
+    category: data.category as GmCategory,
+    topic: text(data.topic) as TopicCode | undefined,
+    priority: PRIORITIES.find((priority) => priority === data.priority) ?? (DEFAULT_PRIORITY satisfies Priority),
+    status: data.status as RequestStatus,
+    locationId: text(data.location_id),
+    assigneeId: text(data.assignee_id),
+    assigneeLabel: text(data.assignee_label),
+    isConfidential: data.is_confidential === true,
+    createdAt,
+    lastUpdatedAt: instant(data.last_updated_at) ?? createdAt,
+    completedAt: instant(data.completed_at),
+    closedAt: instant(data.closed_at),
+    cancelledAt: instant(data.cancelled_at),
+    stale: data.stale === true,
+    staleThresholdAt: instant(data.stale_threshold_at),
+    waitingOnLabel: text(data.waiting_on_label),
+    waitingSince: instant(data.waiting_since),
+    partyResponded: data.waiting_party_responded === true,
+    holdStartedAt: instant(data.hold_started_at),
+    awaitingConfirmation: data.awaiting_confirmation === true,
+    autoCloseDueAt: instant(data.auto_close_due_at),
+    requesterNotNotified: data.requester_not_notified === true,
+  };
+}
+
+export interface CardSignal {
+  readonly kind: 'not_notified' | 'party_responded' | 'stale' | 'waiting' | 'held' | 'awaiting' | 'ended';
+  readonly icon: IconName;
+  readonly text: string;
+}
+
+/** Raw business time since `from`; a clock a little ahead of ours counts as nothing yet. */
+const elapsed = (from: Instant, now: Instant, calendar: CalendarSnapshot) => (now > from ? businessDuration(from, now, calendar) : 0);
+
+function staleText(card: GmCard, now: Instant, calendar: CalendarSnapshot | undefined): string {
+  const raw = calendar === undefined ? 0 : elapsed(card.lastUpdatedAt, now, calendar);
+  // No calendar here, or it changed since the server decided: the fact without a number that may be wrong.
+  return raw > STALE_AFTER_MS ? formatBusinessDuration(raw, 'gm_stale') : 'ไม่ขยับเกิน 3 วันทำการ · ถึงเวลาติดตาม';
+}
+
+/** What needs an eye first comes first: requester not told, party answered, stale; then where the job stands. */
+export function cardSignals(card: GmCard, now: Instant, calendar: CalendarSnapshot | undefined): readonly CardSignal[] {
+  const signals: CardSignal[] = [];
+  if (card.requesterNotNotified) signals.push({ kind: 'not_notified', icon: 'bell', text: 'ผู้ขอยังไม่ได้รับแจ้ง' });
+  if (card.status === 'waiting' && card.partyResponded) signals.push({ kind: 'party_responded', icon: 'check', text: 'ฝ่ายที่รอตอบแล้ว' });
+  if (isStaleNow(card, now)) signals.push({ kind: 'stale', icon: 'clock-alert', text: staleText(card, now, calendar) });
+  if (card.status === 'waiting') {
+    const whom = card.waitingOnLabel === undefined ? 'รอผู้อื่น' : `รอ ${card.waitingOnLabel}`;
+    const since = card.waitingSince === undefined || calendar === undefined ? '' : ` · ${formatBusinessDuration(elapsed(card.waitingSince, now, calendar), 'waiting')}`;
+    signals.push({ kind: 'waiting', icon: 'hourglass', text: `${whom}${since}` });
+  }
+  if (card.status === 'on_hold' && card.holdStartedAt !== undefined) signals.push({ kind: 'held', icon: 'circle-pause', text: `พักตั้งแต่ ${formatThaiDateTime(card.holdStartedAt)}` });
+  if (card.status === 'completed' && card.closedAt === undefined)
+    signals.push({ kind: 'awaiting', icon: 'clock', text: `รอผู้ขอยืนยัน${card.autoCloseDueAt === undefined ? '' : ` · ปิดอัตโนมัติ ${formatThaiDateTime(card.autoCloseDueAt)}`}` });
+  if (card.closedAt !== undefined && card.status === 'completed') signals.push({ kind: 'ended', icon: 'circle-check', text: `ปิดเมื่อ ${formatThaiDateTime(card.closedAt)}` });
+  if (card.cancelledAt !== undefined && card.status === 'cancelled') signals.push({ kind: 'ended', icon: 'circle-x', text: `ยกเลิกเมื่อ ${formatThaiDateTime(card.cancelledAt)}` });
+  return signals;
+}
