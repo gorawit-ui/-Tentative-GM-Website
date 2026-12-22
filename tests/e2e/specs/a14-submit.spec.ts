@@ -7,7 +7,7 @@
 // tab's session only (choices and text), cleared on success and on logout. Real API where it creates a
 // request (a symptom per screen size so the four runs do not match each other); errors and races mocked.
 import { expect, test, type Page, type Route } from '@playwright/test';
-import { horizontalOverflow, isMobileWidth, keepLocal, signInToShell, smallTargets, watchErrors } from '../support/app';
+import { horizontalOverflow, keepLocal, logout, signInToShell, smallTargets, watchErrors } from '../support/app';
 
 const REPAIR = '/requests/new?type=maintenance&origin=requester';
 const DRAFT_KEY = 'gm.repair.draft';
@@ -236,12 +236,7 @@ test.describe('จำค่าที่กรอกค้าง (FU-47, D-A12-5)
     await toStep4(page, 'อินเทอร์เน็ต');
     await details(page).getByLabel('รายละเอียดเพิ่มเติม (ไม่บังคับ)').fill('ข้อความคนก่อน');
     expect(await draft(page)).not.toBeNull();
-    if (isMobileWidth(page)) {
-      await page.getByRole('button', { name: 'เมนูเพิ่มเติม' }).click();
-      await page.getByRole('dialog', { name: 'เมนูเพิ่มเติม' }).getByRole('button', { name: 'ออกจากระบบ' }).click();
-    } else {
-      await page.getByTestId('sidebar').getByRole('button', { name: 'ออกจากระบบ' }).click();
-    }
+    await logout(page);
     await expect(page).toHaveURL(/\/login$/);
     expect(await draft(page)).toBeNull();
     await signInToShell(page, 'requester', REPAIR);

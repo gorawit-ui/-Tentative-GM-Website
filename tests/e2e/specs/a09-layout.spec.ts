@@ -29,17 +29,22 @@ const PAGES: readonly PageCase[] = [
   { name: 'my requests', as: 'requester', path: '/my-requests', heading: 'คำขอของฉัน' },
   { name: 'repair form', as: 'requester', path: '/requests/new?type=maintenance&origin=requester', heading: 'แจ้งซ่อม' },
   { name: 'request detail', as: 'requester', path: '/requests/req-a09-0001', heading: 'รายละเอียดงาน' },
-  { name: 'board', as: 'requester', path: '/board', heading: 'บอร์ดทีม GM' },
+  { name: 'job list', as: 'requester', path: '/jobs', heading: 'รายการงาน' },
+  { name: 'maintenance', as: 'requester', path: '/maintenance', heading: 'งานซ่อมบำรุง' },
   { name: 'team', as: 'requester', path: '/team', heading: 'ติดต่อทีม GM' },
   { name: 'no permission', as: 'requester', path: '/admin/users', heading: 'ไม่มีสิทธิ์เข้าหน้านี้' },
   { name: 'not found', as: 'requester', path: '/no-such-page', heading: 'ไม่พบหน้านี้' },
   { name: 'GM home', as: 'admin', path: '/', heading: 'วันนี้ทีม GM กำลังทำอะไร' },
+  { name: 'GM board', as: 'admin', path: '/board', heading: 'งานของทีม' },
+  { name: 'GM maintenance', as: 'admin', path: '/maintenance', heading: 'งานซ่อมบำรุง' },
   { name: 'GM create', as: 'admin', path: '/requests/new?type=gm_task&origin=gm_initiated', heading: 'สร้างงาน GM / เปิดแทน' },
   { name: 'on behalf', as: 'admin', path: '/requests/new?type=maintenance&origin=gm_on_behalf', heading: 'เปิดแทนผู้ขอ' },
   { name: 'admin locations', as: 'admin', path: '/admin/locations', heading: 'สถานที่และบริเวณ' },
   { name: 'admin qr', as: 'admin', path: '/admin/qr', heading: 'QR ของบริเวณ' },
   { name: 'admin users', as: 'admin', path: '/admin/users', heading: 'รายชื่อพนักงานและสิทธิ์' },
   { name: 'admin calendars', as: 'admin', path: '/admin/calendars', heading: 'ปฏิทินบริษัท' },
+  { name: 'admin SLA', as: 'admin', path: '/admin/sla', heading: 'นโยบาย SLA' },
+  { name: 'admin Trello', as: 'admin', path: '/admin/trello', heading: 'ทะเบียน Trello' },
   { name: 'admin content', as: 'admin', path: '/admin/content', heading: 'เนื้อหาติดต่อทีม GM / FAQ' },
   { name: 'disabled', as: 'disabled', path: '/', heading: 'บัญชีถูกปิด' },
   { name: 'not set up', as: 'new', path: '/', heading: 'บัญชีนี้ยังไม่ได้เปิดใช้งาน' },
@@ -111,7 +116,7 @@ test('reduced motion: nothing animates or transitions (CSS); without it the page
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
   for (const [path, heading] of [
-    ['/board', 'บอร์ดทีม GM'],
+    ['/board', 'งานของทีม'],
     ['/team', 'ติดต่อทีม GM'],
     ['/admin/users', 'รายชื่อพนักงานและสิทธิ์'],
   ] as const) {

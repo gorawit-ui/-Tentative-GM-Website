@@ -17,6 +17,9 @@ export const REPAIR_PATH = '/requests/new?type=maintenance&origin=requester';
 export const GM_CREATE_PATH = '/requests/new?type=gm_task&origin=gm_initiated';
 export const ON_BEHALF_PATH = '/requests/new?type=maintenance&origin=gm_on_behalf';
 export const BOARD_PATH = '/board';
+/** U02 (D-TP-47): the public job list (viewer_jobs) and the maintenance page. */
+export const JOBS_PATH = '/jobs';
+export const MAINTENANCE_PATH = '/maintenance';
 export const TEAM_PATH = '/team';
 export const adminPath = (section: AdminSection) => `/admin/${section}`;
 /** A11: one location's areas, and the print page of one QR code. */
@@ -33,6 +36,8 @@ export const AREA_PATHS: Readonly<Record<Exclude<AppArea, 'request_detail' | 'ad
   gm_create: GM_CREATE_PATH,
   gm_on_behalf: ON_BEHALF_PATH,
   board: BOARD_PATH,
+  jobs: JOBS_PATH,
+  maintenance: MAINTENANCE_PATH,
   team: TEAM_PATH,
 };
 
@@ -59,6 +64,10 @@ export function routeOf(pathname: string, search: string): AppRoute {
       return { area: 'my_requests' };
     case BOARD_PATH:
       return { area: 'board' };
+    case JOBS_PATH:
+      return { area: 'jobs' };
+    case MAINTENANCE_PATH:
+      return { area: 'maintenance' };
     case TEAM_PATH:
       return { area: 'team' };
     case '/requests/new': {

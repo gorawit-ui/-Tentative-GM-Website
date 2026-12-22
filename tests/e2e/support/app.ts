@@ -81,6 +81,16 @@ export async function signInToShell(page: Page, key: AccountKey, path?: string):
   return who;
 }
 
+/** Logs out from wherever the layout has the button (mobile: “เมนูเพิ่มเติม”; desktop: sidebar or top bar). */
+export async function logout(page: Page): Promise<void> {
+  if (isMobileWidth(page)) {
+    await page.getByRole('button', { name: 'เมนูเพิ่มเติม' }).click();
+    await page.getByRole('dialog', { name: 'เมนูเพิ่มเติม' }).getByRole('button', { name: 'ออกจากระบบ' }).click();
+    return;
+  }
+  await page.getByRole('button', { name: 'ออกจากระบบ' }).click();
+}
+
 export async function horizontalOverflow(page: Page): Promise<number> {
   return page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 }
@@ -140,4 +150,26 @@ export async function storedAuthUsers(page: Page): Promise<number> {
         };
       }),
   );
+}
+
+/** The signed-in person's own ID token, to ask the API directly what it answers them. */
+export async function idToken(page: Page): Promise<string> {
+  const token = await page.evaluate(
+    () =>
+      new Promise<string>((resolve, reject) => {
+        const open = indexedDB.open('firebaseLocalStorageDb');
+        open.onerror = () => reject(new Error('no auth storage'));
+        open.onsuccess = () => {
+          const request = open.result.transaction('firebaseLocalStorage', 'readonly').objectStore('firebaseLocalStorage').getAll();
+          request.onerror = () => reject(new Error('auth storage unreadable'));
+          request.onsuccess = () => {
+            const rows = request.result as { fbase_key?: string; value?: { stsTokenManager?: { accessToken?: string } } }[];
+            open.result.close();
+            resolve(rows.find((row) => row.fbase_key?.startsWith('firebase:authUser:'))?.value?.stsTokenManager?.accessToken ?? '');
+          };
+        };
+      }),
+  );
+  expect(token).not.toBe('');
+  return token;
 }

@@ -4,13 +4,13 @@
 // from formatThaiDateTime only (FU-36, D-A07-2).
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
-import type { AdminSection, Role } from '@gm/domain';
+import { navigationFor, type AdminSection, type Role } from '@gm/domain';
 import { formatThaiDateTime } from '@gm/time';
 import { Icon, type IconName } from '../components/Icon';
 import { PageState } from '../components/PageState';
 import { ADMIN_LABELS, ROLE_LABELS } from '../labels';
 import { features } from '../features';
-import { HOME_PATH, MY_REQUESTS_PATH, REPAIR_PATH, TEAM_PATH } from '../routes';
+import { BOARD_PATH, HOME_PATH, JOBS_PATH, MAINTENANCE_PATH, MY_REQUESTS_PATH, REPAIR_PATH, TEAM_PATH } from '../routes';
 
 function PageHead({ title, children }: { readonly title: string; readonly children?: ReactNode }) {
   return (
@@ -32,20 +32,32 @@ function NotReady({ what }: { readonly what: string }) {
   );
 }
 
-const QUICK_LINKS: readonly { readonly to: string; readonly icon: IconName; readonly title: string; readonly text: string }[] = [
+interface QuickLink {
+  readonly to: string;
+  readonly icon: IconName;
+  readonly title: string;
+  readonly text: string;
+}
+const TEAM_LINK: QuickLink = { to: TEAM_PATH, icon: 'users', title: 'ติดต่อทีม GM', text: 'หาเจ้าของเรื่องได้ตรงคน' };
+const MAINTENANCE_LINK: QuickLink = { to: MAINTENANCE_PATH, icon: 'building', title: 'งานซ่อมบำรุง', text: 'ดูตามสถานที่' };
+/** Phase A with the repair intake on (D-TP-18). */
+const INTAKE_LINKS: readonly QuickLink[] = [
   { to: REPAIR_PATH, icon: 'repair', title: 'แจ้งซ่อม', text: 'เริ่มเรื่องได้ใน 4 ขั้น' },
   { to: MY_REQUESTS_PATH, icon: 'list', title: 'คำขอของฉัน', text: 'ดูความคืบหน้าและยืนยันงาน' },
-  { to: TEAM_PATH, icon: 'users', title: 'ติดต่อทีม GM', text: 'หาเจ้าของเรื่องได้ตรงคน' },
+  TEAM_LINK,
 ];
+const GM_LINKS: readonly QuickLink[] = [{ to: BOARD_PATH, icon: 'board', title: 'งานของทีม', text: 'งานเปิดทั้งหมดตามสถานะ' }, MAINTENANCE_LINK, TEAM_LINK];
+const VIEWER_LINKS: readonly QuickLink[] = [{ to: JOBS_PATH, icon: 'list', title: 'รายการงาน', text: 'งานของทีม GM ที่ดูได้' }, MAINTENANCE_LINK, TEAM_LINK];
 
 export function HomePage({ name, role }: { readonly name: string; readonly role: Role }) {
   const now = Date.now();
-  // TP03 (D-TP-18): no shortcut to a page that is switched off.
-  const links = QUICK_LINKS.filter((item) => features.repairIntake || (item.to !== REPAIR_PATH && item.to !== MY_REQUESTS_PATH));
-  const gm = role === 'gm_staff' || role === 'gm_admin';
+  const gm = navigationFor({ role, enabled: true }, features).layout === 'gm';
+  // TP03 (D-TP-18): no shortcut to a page that is switched off, and no invitation to ask for work then.
+  const links = features.repairIntake ? INTAKE_LINKS : gm ? GM_LINKS : VIEWER_LINKS;
+  const viewerTitle = features.repairIntake ? 'วันนี้ให้ GM ช่วยเรื่องอะไร?' : 'วันนี้ GM กำลังดูแลอะไรอยู่?';
   return (
     <>
-      <PageHead title={gm ? 'วันนี้ทีม GM กำลังทำอะไร' : 'วันนี้ให้ GM ช่วยเรื่องอะไร?'}>
+      <PageHead title={gm ? 'วันนี้ทีม GM กำลังทำอะไร' : viewerTitle}>
         <p>
           {name} ·{' '}
           <time dateTime={new Date(now).toISOString()} data-testid="today">
@@ -66,7 +78,7 @@ export function HomePage({ name, role }: { readonly name: string; readonly role:
           </Link>
         ))}
       </nav>
-      <NotReady what="ทีม GM ตอนนี้ งานที่รอคุณยืนยัน และบอร์ดย่อ จะแสดงที่นี่" />
+      <NotReady what={gm ? 'งานเปิด งานของฉัน และงานที่ใกล้ครบกำหนด จะแสดงที่นี่' : 'งานตามสถานที่และอัปเดตล่าสุดของทีม GM จะแสดงที่นี่'} />
     </>
   );
 }
@@ -103,6 +115,8 @@ export const ADMIN_PAGE_TEXT: Readonly<Record<AdminSection, string>> = {
   users: 'รายชื่อพนักงาน role และสถานะการจับคู่ Slack',
   calendars: 'ปฏิทินบริษัท จันทร์–ศุกร์ และวันหยุด',
   content: 'เนื้อหาติดต่อทีม GM / FAQ และช่องทางติดต่อก่อนเข้าสู่ระบบ',
+  sla: 'กรอบเวลาของแต่ละหัวข้อและความเร่ง ค่าที่เติมไว้ต้องกดยืนยันก่อนเปิดใช้',
+  trello: 'บอร์ด Trello ป้ายกำกับ และการจับคู่สมาชิก Trello กับรายชื่อพนักงาน',
   health: 'เวลา tick ล่าสุด สถานะแอป Slack งานที่ล้มเหลว และการแจ้งเตือนที่ส่งไม่ได้',
 };
 
@@ -113,7 +127,7 @@ export function AdminPage({ section }: { readonly section: AdminSection }) {
 function BackHome() {
   return (
     <Link to={HOME_PATH} className="gm-btn gm-btn--secondary">
-      กลับหน้าแรก
+      กลับหน้าภาพรวม
     </Link>
   );
 }

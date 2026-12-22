@@ -15,6 +15,12 @@ const PATHS = {
       <path d="M9 4v16M15 4v16M5.5 8h1M11.5 8h1M17.5 8h1" />
     </>
   ),
+  building: (
+    <>
+      <rect x="4" y="5" width="16" height="16" rx="1" />
+      <path d="M4 9h16M9 13h.01M15 13h.01M10 21v-4h4v4" />
+    </>
+  ),
   users: <path d="M3 21v-3a6 6 0 0 1 12 0v3M16 5a3 3 0 0 1 0 6M18 15a5 5 0 0 1 3 4v2M12 8a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />,
   plus: <path d="M12 5v14M5 12h14" />,
   logout: <path d="M10 3H4v18h6M14 8l5 4-5 4M8 12h11" />,

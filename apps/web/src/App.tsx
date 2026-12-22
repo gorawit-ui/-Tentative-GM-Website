@@ -3,7 +3,7 @@
 // the address must be one the role may open (canOpenArea) — a hidden menu is never the only guard, and
 // the API and Rules check every read and command again.
 import { Navigate, Route, Routes, useLocation, useSearchParams } from 'react-router';
-import { canOpenArea, type Role } from '@gm/domain';
+import { canOpenArea, navigationFor, type Role } from '@gm/domain';
 import { features } from './features';
 import { AREA_LABELS } from './labels';
 import { CalendarPage } from './admin/CalendarPage';
@@ -25,6 +25,8 @@ import { AppShell } from './shell/AppShell';
 export function loginPathFor(path: string): string {
   return path === '/' ? '/login' : `/login?next=${encodeURIComponent(path)}`;
 }
+
+const isGm = (role: Role) => navigationFor({ role, enabled: true }, features).layout === 'gm';
 
 function LoginRoute() {
   const { state } = useSession();
@@ -59,7 +61,17 @@ function Page({ route, role, name }: { readonly route: AppRoute; readonly role: 
     case 'request_detail':
       return <PlaceholderPage title={AREA_LABELS.request_detail} what="สรุปหรือรายละเอียดงานตามสิทธิ์ของบัญชีนี้ ประวัติ และสิ่งที่ทำได้ตามบทบาท" />;
     case 'board':
-      return <PlaceholderPage title="บอร์ดทีม GM" what="งานเปิดทั้งหมดใน 5 สถานะ และงานปิด/ยกเลิก 7 วันล่าสุด" />;
+      return <PlaceholderPage title="งานของทีม" what="งานเปิดทั้งหมดของทีม GM ตามสถานะ และงานปิด/ยกเลิก 7 วันล่าสุด" />;
+    case 'jobs':
+      // U07 fills it from `viewer_jobs` only (D-TP-44); this page never reads the GM's own summaries.
+      return <PlaceholderPage title="รายการงาน" what="งานของทีม GM ที่เปิดให้ทุกคนดูได้ ส่วนงานอื่นแสดงเป็นจำนวนเท่านั้น" />;
+    case 'maintenance':
+      return (
+        <PlaceholderPage
+          title="งานซ่อมบำรุง"
+          what={isGm(role) ? 'งานซ่อมบำรุงตามหัวข้อและสถานที่ พร้อมแถบสรุปและ SLA' : 'งานซ่อมบำรุงตามสถานที่ เฉพาะงานที่เปิดให้ดูได้ ส่วนที่เหลือแสดงเป็นจำนวน'}
+        />
+      );
     case 'team':
       return <PlaceholderPage title="ติดต่อทีม GM" what="หน้าที่ของทีม GM ช่องทางติดต่อ FAQ และลิงก์บริการเดิม" />;
     case 'admin':
@@ -67,7 +79,7 @@ function Page({ route, role, name }: { readonly route: AppRoute; readonly role: 
   }
 }
 
-/** A11 + A10: the Admin pages that exist; content (A23) stays “ยังไม่เปิดใช้งาน”. */
+/** A11 + A10: the Admin pages that exist; SLA (M02), Trello (U09) and content stay “ยังไม่เปิดใช้งาน”. */
 function AdminSectionPage({ route }: { readonly route: Extract<AppRoute, { area: 'admin' }> }) {
   // TP03 (D-TP-18): with the repair intake off there are no area or QR pages (places stay).
   if (!features.repairIntake && (route.section === 'qr' || (route.section === 'locations' && route.itemId !== undefined))) return <NotFoundPage />;

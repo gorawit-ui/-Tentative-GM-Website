@@ -507,7 +507,7 @@ function RepairForm({ options, qr, personId }: { readonly options: RepairOptions
               ดูงานของฉัน
             </Link>
             <Link to={HOME_PATH} className="gm-btn gm-btn--secondary">
-              กลับหน้าแรก
+              กลับหน้าภาพรวม
             </Link>
           </div>
         </section>

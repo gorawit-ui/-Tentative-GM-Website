@@ -227,6 +227,7 @@ export {
   ADMIN_SECTIONS,
   APP_AREAS,
   canOpenArea,
+  bottomNavigation,
   navigationFor,
   type AdminSection,
   type AppArea,

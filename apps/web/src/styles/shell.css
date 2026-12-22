@@ -51,8 +51,11 @@ main.gm-main { max-width: var(--gm-content-max); margin: 0 auto; padding: var(--
 /* A label that does not fit (e.g. “คำขอของฉัน” at 360px) wraps to a second line between words, never “…”. */
 .gm-bottom-nav a { gap: 2px; padding-inline: 2px; }
 .gm-bottom-nav a span { max-width: 100%; line-height: 1.25; text-align: center; overflow-wrap: anywhere; }
+/* Design v3: the open page has a tinted pill behind its icon and a bold label (not colour alone). */
+.gm-bottom-nav a:not(.gm-nav-repair) svg.gm-icon { box-sizing: content-box; padding: 3px 12px; border-radius: var(--gm-radius-pill); }
+.gm-bottom-nav a[aria-current="page"]:not(.gm-nav-repair) svg.gm-icon { background: rgb(var(--gm-brand-soft)); }
 /* 64px when short: icon + two label lines must still fit (20 + 2 × 16.8 + 4 < 64). */
-@media (max-height: 700px) { .gm-bottom-nav a { gap: 0; padding-block: 2px; } .gm-bottom-nav a span { line-height: 1.2; } .gm-bottom-nav a.gm-nav-repair { margin-block: 6px; border-radius: 10px; } }
+@media (max-height: 700px) { .gm-bottom-nav a { gap: 0; padding-block: 2px; } .gm-bottom-nav a:not(.gm-nav-repair) svg.gm-icon { padding-block: 1px; } .gm-bottom-nav a span { line-height: 1.2; } .gm-bottom-nav a.gm-nav-repair { margin-block: 6px; border-radius: 10px; } }
 
 /* “เมนูเพิ่มเติม”: a sheet from the bottom (native modal dialog). */
 dialog.gm-sheet { width: 100%; max-width: 100%; max-height: calc(100dvh - 24px); margin: auto 0 0; padding: 0; overflow: auto; color: rgb(var(--gm-text)); background: rgb(var(--gm-surface)); border: 1px solid rgb(var(--gm-border)); border-bottom: 0; border-radius: var(--gm-radius-sheet) var(--gm-radius-sheet) 0 0; box-shadow: var(--gm-shadow-dialog); animation: gm-sheet-in var(--gm-duration-base) var(--gm-ease-out); }
@@ -69,14 +72,13 @@ dialog.gm-sheet::backdrop { background: rgb(25 34 45 / 0.5); }
 
 /* ---------- Desktop from 1024px: sidebar + top bar (Part 3 §0.1, P2) ---------- */
 @media (min-width: 1024px) {
-  .gm-app { display: grid; grid-template-columns: var(--gm-app-sidebar) minmax(0, 1fr); }
-  .gm-sidebar { position: sticky; top: 0; z-index: var(--gm-z-nav); display: flex; flex-direction: column; gap: var(--gm-space-5); width: var(--gm-app-sidebar); height: 100dvh; padding: var(--gm-space-5) var(--gm-space-4); overflow-y: auto; background: rgb(var(--gm-surface)); border-right: 1px solid rgb(var(--gm-border)); }
+  .gm-app:not(.gm-app--viewer) { display: grid; grid-template-columns: var(--gm-app-sidebar) minmax(0, 1fr); }
+  .gm-sidebar { position: sticky; top: 0; z-index: var(--gm-z-nav); display: flex; flex-direction: column; gap: var(--gm-space-5); width: var(--gm-app-sidebar); height: 100dvh; padding: var(--gm-space-5) var(--gm-space-4) 0; overflow-y: auto; scroll-padding-bottom: 150px; background: rgb(var(--gm-surface)); border-right: 1px solid rgb(var(--gm-border)); }
   .gm-sidebar .gm-brand-symbol { width: 44px; height: 44px; }
   .gm-sidebar .gm-brand-name { font-size: 1.1rem; }
   .gm-topbar { min-height: 76px; padding: var(--gm-space-3) var(--gm-desktop-page-padding); }
-  .gm-topbar .gm-brand { display: none; }
   .gm-topbar-title { display: block; }
-  .gm-mobile-only { display: none; }
+  .gm-mobile-only, .gm-brand.gm-mobile-only { display: none; }
   .gm-desktop-only { display: inline-flex; }
   main.gm-main { padding: var(--gm-desktop-page-padding); }
 }
@@ -87,18 +89,40 @@ dialog.gm-sheet::backdrop { background: rgb(25 34 45 / 0.5); }
 .gm-side-nav a.gm-nav-repair, .gm-side-nav a.gm-nav-repair[aria-current="page"] { color: rgb(var(--gm-on-brand)); background: rgb(var(--gm-brand-solid)); box-shadow: none; }
 .gm-side-nav a.gm-nav-repair:hover { background: rgb(var(--gm-brand-hover)); }
 .gm-side-heading { padding: 0 var(--gm-space-3); color: rgb(var(--gm-text-muted)); font-size: var(--gm-font-size-caption); font-weight: var(--gm-font-weight-medium); }
-.gm-sidebar-footer { display: grid; gap: var(--gm-space-1); margin-top: auto; padding-top: var(--gm-space-3); color: rgb(var(--gm-text-muted)); font-size: var(--gm-font-size-caption); line-height: var(--gm-line-height-label); border-top: 1px solid rgb(var(--gm-border)); }
+/* The Admin menu is longer than a 768px screen: it scrolls, and “ออกจากระบบ” stays in sight. */
+.gm-sidebar-footer { position: sticky; bottom: 0; display: grid; gap: var(--gm-space-1); margin-top: auto; padding-block: var(--gm-space-3) var(--gm-space-5); background: rgb(var(--gm-surface)); color: rgb(var(--gm-text-muted)); font-size: var(--gm-font-size-caption); line-height: var(--gm-line-height-label); border-top: 1px solid rgb(var(--gm-border)); }
 .gm-sidebar-footer .gm-btn { margin-top: var(--gm-space-2); }
 .gm-sidebar-footer .gm-sidebar-person { color: rgb(var(--gm-text)); font-weight: var(--gm-font-weight-semibold); overflow-wrap: anywhere; }
 
 /* P2: the sidebar folds to 72px from 1024 to 1365px; labels stay for screen readers. */
 @media (min-width: 1024px) and (max-width: 1365px) {
   :root { --gm-app-sidebar: var(--gm-sidebar-compact); }
-  .gm-sidebar { align-items: center; padding: var(--gm-space-6) 10px; }
+  .gm-sidebar { align-items: center; padding: var(--gm-space-6) 10px 0; }
   .gm-sidebar .gm-side-nav { width: 100%; }
   .gm-sidebar .gm-side-nav a { justify-content: center; }
   .gm-sidebar .gm-nav-label, .gm-sidebar .gm-brand-copy, .gm-sidebar .gm-side-heading, .gm-sidebar .gm-sidebar-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .gm-sidebar-footer { width: 100%; justify-items: center; }
+}
+
+/* U02 — the viewer layout (D-TP-30): a top navigation instead of the sidebar, no tools. */
+.gm-top-nav { display: none; }
+@media (min-width: 1024px) {
+  .gm-top-nav { display: flex; flex: 1; justify-content: center; gap: var(--gm-space-1); min-width: 0; }
+  .gm-top-nav a { display: inline-flex; align-items: center; gap: var(--gm-space-2); min-height: var(--gm-control-typical); padding: var(--gm-space-2) var(--gm-space-3); color: rgb(var(--gm-text-muted)); line-height: var(--gm-line-height-label); white-space: nowrap; text-decoration: none; border-radius: var(--gm-radius-control); }
+  .gm-top-nav a:hover { background: rgb(var(--gm-surface-muted)); }
+  .gm-top-nav a[aria-current="page"] { color: rgb(var(--gm-brand-fg)); font-weight: var(--gm-font-weight-semibold); background: rgb(var(--gm-brand-soft)); box-shadow: inset 0 -3px rgb(var(--gm-brand-fg)); }
+  .gm-top-nav a.gm-nav-repair, .gm-top-nav a.gm-nav-repair[aria-current="page"] { color: rgb(var(--gm-on-brand)); background: rgb(var(--gm-brand-solid)); box-shadow: none; }
+  .gm-top-nav a.gm-nav-repair:hover { background: rgb(var(--gm-brand-hover)); }
+}
+.gm-account { align-items: center; gap: var(--gm-space-3); }
+.gm-account-who { min-width: 0; color: rgb(var(--gm-text-muted)); font-size: var(--gm-font-size-caption); line-height: var(--gm-line-height-label); }
+.gm-account .gm-account-who { max-width: 180px; text-align: right; }
+.gm-account .gm-sidebar-person { color: rgb(var(--gm-text)); font-weight: var(--gm-font-weight-semibold); overflow-wrap: anywhere; }
+/* Room for six items with the repair intake on: from 1024 to 1365px only icons in the account corner. */
+@media (min-width: 1024px) and (max-width: 1365px) {
+  .gm-app--viewer .gm-top-nav a { padding-inline: var(--gm-space-2); }
+  .gm-app--viewer .gm-top-nav svg.gm-icon, .gm-app--viewer .gm-account-who, .gm-app--viewer .gm-brand-sub { display: none; }
+  .gm-app--viewer .gm-account .gm-nav-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
 
 /* ---------- Login and account pages (UI-01) ---------- */

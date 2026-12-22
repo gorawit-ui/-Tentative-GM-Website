@@ -23,7 +23,7 @@ const SHOTS: readonly Shot[] = [
   { row: '03-my-requests', as: 'requester', path: '/my-requests', heading: 'คำขอของฉัน' },
   { row: '04-repair-form', as: 'requester', path: '/requests/new?type=maintenance&origin=requester', heading: 'แจ้งซ่อม' },
   { row: '05-request-detail', as: 'requester', path: '/requests/req-a09-0001', heading: 'รายละเอียดงาน' },
-  { row: '06-board', as: 'requester', path: '/board', heading: 'บอร์ดทีม GM' },
+  { row: '06-jobs', as: 'requester', path: '/jobs', heading: 'รายการงาน' },
   { row: '07-team', as: 'requester', path: '/team', heading: 'ติดต่อทีม GM' },
   { row: '08-no-permission', as: 'requester', path: '/admin/users', heading: 'ไม่มีสิทธิ์เข้าหน้านี้' },
   { row: '09-not-found', as: 'requester', path: '/no-such-page', heading: 'ไม่พบหน้านี้' },
@@ -35,7 +35,7 @@ const SHOTS: readonly Shot[] = [
     row: '14-more-menu',
     as: 'admin',
     path: '/board',
-    heading: 'บอร์ดทีม GM',
+    heading: 'งานของทีม',
     then: async (page) => {
       if (!isMobileWidth(page)) return;
       await page.getByRole('button', { name: 'เมนูเพิ่มเติม' }).click();

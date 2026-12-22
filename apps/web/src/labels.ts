@@ -1,11 +1,13 @@
-// A09 — the Thai names of menus, pages and roles (Part 2 §2–3.1, Part 3 §0.2, prototype navItems).
+// A09, U02 — the Thai names of menus, pages and roles (design v3; Part 2 §2–3.1).
 import type { AdminSection, AppArea, RequestStatus, Role } from '@gm/domain';
 
 export const AREA_LABELS: Readonly<Record<AppArea, string>> = {
-  home: 'หน้าแรก',
+  home: 'ภาพรวม',
   my_requests: 'คำขอของฉัน',
   repair: 'แจ้งซ่อม',
-  board: 'บอร์ดทีม',
+  board: 'งานของทีม',
+  jobs: 'รายการงาน',
+  maintenance: 'ซ่อมบำรุง',
   team: 'ติดต่อ GM',
   request_detail: 'รายละเอียดงาน',
   gm_create: 'สร้างงาน GM / เปิดแทน',
@@ -13,14 +15,13 @@ export const AREA_LABELS: Readonly<Record<AppArea, string>> = {
   admin: 'Admin',
 };
 
-/** Bottom navigation uses the short “บอร์ด” (Part 3 §0.2). */
-export const MOBILE_AREA_LABELS: Readonly<Partial<Record<AppArea, string>>> = { board: 'บอร์ด' };
-
 export const ADMIN_LABELS: Readonly<Record<AdminSection, string>> = {
   locations: 'สถานที่และบริเวณ',
   qr: 'QR ของบริเวณ',
   users: 'รายชื่อพนักงานและสิทธิ์',
   calendars: 'ปฏิทินบริษัท',
+  sla: 'นโยบาย SLA',
+  trello: 'ทะเบียน Trello',
   content: 'เนื้อหาติดต่อทีม GM / FAQ',
   health: 'สุขภาพระบบ',
 };

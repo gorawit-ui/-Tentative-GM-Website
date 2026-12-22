@@ -53,6 +53,22 @@ export default defineConfig({
       },
     },
     {
+      // U02: the web app as it ships (repair intake off, D-TP-18), for the menu and route specs. Port 5173
+      // is already an allowed local origin of the API.
+      command: 'npm run build -w @gm/web -- --outDir dist-intake-off --emptyOutDir && npm run preview -w @gm/web -- --outDir dist-intake-off --port 5173',
+      cwd: repoRoot,
+      url: 'http://127.0.0.1:5173',
+      reuseExistingServer: false,
+      timeout: 180_000,
+      env: {
+        VITE_GM_FIREBASE_PROJECT_ID: E2E_PROJECT,
+        VITE_GM_AUTH_EMULATOR_URL: 'http://127.0.0.1:9099',
+        VITE_GM_FIRESTORE_EMULATOR_HOST: '127.0.0.1:8080',
+        VITE_GM_API_BASE_URL: 'http://127.0.0.1:8787',
+        VITE_GM_REPAIR_INTAKE: 'off',
+      },
+    },
+    {
       command: 'npm run build -w @gm/api && npm run start -w @gm/api',
       cwd: repoRoot,
       url: 'http://127.0.0.1:8787/healthz',

@@ -240,7 +240,7 @@ export function Watched({ match, outcome }: { readonly match: DuplicateMatch; re
           {outcome === 'is_requester' ? 'ดูงานของคุณ' : 'ดูข้อมูลสรุป'}
         </Link>
         <Link to={HOME_PATH} className="gm-btn gm-btn--secondary">
-          กลับหน้าแรก
+          กลับหน้าภาพรวม
         </Link>
       </div>
     </section>
