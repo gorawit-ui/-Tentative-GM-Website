@@ -2,15 +2,23 @@
 // Choices are a draft: “แสดงผล” applies them, closing leaves the board as it was. Trello board and SLA
 // join when they have data (Y-tasks, M01).
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { BOARD_NONE, BOARD_STATUS_ORDER, GM_CATEGORY_KEYS, PRIORITIES, TOPICS, priorityLabel, type BoardFilter, type BoardFilterField, type GmCategory, type TopicCode } from '@gm/domain';
+import { activeFilterCount, BOARD_NONE, BOARD_STATUS_ORDER, GM_CATEGORY_KEYS, PRIORITIES, TOPICS, priorityLabel, type BoardFilter, type BoardFilterField, type GmCategory, type TopicCode } from '@gm/domain';
 import { categoryName } from '../components/Badges';
 import { Icon } from '../components/Icon';
 import { STATUS_LABELS } from '../labels';
 import type { Place } from './firestore-source';
+import type { GmCard } from './gm-card';
 
 export interface FilterPerson {
   readonly id: string;
   readonly label: string;
+}
+
+/** Whoever has one of these jobs, by name. */
+export function peopleOn(cards: readonly GmCard[]): readonly FilterPerson[] {
+  const known = new Map<string, string>();
+  for (const card of cards) if (card.assigneeId !== undefined) known.set(card.assigneeId, card.assigneeLabel ?? 'ไม่ทราบชื่อ');
+  return [...known].map(([id, label]): FilterPerson => ({ id, label })).sort((a, b) => a.label.localeCompare(b.label, 'th'));
 }
 
 export const FILTER_LABELS: Readonly<Record<BoardFilterField, string>> = {
@@ -81,6 +89,8 @@ export function FilterSheet({
   filter,
   places,
   people,
+  fields = FILTER_FIELDS,
+  category,
   onApply,
   onClose,
 }: {
@@ -88,6 +98,10 @@ export function FilterSheet({
   readonly filter: BoardFilter;
   readonly places: readonly Place[];
   readonly people: readonly FilterPerson[];
+  /** The fields to offer. */
+  readonly fields?: readonly BoardFilterField[];
+  /** The page's own category (M03), when that is not a choice. */
+  readonly category?: GmCategory | undefined;
   readonly onApply: (filter: BoardFilter) => void;
   readonly onClose: () => void;
 }) {
@@ -102,7 +116,7 @@ export function FilterSheet({
     }
     if (!open && dialog.open) dialog.close();
   }, [open, filter]);
-  const options = filterOptions(draft, places, people);
+  const options = filterOptions(category === undefined ? draft : { ...draft, category }, places, people);
   return (
     <dialog ref={ref} className="gm-sheet gm-filter-sheet" aria-labelledby="gm-filter-title" onClose={onClose}>
       <form
@@ -119,9 +133,9 @@ export function FilterSheet({
           </button>
         </div>
         <div className="gm-filter-fields">
-          {FILTER_FIELDS.map((field) => (
+          {fields.map((field) => (
             <Field key={field} label={FILTER_LABELS[field]}>
-              <select className="gm-input" value={draft[field] ?? ''} onChange={(event) => setDraft(withChoice(draft, field, event.target.value === '' ? undefined : event.target.value))}>
+              <select className="gm-input" value={draft[field] ?? ''} onChange={({ target: { value } }) => setDraft((now) => withChoice(now, field, value === '' ? undefined : value))}>
                 <option value="">{EVERYTHING[field]}</option>
                 {options[field].map(([value, label]) => (
                   <option key={value} value={value}>
@@ -142,5 +156,28 @@ export function FilterSheet({
         </div>
       </form>
     </dialog>
+  );
+}
+
+/** The chosen filters, each removable on its own. */
+export function ActiveFilters({ filter, places, people, onChange }: { readonly filter: BoardFilter; readonly places: readonly Place[]; readonly people: readonly FilterPerson[]; readonly onChange: (filter: BoardFilter) => void }) {
+  if (activeFilterCount(filter) === 0) return null;
+  const options = filterOptions(filter, places, people);
+  const active = FILTER_FIELDS.filter((field): field is BoardFilterField => filter[field] !== undefined);
+  return (
+    <div className="gm-active-filters" role="group" aria-label="ตัวกรองที่ใช้อยู่">
+      {active.map((field) => {
+        const name = options[field].find(([value]) => value === filter[field])?.[1] ?? '';
+        return (
+          <button key={field} type="button" className="gm-chip gm-chip--remove" aria-label={`เอาตัวกรอง ${FILTER_LABELS[field]}: ${name} ออก`} onClick={() => onChange(withChoice(filter, field, undefined))}>
+            <span>{name}</span>
+            <Icon name="close" />
+          </button>
+        );
+      })}
+      <button type="button" className="gm-chip gm-chip--clear" onClick={() => onChange({ quick: filter.quick, text: filter.text })}>
+        ล้างทั้งหมด
+      </button>
+    </div>
   );
 }

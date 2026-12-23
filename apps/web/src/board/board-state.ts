@@ -14,6 +14,8 @@ import {
 } from '@gm/domain';
 
 export const BOARD_STATE_KEY = 'gm.board.view';
+/** M03: the maintenance page has a filter of its own. */
+export const MAINTENANCE_STATE_KEY = 'gm.maintenance.view';
 const VERSION = 1;
 
 /** `columns` is the same grouping by status, side by side (desktop only). */
@@ -30,18 +32,18 @@ const QUICK: readonly BoardQuickFilter[] = ['all', 'mine', 'unassigned'];
 const oneOf = <T>(allowed: readonly T[], value: unknown): T | undefined => allowed.find((candidate) => candidate === value);
 const text = (value: unknown) => (typeof value === 'string' ? value : undefined);
 
-export function saveBoardState(storage: Storage, personId: string, { view, filter }: BoardState): void {
+export function saveBoardState(storage: Storage, personId: string, { view, filter }: BoardState, key = BOARD_STATE_KEY): void {
   const { text: _typed, ...kept } = filter;
   try {
-    storage.setItem(BOARD_STATE_KEY, JSON.stringify({ v: VERSION, personId, view, filter: kept }));
+    storage.setItem(key, JSON.stringify({ v: VERSION, personId, view, filter: kept }));
   } catch {
     // A full or refusing storage only means the board opens with its default view next time.
   }
 }
 
-export function loadBoardState(storage: Storage, personId: string): BoardState {
+export function loadBoardState(storage: Storage, personId: string, key = BOARD_STATE_KEY): BoardState {
   try {
-    const stored = JSON.parse(storage.getItem(BOARD_STATE_KEY) ?? 'null') as Record<string, unknown> | null;
+    const stored = JSON.parse(storage.getItem(key) ?? 'null') as Record<string, unknown> | null;
     if (stored?.v !== VERSION || stored.personId !== personId) return DEFAULT_STATE;
     const saved = (stored.filter ?? {}) as Record<string, unknown>;
     const choices = {

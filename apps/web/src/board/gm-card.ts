@@ -43,6 +43,23 @@ export function cardSla(card: GmCard, now: Instant): SlaDisplay {
   return shown === 'ok' && card.sla?.clock === 'stopped' ? 'unset' : shown;
 }
 
+/** Beside the badge (M03): when it is or was due. The time itself, not “N days left”: open days are the job's own calendar. */
+export function slaDetail(card: GmCard, now: Instant): string | undefined {
+  const { sla } = card;
+  if (sla === undefined) return undefined;
+  if (cardSla(card, now) === 'over') {
+    const since = sla.breachedAt ?? sla.overdueAt;
+    return since === undefined ? undefined : `เกินตั้งแต่ ${formatThaiDateTime(since)}`;
+  }
+  if (sla.clock === 'stopped') return card.status === 'cancelled' ? undefined : 'ทำทันกำหนด';
+  return sla.clock === 'running' && sla.dueAt !== undefined ? `ครบ ${formatThaiDateTime(sla.dueAt)}` : undefined;
+}
+
+/** How long the job has existed; waits and holds count too (Pivot §4). It stops when the job ends. */
+export function jobAge(card: GmCard, now: Instant, calendar: CalendarSnapshot | undefined): string | undefined {
+  return calendar === undefined ? undefined : formatBusinessDuration(elapsed(card.createdAt, card.completedAt ?? card.cancelledAt ?? now, calendar), 'waiting');
+}
+
 export function gmCardOf(requestId: string, data: Readonly<Record<string, unknown>>): GmCard {
   const createdAt = instant(data.created_at) ?? 0;
   return {

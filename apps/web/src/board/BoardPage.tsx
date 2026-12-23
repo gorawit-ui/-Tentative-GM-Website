@@ -11,13 +11,11 @@ import {
   boardTotals,
   groupBoard,
   type BoardFilter,
-  type BoardFilterField,
   type BoardGroup,
   type BoardQuickFilter,
   type RequestStatus,
 } from '@gm/domain';
-import type { BoardSectionKey } from '@gm/contracts';
-import { formatThaiDateTime, type CalendarSnapshot, type Instant } from '@gm/time';
+import type { CalendarSnapshot, Instant } from '@gm/time';
 import { StatusName } from '../components/Badges';
 import { Icon, type IconName } from '../components/Icon';
 import { PageState } from '../components/PageState';
@@ -28,19 +26,16 @@ import { GM_CREATE_PATH, boardHistoryPath } from '../routes';
 import { useSession } from '../session-context';
 import { ActionSheet } from './ActionSheets';
 import { cardActions } from './actions';
-import { FILTER_FIELDS, FILTER_LABELS, FilterSheet, filterOptions, withChoice, type FilterPerson } from './FilterSheet';
+import { FeedLoading, FeedMore, FeedNotices, useNotLive } from './FeedState';
+import { ActiveFilters, FilterSheet, peopleOn } from './FilterSheet';
 import { JobCard } from './JobCard';
 import { loadBoardState, saveBoardState, type BoardView } from './board-state';
-import type { Place } from './firestore-source';
 import { cardSla, type GmCard } from './gm-card';
 import { useCardCommands, type CardCommands } from './use-commands';
-import { useBoardFeed, useBoardNames, useLasting } from './use-board';
+import { useBoardFeed, useBoardNames } from './use-board';
 
 /** A group shows this many jobs until “ดูงานทั้งหมด” (design v3): a long group never buries the next one. */
 const GROUP_PREVIEW = 10;
-const NOT_LIVE_NOTICE_MS = 4_000;
-/** The first answer may take longer on a slow line; Firestore itself gives up waiting after 10 seconds. */
-const FIRST_LOAD_NOTICE_MS = 10_000;
 
 const VIEW_LABELS: Readonly<Record<BoardView, { readonly wide: string; readonly narrow: string; readonly icon: IconName }>> = {
   status: { wide: 'รายการตามสถานะ', narrow: 'ตามสถานะ', icon: 'list' },
@@ -230,31 +225,6 @@ function QuickFilters({ quick, counts, onPick }: { readonly quick: BoardQuickFil
   );
 }
 
-/** The chosen filters, each removable on its own. */
-function ActiveFilters({ filter, places, people, onChange }: { readonly filter: BoardFilter; readonly places: readonly Place[]; readonly people: readonly FilterPerson[]; readonly onChange: (filter: BoardFilter) => void }) {
-  if (activeFilterCount(filter) === 0) return null;
-  const options = filterOptions(filter, places, people);
-  const active = FILTER_FIELDS.filter((field): field is BoardFilterField => filter[field] !== undefined);
-  return (
-    <div className="gm-active-filters" role="group" aria-label="ตัวกรองที่ใช้อยู่">
-      {active.map((field) => {
-        const name = options[field].find(([value]) => value === filter[field])?.[1] ?? '';
-        return (
-          <button key={field} type="button" className="gm-chip gm-chip--remove" aria-label={`เอาตัวกรอง ${FILTER_LABELS[field]}: ${name} ออก`} onClick={() => onChange(withChoice(filter, field, undefined))}>
-            <span>{name}</span>
-            <Icon name="close" />
-          </button>
-        );
-      })}
-      <button type="button" className="gm-chip gm-chip--clear" onClick={() => onChange({ quick: filter.quick, text: filter.text })}>
-        ล้างทั้งหมด
-      </button>
-    </div>
-  );
-}
-
-const SECTION_WORDS: Readonly<Record<BoardSectionKey, string>> = { open: 'งานเปิด', awaiting: 'งานรอยืนยัน', closed: 'งานที่ปิดแล้ว', cancelled: 'งานที่ยกเลิก' };
-
 export function BoardPage() {
   const { state: session } = useSession();
   const me = session.kind === 'active' ? session.personId : '';
@@ -273,11 +243,7 @@ export function BoardPage() {
   const { sheet } = commands;
   const shownView: BoardView = !wide && view === 'columns' ? 'status' : view;
   const placeNames = useMemo(() => new Map(places.map((place) => [place.id, place.label])), [places]);
-  const people = useMemo(() => {
-    const known = new Map<string, string>();
-    for (const card of cards) if (card.assigneeId !== undefined) known.set(card.assigneeId, card.assigneeLabel ?? 'ไม่ทราบชื่อ');
-    return [...known].map(([id, label]): FilterPerson => ({ id, label })).sort((a, b) => a.label.localeCompare(b.label, 'th'));
-  }, [cards]);
+  const people = useMemo(() => peopleOn(cards), [cards]);
   const totals = useMemo(() => boardTotals(cards, now, me), [cards, now, me]);
   const groups = useMemo(
     () => groupBoard(cards, shownView === 'columns' ? 'status' : shownView, filter, { now, me, places: places.map((place) => place.id) }),
@@ -288,7 +254,7 @@ export function BoardPage() {
     filterButton.current?.focus();
   }, []);
 
-  const notLive = useLasting(!board.live && !board.failed, board.ready ? NOT_LIVE_NOTICE_MS : FIRST_LOAD_NOTICE_MS);
+  const notLive = useNotLive(board);
   const moreOpen = board.more.includes('open');
   const count = (value: number) => `${value}${moreOpen ? '+' : ''}`;
   const filtered = filter.quick !== 'all' || filter.text.trim() !== '' || activeFilterCount(filter) > 0;
@@ -298,18 +264,7 @@ export function BoardPage() {
 
   let body: ReactNode;
   if (!board.ready) {
-    body = notLive ? (
-      <PageState scene="offline" title="ยังเชื่อมต่อไม่ได้">
-        งานจะแสดงเองเมื่อกลับมาออนไลน์
-      </PageState>
-    ) : (
-      <div className="gm-board-loading" role="status">
-        <span className="gm-skeleton" aria-hidden="true" />
-        <span className="gm-skeleton" aria-hidden="true" />
-        <span className="gm-skeleton" aria-hidden="true" />
-        <span className="gm-sr-only">กำลังโหลดงาน</span>
-      </div>
-    );
+    body = <FeedLoading notLive={notLive} />;
   } else if (nothing && filtered && cards.length > 0) {
     body = (
       <PageState
@@ -431,40 +386,11 @@ export function BoardPage() {
         <ActiveFilters filter={filter} places={places} people={people} onChange={setFilter} />
       </div>
 
-      {board.failed && (
-        <div className="gm-notice gm-notice--warning" role="alert">
-          <p>
-            โหลดงานบางส่วนไม่สำเร็จ{board.syncedAt === undefined ? '' : ` ข้อมูลที่เห็นเป็นของ ${formatThaiDateTime(board.syncedAt)}`}
-          </p>
-          <div>
-            <button type="button" className="gm-btn gm-btn--secondary" onClick={board.retry}>
-              ลองใหม่
-            </button>
-          </div>
-        </div>
-      )}
-      {notLive && board.ready && (
-        <div className="gm-notice gm-notice--warning" role="status">
-          <p>
-            การเชื่อมต่อขาดหาย{board.syncedAt === undefined ? '' : ` ข้อมูลที่เห็นเป็นของ ${formatThaiDateTime(board.syncedAt)}`} จะอัปเดตเองเมื่อกลับมาออนไลน์
-          </p>
-        </div>
-      )}
+      <FeedNotices board={board} notLive={notLive} />
 
       {body}
 
-      {board.ready && board.more.length > 0 && (
-        <div className="gm-board-more">
-          <p>ยังมี{board.more.map((section) => SECTION_WORDS[section]).join(' และ')}มากกว่าที่แสดง ตัวเลขและการค้นหานับเฉพาะงานที่โหลดแล้ว</p>
-          <div className="gm-actions">
-            {board.more.map((section) => (
-              <button key={section} type="button" className="gm-btn gm-btn--secondary" disabled={board.loadingMore} onClick={() => board.loadMore(section)}>
-                โหลด{SECTION_WORDS[section]}เพิ่ม
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
+      <FeedMore board={board} />
 
       <FilterSheet
         open={sheetOpen}

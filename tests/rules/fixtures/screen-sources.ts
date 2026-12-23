@@ -55,6 +55,29 @@ export const SCREEN_SOURCES: readonly ScreenDataSources[] = [
     questions: [],
   },
   {
+    screen: 'งานซ่อมบำรุง /maintenance — ทีม GM (M03)',
+    audience: GM_SUBJECTS,
+    audienceLabel: 'GM Staff / GM Admin',
+    firestore: [
+      { resource: 'gm_request_summaries', operations: ['list'], use: 'เฉพาะหมวดทรัพย์สิน & อาคาร: listener 4 ชุดแบบเดียวกับบอร์ด GM ชุดละไม่เกิน 200 + โหลดเพิ่ม' },
+      { resource: 'people_picker', operations: ['list'], use: 'ช่องเลือกคนใน sheet ของคำสั่ง (เหมือนบอร์ด GM)' },
+      { resource: 'locations', operations: ['list'], use: 'ชื่อและลำดับสถานที่' },
+    ],
+    api: ['คำสั่งบนการ์ดผ่าน /api/commands; ปฏิทินบริษัท (GET /api/gm/calendar) สำหรับอายุงานเป็นวันทำการ'],
+    questions: [],
+  },
+  {
+    screen: 'งานซ่อมบำรุง /maintenance — คนนอกทีม GM (M03)',
+    audience: NON_GM_ACTIVE,
+    audienceLabel: 'ทุกบัญชีที่ใช้งานได้ นอกทีม GM',
+    firestore: [
+      { resource: 'viewer_jobs', operations: ['list'], use: 'งานเปิดของหมวดทรัพย์สิน & อาคารที่เปิดชื่อได้ ทีละ 50 อ่านครั้งเดียว ไม่ใช่ listener' },
+      { resource: 'locations', operations: ['list'], use: 'ชื่อและลำดับสถานที่' },
+    ],
+    api: ['จำนวนงานเปิดที่เห็นแค่จำนวนของหมวดนี้ (GET /api/viewer/counts) — งานลับไม่อยู่ในรายการและไม่นับ'],
+    questions: [],
+  },
+  {
     screen: 'หน้าแรก — ทีม GM ตอนนี้ และบอร์ดย่อ (UI-02)',
     audience: ACTIVE_SUBJECTS,
     audienceLabel: 'ทุกบัญชีที่ใช้งานได้',

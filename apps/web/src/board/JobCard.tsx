@@ -25,6 +25,8 @@ export interface JobCardProps {
   readonly actions?: readonly CardAction[] | undefined;
   readonly onAction?: ((key: string, card: GmCard) => void) | undefined;
   readonly saving?: boolean;
+  /** Short facts a page adds (M03: age, SLA time). */
+  readonly facts?: readonly string[] | undefined;
 }
 
 /** The place only when the title does not already say it. */
@@ -40,7 +42,7 @@ export function ownerInitial(name: string): string | undefined {
     .toUpperCase();
 }
 
-export const JobCard = memo(function JobCard({ card, placeName, now, calendar, showStatus = false, sla, actions = [], onAction, saving = false }: JobCardProps) {
+export const JobCard = memo(function JobCard({ card, placeName, now, calendar, showStatus = false, sla, actions = [], onAction, saving = false, facts = [] }: JobCardProps) {
   const signals = cardSignals(card, now, calendar);
   const topic = card.topic === undefined ? undefined : TOPICS[card.topic]?.trelloName;
   const place = placeOnCard(card, placeName);
@@ -97,6 +99,9 @@ export const JobCard = memo(function JobCard({ card, placeName, now, calendar, s
         )}
         {showStatus && <StatusBadge status={card.status} />}
         {slaShown && <SlaBadge state={sla} named />}
+        {facts.map((fact) => (
+          <span key={fact}>{fact}</span>
+        ))}
         {saving && (
           <span className="gm-job-saving" role="status">
             <Icon name="loader-circle" />

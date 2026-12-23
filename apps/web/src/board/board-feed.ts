@@ -4,6 +4,7 @@
 // so no job falls between two pages. Closing the board stops every listener. No Firebase in here: the
 // source is handed in (firestore-source.ts), which is also how the tests count listeners.
 import { BOARD_SECTIONS, boardSectionQuery, type BoardQuery, type BoardSectionKey } from '@gm/contracts';
+import type { GmCategory } from '@gm/domain';
 import { boardCutoffRefreshDue, boardRecentCutoff, type Instant } from '@gm/time';
 import { gmCardOf, type GmCard } from './gm-card';
 
@@ -51,11 +52,14 @@ export class BoardFeed<Cursor> {
   private readonly listen: Listen<Cursor>;
   private readonly now: () => Instant;
   private readonly onChange: (state: BoardFeedState) => void;
+  private readonly category: GmCategory | undefined;
 
-  constructor(listen: Listen<Cursor>, now: () => Instant, onChange: (state: BoardFeedState) => void) {
+  /** `category`: only its jobs are read (M03), not all of them to leave most out. */
+  constructor(listen: Listen<Cursor>, now: () => Instant, onChange: (state: BoardFeedState) => void, category?: GmCategory) {
     this.listen = listen;
     this.now = now;
     this.onChange = onChange;
+    this.category = category;
   }
 
   start(): void {
@@ -117,7 +121,7 @@ export class BoardFeed<Cursor> {
   }
 
   private query(key: BoardSectionKey): BoardQuery {
-    return boardSectionQuery(key, boardRecentCutoff(this.cutoffTakenAt));
+    return boardSectionQuery(key, boardRecentCutoff(this.cutoffTakenAt), this.category);
   }
 
   private isLive(): boolean {

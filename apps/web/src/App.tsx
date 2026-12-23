@@ -15,6 +15,8 @@ import { SlaPage } from './admin/SlaPage';
 import { UsersPage } from './admin/UsersPage';
 import { BoardPage } from './board/BoardPage';
 import { HistoryPage } from './board/HistoryPage';
+import { MaintenancePage } from './maintenance/MaintenancePage';
+import { ViewerMaintenancePage } from './maintenance/ViewerMaintenancePage';
 import { AccountStatePage } from './pages/AccountStatePage';
 import { RepairPage } from './repair/RepairPage';
 import { AdminPage, FormPage, ForbiddenPage, HomePage, NotFoundPage, PlaceholderPage } from './pages/AppPages';
@@ -69,12 +71,8 @@ function Page({ route, role, name }: { readonly route: AppRoute; readonly role: 
       // U07 fills it from `viewer_jobs` only (D-TP-44); this page never reads the GM's own summaries.
       return <PlaceholderPage title="รายการงาน" what="งานของทีม GM ที่เปิดให้ทุกคนดูได้ ส่วนงานอื่นแสดงเป็นจำนวนเท่านั้น" />;
     case 'maintenance':
-      return (
-        <PlaceholderPage
-          title="งานซ่อมบำรุง"
-          what={isGm(role) ? 'งานซ่อมบำรุงตามหัวข้อและสถานที่ พร้อมแถบสรุปและ SLA' : 'งานซ่อมบำรุงตามสถานที่ เฉพาะงานที่เปิดให้ดูได้ ส่วนที่เหลือแสดงเป็นจำนวน'}
-        />
-      );
+      // M03: two pages, two sources — what a viewer may not see is never sent to them (D-TP-44).
+      return isGm(role) ? <MaintenancePage /> : <ViewerMaintenancePage />;
     case 'team':
       return <PlaceholderPage title="ติดต่อทีม GM" what="หน้าที่ของทีม GM ช่องทางติดต่อ FAQ และลิงก์บริการเดิม" />;
     case 'admin':

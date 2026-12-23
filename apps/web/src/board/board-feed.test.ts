@@ -205,4 +205,11 @@ describe('BoardFeed', () => {
     // The cards stay until the new answer comes.
     expect(ids(feed)).toEqual(['c']);
   });
+
+  it('M03: a page of one category reads only that category, in every section', () => {
+    const seen: BoardQuery[] = [];
+    const feed = new BoardFeed<string>((query) => (seen.push(query), () => undefined), () => START, () => undefined, 'assets_facilities');
+    feed.start();
+    expect(seen.map((query) => query.category)).toEqual(Array(4).fill('assets_facilities'));
+  });
 });

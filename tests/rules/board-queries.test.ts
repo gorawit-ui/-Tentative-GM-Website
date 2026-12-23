@@ -2,7 +2,8 @@
 // section returns at the 168-hour edge, that a full page continues from its last document, and that only
 // the GM team may run them. The queries are the ones the web client runs (@gm/contracts).
 import { assertFails, assertSucceeds, type RulesTestContext, type RulesTestEnvironment } from '@firebase/rules-unit-testing';
-import { BOARD_SECTIONS, boardHistoryQuery, boardSectionQuery, type BoardQuery } from '@gm/contracts';
+import { BOARD_SECTIONS, boardHistoryQuery, boardSectionQuery, viewerMaintenanceQuery, type BoardQuery } from '@gm/contracts';
+import { MAINTENANCE_CATEGORY } from '@gm/domain';
 import { boardRecentCutoff } from '@gm/time';
 import firebase from 'firebase/compat/app';
 import 'firebase/compat/firestore';
@@ -21,6 +22,7 @@ const dbOf = (key: SubjectKey) => subjectClient(env, clients, key).firestore();
 
 function run(db: ClientFirestore, query: BoardQuery, after?: firebase.firestore.DocumentSnapshot, limit = query.limit) {
   let built: firebase.firestore.Query = db.collection(query.collection);
+  if (query.category !== undefined) built = built.where('category', '==', query.category);
   if (query.where !== undefined) built = built.where(query.where.field, query.where.op, query.where.instant === true ? at(query.where.value as number) : query.where.value);
   built = built.orderBy(query.orderBy, 'desc');
   if (after !== undefined) built = built.startAfter(after);
@@ -41,7 +43,15 @@ const idsOf = (snapshot: firebase.firestore.QuerySnapshot) => snapshot.docs.map(
 
 beforeAll(async () => {
   env = await startRulesEnvironment();
-  await seed(env, new Map(Object.entries(JOBS).map(([id, data]) => [`gm_request_summaries/${id}`, { request_id: id, ...data }])));
+  await seed(env, new Map(Object.entries(JOBS).map(([id, data]) => [`gm_request_summaries/${id}`, { request_id: id, category: id === 'u03-held' ? 'documents_admin' : 'assets_facilities', ...data }])));
+  await seed(
+    env,
+    new Map([
+      ['viewer_jobs/u03-seen', { request_id: 'u03-seen', category: 'assets_facilities', status: 'queued', created_at: at(NOW - HOUR) }],
+      ['viewer_jobs/u03-party', { request_id: 'u03-party', category: 'employee_activities', status: 'queued', created_at: at(NOW - HOUR) }],
+      ['viewer_jobs/u03-done', { request_id: 'u03-done', category: 'assets_facilities', status: 'completed', created_at: at(NOW - HOUR) }],
+    ]),
+  );
 });
 afterAll(() => env.cleanup());
 
@@ -76,8 +86,16 @@ describe('GM board queries on the emulator (U03)', () => {
     expect(idsOf(await run(dbOf('gm_admin'), boardHistoryQuery('cancelled')))).toEqual(['u03-cancelled-in', 'u03-cancelled-out']);
   });
 
+  it('M03: the maintenance page reads its own category only', async () => {
+    expect(idsOf(await run(dbOf('gm_staff'), boardSectionQuery('open', cutoff, MAINTENANCE_CATEGORY)))).toEqual(['u03-waiting', 'u03-queued']);
+  });
+
+  it.each(ACTIVE_SUBJECTS)('M03: %s reads the open maintenance jobs of viewer_jobs', async (subject) => {
+    expect(idsOf(await run(dbOf(subject), viewerMaintenanceQuery()))).toEqual(['u03-seen']);
+  });
+
   it.each(ACTIVE_SUBJECTS.map((subject) => [subject, GM_SUBJECTS.includes(subject)] as const))('%s may run them: %s', async (subject, allowed) => {
-    for (const query of [...BOARD_SECTIONS.map((section) => boardSectionQuery(section, cutoff)), boardHistoryQuery('completed'), boardHistoryQuery('cancelled')]) {
+    for (const query of [...BOARD_SECTIONS.map((section) => boardSectionQuery(section, cutoff)), boardSectionQuery('open', cutoff, MAINTENANCE_CATEGORY), boardHistoryQuery('completed'), boardHistoryQuery('cancelled')]) {
       await (allowed ? assertSucceeds(run(dbOf(subject), query)) : assertFails(run(dbOf(subject), query)));
     }
   });

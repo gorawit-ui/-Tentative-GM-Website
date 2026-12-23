@@ -1,7 +1,7 @@
 // U03 — a summary document as a board card, and what the card says about it (U4, F4, FU-10).
 import { describe, expect, it } from 'vitest';
 import type { CalendarSnapshot } from '@gm/time';
-import { cardSignals, cardSla, gmCardOf } from './gm-card';
+import { cardSignals, cardSla, gmCardOf, jobAge, slaDetail } from './gm-card';
 
 const at = (iso: string) => Date.parse(iso);
 const NOW = at('2026-12-23T10:00:00+07:00');
@@ -75,5 +75,25 @@ describe('the SLA of a card (M01)', () => {
   });
   it('none, or something unknown, is “not set”, never a guess', () => {
     for (const sla of [undefined, null, {}, { clock: 'later' }]) expect(shown(sla, T)).toBe('unset');
+  });
+});
+
+describe('M03: SLA time and age', () => {
+  const detail = (sla: Record<string, unknown> | undefined, over: Record<string, unknown> = {}) => slaDetail(gmCardOf('r1', { ...base, ...over, ...(sla === undefined ? {} : { sla }) }), NOW);
+  const due = at('2026-12-25T16:00:00+07:00');
+  it('says when it is due, since when it is late, or that it was in time', () => {
+    expect(detail({ clock: 'running', due_at: due })).toMatch(/^ครบ 25 ธ\.ค\. 2569/);
+    expect(detail({ clock: 'running', due_at: NOW - 1, overdue_at: NOW - 1 })).toMatch(/^เกินตั้งแต่ 23 ธ\.ค\. 2569/);
+    expect(detail({ clock: 'paused', sla_breached_at: at('2026-12-21T09:00:00+07:00') })).toMatch(/^เกินตั้งแต่ 21 ธ\.ค\. 2569/);
+    expect(detail({ clock: 'stopped' }, { status: 'completed' })).toBe('ทำทันกำหนด');
+  });
+  it('nothing without an SLA, while the clock is paused, or for a cancelled job', () => {
+    expect([detail(undefined), detail({ clock: 'paused' }), detail({ clock: 'stopped' }, { status: 'cancelled' })]).toEqual([undefined, undefined, undefined]);
+  });
+  it('age in open days since it was made, until it ended; unknown without the calendar', () => {
+    const made = { created_at: at('2026-12-15T10:00:00+07:00') };
+    expect(jobAge(gmCardOf('r1', { ...base, ...made }), NOW, CALENDAR)).toBe('6 วันทำการ');
+    expect(jobAge(gmCardOf('r1', { ...base, ...made, status: 'completed', completed_at: at('2026-12-17T10:00:00+07:00') }), NOW, CALENDAR)).toBe('2 วันทำการ');
+    expect(jobAge(gmCardOf('r1', base), NOW, undefined)).toBeUndefined();
   });
 });

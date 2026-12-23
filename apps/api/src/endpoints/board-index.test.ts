@@ -1,7 +1,8 @@
 // U03 (FU-13) — the GM board's live queries need composite indexes where they filter on one field and
 // sort on another; both are declared in the repository (the emulator does not check indexes).
 import { readFileSync } from 'node:fs';
-import { BOARD_SECTIONS, boardSectionQuery } from '@gm/contracts';
+import { BOARD_SECTIONS, boardSectionQuery, viewerMaintenanceQuery } from '@gm/contracts';
+import { MAINTENANCE_CATEGORY } from '@gm/domain';
 import { describe, expect, it } from 'vitest';
 
 const { indexes } = JSON.parse(readFileSync(new URL('../../../../infra/firestore.indexes.json', import.meta.url), 'utf8')) as {
@@ -20,6 +21,23 @@ describe('GM board indexes (U03)', () => {
       fields: [
         { fieldPath: field, order: 'ASCENDING' },
         { fieldPath: query.orderBy, order: 'DESCENDING' },
+      ],
+    });
+  });
+});
+
+describe('maintenance page indexes (M03)', () => {
+  const queries = [...BOARD_SECTIONS.map((section) => boardSectionQuery(section, 0, MAINTENANCE_CATEGORY)), viewerMaintenanceQuery()];
+
+  it.each(queries.map((query) => [`${query.collection}: ${query.where?.field}`, query] as const))('%s', (_name, { collection, category, where, orderBy }) => {
+    expect(category).toBe(MAINTENANCE_CATEGORY);
+    expect(indexes).toContainEqual({
+      collectionGroup: collection,
+      queryScope: 'COLLECTION',
+      fields: [
+        { fieldPath: 'category', order: 'ASCENDING' },
+        ...(where === undefined || where.field === orderBy ? [] : [{ fieldPath: where.field, order: 'ASCENDING' }]),
+        { fieldPath: orderBy, order: 'DESCENDING' },
       ],
     });
   });

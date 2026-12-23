@@ -21,3 +21,4 @@
 @import "./admin.css" layer(components);
 @import "./repair.css" layer(components);
 @import "./board.css" layer(components);
+@import "./maintenance.css" layer(components);

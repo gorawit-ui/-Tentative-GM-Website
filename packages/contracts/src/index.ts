@@ -91,6 +91,7 @@ export {
   BOARD_SECTIONS,
   boardHistoryQuery,
   boardSectionQuery,
+  viewerMaintenanceQuery,
   type BoardHistoryStatus,
   type BoardQuery,
   type BoardSectionKey,

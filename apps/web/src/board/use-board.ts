@@ -3,6 +3,7 @@
 // on coming back to the page.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { BoardSectionKey } from '@gm/contracts';
+import type { GmCategory } from '@gm/domain';
 import type { CalendarSnapshot, Instant } from '@gm/time';
 import { BoardFeed, type BoardFeedState } from './board-feed';
 import { listenToBoard, readCompanyCalendar, readPlaces, type Cursor, type Place } from './firestore-source';
@@ -16,7 +17,7 @@ export interface BoardData extends BoardFeedState {
   readonly retry: () => void;
 }
 
-export function useBoardFeed(): BoardData {
+export function useBoardFeed(category?: GmCategory): BoardData {
   const [state, setState] = useState<BoardFeedState>(EMPTY);
   const [now, setNow] = useState(() => Date.now());
   const feedRef = useRef<BoardFeed<Cursor>>(undefined);
@@ -24,7 +25,7 @@ export function useBoardFeed(): BoardData {
     const feed = new BoardFeed<Cursor>(listenToBoard, () => Date.now(), (next) => {
       setNow(Date.now());
       setState(next);
-    });
+    }, category);
     feedRef.current = feed;
     feed.start();
     const tick = (backInForeground: boolean) => {
@@ -42,7 +43,7 @@ export function useBoardFeed(): BoardData {
       clearInterval(timer);
       document.removeEventListener('visibilitychange', onVisible);
     };
-  }, []);
+  }, [category]);
   const loadMore = useCallback((section: BoardSectionKey) => feedRef.current?.loadMore(section), []);
   const retry = useCallback(() => feedRef.current?.retry(), []);
   return { ...state, now, loadMore, retry };

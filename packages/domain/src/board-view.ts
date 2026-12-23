@@ -78,7 +78,7 @@ export const BOARD_STATUS_ORDER = ['queued', 'in_progress', 'waiting', 'on_hold'
 const isOpen = (card: BoardCard, now: Instant) => boardSection(card, now) === 'open';
 
 /** Open: the most urgent first, then the oldest. Closed: awaiting confirmation first, then the latest. */
-function compareCards(a: BoardCard, b: BoardCard): number {
+export function compareCards(a: BoardCard, b: BoardCard): number {
   const ended = (card: BoardCard) => card.closedAt ?? card.cancelledAt;
   if (a.status === 'completed' || a.status === 'cancelled') {
     return (ended(b) ?? Infinity) === (ended(a) ?? Infinity) ? (b.completedAt ?? 0) - (a.completedAt ?? 0) : (ended(b) ?? Infinity) - (ended(a) ?? Infinity);

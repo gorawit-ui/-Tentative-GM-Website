@@ -183,6 +183,16 @@ export {
   type BoardTotals,
 } from './board-view';
 export {
+  MAINTENANCE_CATEGORY,
+  MAINTENANCE_FOCUSES,
+  groupByPlace,
+  maintenanceView,
+  type MaintenanceCounts,
+  type MaintenanceFocus,
+  type MaintenancePlace,
+  type MaintenanceTopic,
+} from './maintenance-view';
+export {
   canAttachToRequest,
   canContributeAsWatcher,
   canReadGmProjections,

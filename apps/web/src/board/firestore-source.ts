@@ -7,12 +7,13 @@ import { apiCall } from '../api-client';
 import { db } from '../firebase';
 import { snapshotCalendar, type CalendarSnapshot, type IsoWeekday } from '@gm/time';
 import type { FeedPage, Listen } from './board-feed';
-import { gmCardOf, type GmCard } from './gm-card';
+import { gmCardOf } from './gm-card';
 
 export type Cursor = QueryDocumentSnapshot;
 
-function toFirestore({ collection: name, where: condition, orderBy: field, limit: size }: BoardQuery, after: Cursor | undefined) {
+function toFirestore({ collection: name, category, where: condition, orderBy: field, limit: size }: BoardQuery, after: Cursor | undefined) {
   const parts: QueryConstraint[] = [];
+  if (category !== undefined) parts.push(where('category', '==', category));
   if (condition !== undefined) parts.push(where(condition.field, condition.op, condition.instant === true ? Timestamp.fromMillis(condition.value as number) : condition.value));
   parts.push(orderBy(field, 'desc'));
   if (after !== undefined) parts.push(startAfter(after));
@@ -38,16 +39,18 @@ export const listenToBoard: Listen<Cursor> = (boardQuery, after, next, fail) =>
     () => fail(),
   );
 
-export interface HistoryPage {
-  readonly cards: readonly GmCard[];
+export interface ReadPage<Card> {
+  readonly cards: readonly Card[];
   /** Absent on the last page. */
   readonly next?: Cursor;
 }
 
-export async function readBoardPage(boardQuery: BoardQuery, after?: Cursor): Promise<HistoryPage> {
+export const readBoardPage = (boardQuery: BoardQuery, after?: Cursor) => readPage(boardQuery, gmCardOf, after);
+
+export async function readPage<Card>(boardQuery: BoardQuery, cardOf: (id: string, data: Readonly<Record<string, unknown>>) => Card, after?: Cursor): Promise<ReadPage<Card>> {
   const { docs } = await getDocsFromServer(toFirestore(boardQuery, after));
   const last = docs.length < boardQuery.limit ? undefined : docs.at(-1);
-  return { cards: docs.map((document) => gmCardOf(document.id, document.data())), ...(last === undefined ? {} : { next: last }) };
+  return { cards: docs.map((document) => cardOf(document.id, document.data())), ...(last === undefined ? {} : { next: last }) };
 }
 
 export interface PickerPerson {
