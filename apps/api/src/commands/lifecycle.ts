@@ -13,6 +13,8 @@
 // held closes it, read before any write. The GM's reason is GM-only (gm_history), no one is notified.
 // U04 / FU-04 (D-TP-50): assign on the same pipeline. The new GM and the one who had it are told (never the
 // actor); the requester is not (the status does not change). A pin of the GM who had it goes with it.
+// M01: “ประสานช่างแล้ว” (what was agreed is GM-only, D-TP-51) and the topic / priority of an open request
+// (FU-61); the SLA itself follows every change in the pipeline (sla.ts).
 // Auto-close is the same pipeline run by the worker's `auto_close` job (actor `system`): it rechecks
 // the latest state (§6.9), so it and the requester's answer close a request once.
 import { type CalendarSnapshotDocument, type HoldIntervalDocument, type LifecycleCommandEnvelope, type RequestRecord } from '@gm/contracts';
@@ -21,9 +23,12 @@ import {
   assignRequest,
   autoCloseRequest,
   cancelRequest,
+  changeLabels,
   canReadRequestDetail,
   completeRequest,
   confirmCompletion,
+  coordinateRequest,
+  DEFAULT_PRIORITY,
   holdRequest,
   releaseHold,
   isGm,
@@ -36,10 +41,13 @@ import {
   type EndedHoldInterval,
   type LifecycleEvent,
   type LifecycleState,
+  type Priority,
+  type TopicCode,
 } from '@gm/domain';
 import type { Instant } from '@gm/time';
 import { fromCalendarSnapshotDocument, toCalendarSnapshotDocument } from '../calendar-snapshot';
-import { CommandRejected, REQUESTS_COLLECTION, type PeopleDirectory, type RoutingFacts } from './execute-command';
+import { CommandRejected, type PeopleDirectory, type RoutingFacts } from './execute-command';
+import { holdIntervalPath } from './hold-paths';
 import { assignedOutbox, lifecycleOutbox, unassignedOutbox, type LifecycleNoticeKind, type OutboxEntry } from './outbox';
 import {
   advanced,
@@ -56,6 +64,7 @@ import { endedIntervalDocument, exitedInterval, intervalPath, toWaitingState } f
 import type { StoredData } from './transaction-port';
 
 export { type LifecycleDirectories, type RecordTransaction } from './request-change';
+export { HOLD_INTERVALS, holdIntervalPath } from './hold-paths';
 
 export const SCHEDULED_WORK_COLLECTION = 'scheduled_work';
 
@@ -64,14 +73,7 @@ export function autoCloseJobId(requestId: string, completionCycleId: number): st
   return `auto_close-${requestId}-c${completionCycleId}`;
 }
 
-const GM_COMMANDS = new Set(['accept_request', 'assign_request', 'complete_request', 'cancel_request', 'reopen_request', 'hold_request', 'release_hold']);
-
-export const HOLD_INTERVALS = 'hold_intervals';
-
-/** TP02: `requests/{id}/hold_intervals/h{n}` (API only, like the waiting intervals). */
-export function holdIntervalPath(requestId: string, intervalId: number): string {
-  return `${REQUESTS_COLLECTION}/${requestId}/${HOLD_INTERVALS}/h${String(intervalId).padStart(6, '0')}`;
-}
+const GM_COMMANDS = new Set(['accept_request', 'assign_request', 'complete_request', 'cancel_request', 'reopen_request', 'hold_request', 'release_hold', 'coordinate_request', 'set_request_labels']);
 
 /** The hold interval open on this request, if it is on hold. */
 function currentHoldIntervalId(record: RequestRecord): number | undefined {
@@ -88,6 +90,7 @@ function toLifecycleState(record: RequestRecord, interval: StoredData | undefine
     ...(confirmation === undefined ? {} : { confirmationCalendarSnapshot: fromCalendarSnapshotDocument(confirmation) }),
     // D-TP-38: no stored origin (an older hold) = back to the queue.
     ...(held ? { heldFromStatus: record.held_from_status ?? 'queued', holdStartedAt: record.hold_started_at! } : {}),
+    ...(record.coordinate_at === undefined ? {} : { coordinatedAt: record.coordinate_at }),
   };
 }
 
@@ -119,6 +122,7 @@ function applyState(record: RequestRecord, state: LifecycleState, snapshot: Cale
     ...optional('closed_at', state.closedAt),
     ...optional('closure_kind', state.closureKind),
     ...optional('cancelled_at', state.cancelledAt),
+    ...optional('coordinate_at', state.coordinatedAt),
     ...optional('confirmation_calendar_snapshot', state.confirmationCalendarSnapshot === undefined ? undefined : snapshot),
     ...(state.status === 'on_hold' ? optional('held_from_status', state.heldFromStatus) : {}),
     ...(state.status === 'on_hold' ? optional('hold_started_at', state.holdStartedAt) : {}),
@@ -141,6 +145,8 @@ const NOTICE_KIND: Readonly<Record<LifecycleEvent['kind'], LifecycleNoticeKind |
   // D-TP-8: holding is the GM's own planning — no notice (the Trello comment is phase 3, D-TP-21).
   held: undefined,
   hold_released: undefined,
+  // The status does not change; the comment on the Trello card is phase 3 (D-TP-53).
+  coordinated: undefined,
 };
 
 function endedHoldDocument(intervalId: number, ended: EndedHoldInterval): Record<string, unknown> {
@@ -247,6 +253,9 @@ function persist(
       extraWrites.push({ path: gmHistoryPath(requestId, next.revision), data: { kind: 'held', at: event.at, actor_id: event.actorId, revision: next.revision, reason: event.reason } });
     }
   }
+  if (event.note !== undefined) {
+    extraWrites.push({ path: gmHistoryPath(requestId, next.revision), data: { kind: event.kind, at: event.at, actor_id: event.actorId, revision: next.revision, note: event.note } });
+  }
   if (event.endedHoldInterval !== undefined && openHoldId !== undefined) {
     extraWrites.push({
       path: holdIntervalPath(requestId, openHoldId),
@@ -312,6 +321,7 @@ export async function runLifecycleCommand(
     const outcome = assignRequest(state, { actor, now, assignee: routing.members.find((member) => member.personId === assigneeId) });
     return assign(transaction, loaded, outcome, { actorId: actor.personId, now, routing, peopleDirectory: context.peopleDirectory, interval, holdInterval });
   }
+  if (command.type === 'set_request_labels') return setLabels(transaction, loaded, command.payload, { actor, now, routing, peopleDirectory: context.peopleDirectory });
   const outcome = (() => {
     switch (command.type) {
       case 'accept_request':
@@ -330,9 +340,49 @@ export async function runLifecycleCommand(
         return holdRequest(state, { actor, now, reason: command.payload.reason });
       case 'release_hold':
         return releaseHold(state, { actor, now });
+      case 'coordinate_request':
+        return coordinateRequest(state, { actor, now, note: command.payload.note });
     }
   })();
   return persist(transaction, loaded, outcome, { actorId: actor.personId, now, routing, peopleDirectory: context.peopleDirectory, interval, holdInterval });
+}
+
+/** M01 / FU-61: topic and priority of an open request; the SLA terms follow (request-change.ts). No notice. */
+async function setLabels(
+  transaction: RecordTransaction,
+  loaded: Loaded,
+  payload: { readonly topic?: TopicCode; readonly priority: Priority; readonly reason?: string },
+  context: { readonly actor: Actor; readonly now: Instant; readonly routing: RoutingFacts; readonly peopleDirectory: PeopleDirectory },
+): Promise<Persisted> {
+  const { requestId, record } = loaded;
+  const { actor, now } = context;
+  const before = record.priority ?? DEFAULT_PRIORITY;
+  const labels = changeLabels({ source: record.source, status: record.status, category: record.category, topic: record.topic, priority: before }, { actor, topic: payload.topic, priority: payload.priority });
+  const reason = payload.reason?.trim();
+  const { topic: from, ...kept } = record;
+  const next: RequestRecord = { ...kept, ...labels, ...advanced(record, now) };
+  const change = {
+    kind: 'labels_changed',
+    at: now,
+    actor_id: actor.personId,
+    revision: next.revision,
+    priority: labels.priority,
+    previous_priority: before,
+    ...(labels.topic === undefined ? {} : { topic: labels.topic }),
+    ...(from === undefined ? {} : { previous_topic: from }),
+  };
+  return persistChange(
+    transaction,
+    loaded,
+    {
+      next,
+      history: change,
+      notices: [],
+      labels: { actorId: actor.personId, ...(reason === undefined || reason === '' ? {} : { reason }) },
+      ...(reason === undefined || reason === '' ? {} : { extraWrites: [{ path: gmHistoryPath(requestId, next.revision), data: { ...change, reason } }] }),
+    },
+    { actorId: actor.personId, now, routing: context.routing, peopleDirectory: context.peopleDirectory },
+  );
 }
 
 /** D-TP-50: the change, its two notices, the pin of the GM who had the request, and the leave to show. */

@@ -32,7 +32,7 @@ import { FILTER_FIELDS, FILTER_LABELS, FilterSheet, filterOptions, withChoice, t
 import { JobCard } from './JobCard';
 import { loadBoardState, saveBoardState, type BoardView } from './board-state';
 import type { Place } from './firestore-source';
-import type { GmCard } from './gm-card';
+import { cardSla, type GmCard } from './gm-card';
 import { useCardCommands, type CardCommands } from './use-commands';
 import { useBoardFeed, useBoardNames, useLasting } from './use-board';
 
@@ -79,6 +79,7 @@ function Jobs({ group, context, label }: { readonly group: BoardGroup; readonly 
               now={context.now}
               calendar={context.calendar}
               showStatus={context.showStatus}
+              sla={cardSla(card, context.now)}
               actions={cardActions(card, context.me)}
               saving={context.saving.has(card.requestId)}
               onAction={context.run}
@@ -373,7 +374,9 @@ export function BoardPage() {
         <div>
           <h1 tabIndex={-1}>งานของทีม</h1>
           <p>
-            <span data-testid="open-count">{board.ready ? `${count(totals.open)} งานเปิด` : 'กำลังโหลดงาน'}</span> · ยังไม่กำหนด SLA
+            <span data-testid="open-count">{board.ready ? `${count(totals.open)} งานเปิด` : 'กำลังโหลดงาน'}</span>
+            {/* M01: only while no job has one; each card says its own. */}
+            {board.ready && !cards.some((card) => card.sla !== undefined) && ' · ยังไม่กำหนด SLA'}
           </p>
         </div>
         <Link to={GM_CREATE_PATH} className="gm-btn gm-btn--primary gm-mobile-only" aria-label="สร้างงาน GM / เปิดแทน">

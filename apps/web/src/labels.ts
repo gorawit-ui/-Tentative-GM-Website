@@ -1,5 +1,5 @@
 // A09, U02 — the Thai names of menus, pages and roles (design v3; Part 2 §2–3.1).
-import type { AdminSection, AppArea, RequestStatus, Role } from '@gm/domain';
+import type { AdminSection, AppArea, RequestStatus, Role, SlaDisplay } from '@gm/domain';
 
 export const AREA_LABELS: Readonly<Record<AppArea, string>> = {
   home: 'ภาพรวม',
@@ -44,7 +44,7 @@ export const STATUS_LABELS: Readonly<Record<RequestStatus, string>> = {
 };
 
 /** How an SLA is shown; the clock itself is `packages/time` (M01). */
-export type SlaDisplay = 'ok' | 'near' | 'over' | 'paused' | 'unset';
+export type { SlaDisplay };
 export const SLA_LABELS: Readonly<Record<SlaDisplay, string>> = {
   ok: 'ตามกำหนด',
   near: 'ใกล้ครบ',

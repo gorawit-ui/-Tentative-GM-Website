@@ -58,6 +58,7 @@ import type { CalendarSnapshot, Instant } from '@gm/time';
 import { runLifecycleCommand } from './lifecycle';
 import { runWaitingCommand } from './waiting';
 import { newRequestOutbox, relatedAddedOutbox } from './outbox';
+import { withNewSla } from './sla';
 import { staleJobDocument, staleJobPath } from './stale-job';
 import { commandFingerprint } from './fingerprint';
 import type { CommandStore, CommandTransaction } from './transaction-port';
@@ -257,8 +258,9 @@ async function create(
 
   const sequence = nextRequestSequence(counter?.last_issued as number | undefined);
   const requestNumber = formatRequestNumber(sequence, context.environment);
+  // M01: the SLA in force for its topic and priority (the last read).
+  const record = await withNewSla(transaction, newRequestRecord(draft, requestNumber, now, route.assigneeId), { now, workCalendar: facts.workCalendar });
   transaction.set(REQUEST_COUNTER_PATH, { last_issued: sequence });
-  const record = newRequestRecord(draft, requestNumber, now, route.assigneeId);
   const projections = buildRequestProjections(requestId, record, {
     now,
     workCalendar: facts.workCalendar,

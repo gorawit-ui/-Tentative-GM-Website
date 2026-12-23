@@ -1,7 +1,7 @@
 // U03 — one `gm_request_summaries` document as a card of the GM board, and the short lines the card says
 // about it. Decisions use the raw times (@gm/time); the text is rounded down by the shared formatter (F4).
 // Stored instants are Timestamps; the domain works in epoch milliseconds.
-import { DEFAULT_PRIORITY, PRIORITIES, isStaleNow, type BoardCard, type GmCategory, type Priority, type RequestStatus, type TopicCode } from '@gm/domain';
+import { DEFAULT_PRIORITY, PRIORITIES, isStaleNow, slaDisplayNow, type BoardCard, type GmCategory, type Priority, type RequestStatus, type SlaDisplay, type SlaStanding, type TopicCode } from '@gm/domain';
 import { STALE_AFTER_MS, businessDuration, formatBusinessDuration, formatThaiDateTime, type CalendarSnapshot, type Instant } from '@gm/time';
 import type { IconName } from '../components/Icon';
 
@@ -17,6 +17,8 @@ export interface GmCard extends BoardCard {
   readonly awaitingConfirmation: boolean;
   readonly autoCloseDueAt?: Instant | undefined;
   readonly requesterNotNotified: boolean;
+  /** M01; absent = “ยังไม่กำหนด SLA”. */
+  readonly sla?: Pick<SlaStanding, 'clock' | 'nearAt' | 'dueAt' | 'overdueAt' | 'breachedAt'> | undefined;
 }
 
 const text = (value: unknown) => (typeof value === 'string' && value !== '' ? value : undefined);
@@ -25,6 +27,20 @@ function instant(value: unknown): Instant | undefined {
   if (typeof value === 'number') return value;
   const stored = value as { readonly toMillis?: () => number } | null | undefined;
   return typeof stored?.toMillis === 'function' ? stored.toMillis() : undefined;
+}
+
+function slaOf(value: unknown): GmCard['sla'] {
+  const stored = value as Readonly<Record<string, unknown>> | null | undefined;
+  const clock = (['running', 'paused', 'stopped'] as const).find((known) => known === stored?.clock);
+  if (stored === null || stored === undefined || clock === undefined) return undefined;
+  const times = { nearAt: instant(stored.near_at), dueAt: instant(stored.due_at), overdueAt: instant(stored.overdue_at), breachedAt: instant(stored.sla_breached_at) };
+  return { clock, ...(Object.fromEntries(Object.entries(times).filter(([, at]) => at !== undefined)) as Partial<Record<keyof typeof times, Instant>>) };
+}
+
+/** The badge now: a running SLA turns near and over by itself; a finished job only says it was late. */
+export function cardSla(card: GmCard, now: Instant): SlaDisplay {
+  const shown = slaDisplayNow(card.sla, now);
+  return shown === 'ok' && card.sla?.clock === 'stopped' ? 'unset' : shown;
 }
 
 export function gmCardOf(requestId: string, data: Readonly<Record<string, unknown>>): GmCard {
@@ -58,6 +74,7 @@ export function gmCardOf(requestId: string, data: Readonly<Record<string, unknow
     autoCloseDueAt: instant(data.auto_close_due_at),
     // Stored as why and since when (A06), present only while the requester has not been told.
     requesterNotNotified: typeof data.requester_not_notified === 'object' && data.requester_not_notified !== null,
+    sla: slaOf(data.sla),
   };
 }
 

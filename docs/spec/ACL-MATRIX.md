@@ -238,6 +238,7 @@ API ใช้ Admin SDK จึงข้าม Rules ทุก endpoint ตรว
 | `my_requests` | `requester`, `related_person`, `related_unconfirmed`, `watcher`, `waiting_party`, `employee`, `viewer`, `viewer_related`, `viewer_unconfirmed`, `team_label_member`, `gm_staff`, `gm_admin` | คำขอของฉัน: เฉพาะงานที่ยังมีสิทธิ์ ณ ตอนขอ (watcher เห็นแค่สรุป) |
 | `viewer_counts` | `requester`, `related_person`, `related_unconfirmed`, `watcher`, `waiting_party`, `employee`, `viewer`, `viewer_related`, `viewer_unconfirmed`, `team_label_member`, `gm_staff`, `gm_admin` | TP04: จำนวนงานเปิดที่เห็นแค่จำนวน ต่อหมวด (D-TP-35 `count_only`) — ตัวเลขเท่านั้น งานลับ/#HR & Payroll ไม่นับ: ทุกบัญชีที่ใช้งานได้ |
 | `trello_registry` | `gm_admin` | TP05: ทะเบียนบอร์ด/label/member ของ Trello (GET /api/admin/trello) — GM Admin เท่านั้น ไม่ใช่ GM ทั่วไป |
+| `sla_policies` | `gm_admin` | M01: ตารางนโยบาย SLA หัวข้อ × ความเร่งด่วน (GET /api/admin/sla) — GM Admin เท่านั้น ไม่ใช่ GM ทั่วไป |
 | `work_calendar` | `gm_staff`, `gm_admin` | U03: ปฏิทินบริษัท (วันทำการ/วันหยุด ไม่มีชื่อวันหยุด) สำหรับบอร์ด GM (GET /api/gm/calendar) — GM เท่านั้น |
 | `gm_members` | `gm_staff`, `gm_admin` | U04: GM ที่ใช้งานอยู่ (ชื่อ, สถานะที่อยู่/ลา ตอนนี้) สำหรับ sheet มอบหมาย (GET /api/gm/members) — GM เท่านั้น |
 | `awaiting_confirmation` | `requester`, `related_person`, `related_unconfirmed`, `watcher`, `waiting_party`, `employee`, `viewer`, `viewer_related`, `viewer_unconfirmed`, `team_label_member`, `gm_staff`, `gm_admin` | จำนวนงานรอฉันยืนยัน (D-S10-2) |

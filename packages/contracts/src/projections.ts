@@ -21,6 +21,7 @@ import {
   watcherCount,
   type RequestSummaryDocument,
 } from './request-summary';
+import { gmSlaSummary, type GmSlaSummary } from './sla';
 import { toViewerJobDocument, viewerDisclosureOf, type ViewerJobDocument } from './viewer-jobs';
 
 export interface ProjectionContext {
@@ -81,6 +82,8 @@ export interface GmRequestSummaryDocument {
   readonly requester_not_notified?: RequesterNotNotifiedDocument;
   /** D-A13-2: GM-only steps for “มีอัปเดตใหม่” (a watcher’s note); absent = none. */
   readonly gm_activity_seq?: number;
+  /** M01: how its SLA stands; absent = “ยังไม่กำหนด SLA”. GM board only. */
+  readonly sla?: GmSlaSummary;
 }
 
 /** D-S10-1: a person shown on the detail page — never an e-mail as the name. */
@@ -172,6 +175,7 @@ export function toGmRequestSummaryDocument(
   const waitingOn = request.status === 'waiting' ? request.waiting_on : undefined;
   const waitingLabel = waitingOn === undefined ? undefined : waitingOnLabel(waitingOn, context);
   const open = OPEN.includes(request.status);
+  const sla = gmSlaSummary(request);
   const stale = open ? staleState(request.last_updated_at, context.now, context.workCalendar) : undefined;
   return {
     request_id: requestId,
@@ -189,6 +193,7 @@ export function toGmRequestSummaryDocument(
     ...(request.requester_not_notified === undefined ? {} : { requester_not_notified: request.requester_not_notified }),
     // D-A13-2: “มีอัปเดตใหม่” on the GM side (a watcher’s note); never in the public summary.
     ...(request.gm_activity_seq === undefined ? {} : { gm_activity_seq: request.gm_activity_seq }),
+    ...(sla === undefined ? {} : { sla }),
   } as GmRequestSummaryDocument;
 }
 

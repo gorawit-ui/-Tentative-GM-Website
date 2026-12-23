@@ -7,7 +7,7 @@
 //   visibility epoch when the flag changes (§6.4.1), user_state unread clocks (D-A03-5) and references
 //   of newly related people, focus release (D-S07-6), caller documents (auto-close job, waiting
 //   interval), the outbox, (D-A06-6) the latest status notice per recipient and (A05) the request's
-//   stale check (`scheduled_work/stale-{id}`).
+//   stale check (`scheduled_work/stale-{id}`), and (M01) how its SLA stands after the change (sla.ts).
 import {
   buildRequestProjections,
   canonicalJson,
@@ -35,6 +35,7 @@ import {
   type RoutingFacts,
 } from './execute-command';
 import { OUTBOX_HEADS_COLLECTION, outboxHeadAfter, type OutboxEntry } from './outbox';
+import { withSla, type LabelChange } from './sla';
 import { staleJobDocument, staleJobPath } from './stale-job';
 import type { CommandTransaction, StoredData } from './transaction-port';
 
@@ -117,6 +118,8 @@ export interface RequestChange {
   readonly extraWrites?: readonly { readonly path: string; readonly data: object }[];
   /** People who just became related: their “คำขอของฉัน” reference is created (or a watcher's upgraded). */
   readonly addedRelatedIds?: readonly string[];
+  /** M01: set when the topic or priority changed, so the SLA terms are looked up again. */
+  readonly labels?: LabelChange;
 }
 
 export interface Persisted {
@@ -132,10 +135,11 @@ export async function persistChange(
   context: { readonly actorId: string; readonly now: Instant; readonly routing: RoutingFacts; readonly peopleDirectory: PeopleDirectory },
 ): Promise<Persisted> {
   const { requestId, record } = loaded;
-  const { next, notices } = change;
+  const { notices } = change;
   const { now, routing } = context;
 
   // Reads.
+  const next = await withSla(transaction, { requestId, record, next: change.next, writes: change.extraWrites ?? [], labels: change.labels }, { now, workCalendar: routing.workCalendar });
   const waitedPerson = next.status === 'waiting' && next.waiting_on?.kind === 'person' ? next.waiting_on.person_id : undefined;
   const people = [next.created_by_id, next.requester_id, next.assignee_id, waitedPerson, ...next.related_person_ids].filter((id): id is string => id !== undefined);
   const names = await context.peopleDirectory.displayNames(transaction, [...new Set(people)]);

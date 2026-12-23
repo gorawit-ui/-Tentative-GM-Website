@@ -44,6 +44,8 @@ export interface LifecycleState {
   readonly heldFromStatus?: HeldFromStatus;
   /** D-TP-17: start of the open hold (pauses the SLA); present only while `on_hold`. */
   readonly holdStartedAt?: Instant;
+  /** M01: when a technician was arranged (“ประสานช่างแล้ว”); once per request, kept through reopening. */
+  readonly coordinatedAt?: Instant;
 }
 
 /** Statuses a hold can start from (D-TP-8; not from waiting — Q-TP-5). */
@@ -67,7 +69,9 @@ export type LifecycleEventKind =
   | 'unassigned'
   /** D-TP-8: GM put the request on hold / released it. */
   | 'held'
-  | 'hold_released';
+  | 'hold_released'
+  /** M01 (PRD US-06): a technician was arranged; the status does not change. */
+  | 'coordinated';
 
 /** History entry produced by a command (the caller persists it). */
 export interface LifecycleEvent {
@@ -89,6 +93,8 @@ export interface LifecycleEvent {
   readonly heldFromStatus?: HeldFromStatus;
   /** D-TP-17: release or cancel ends the open hold. */
   readonly endedHoldInterval?: EndedHoldInterval;
+  /** M01: who was arranged and what was agreed (GM only). */
+  readonly note?: string;
 }
 
 /** Commands return the whole request with only lifecycle fields changed, so history-adjacent
@@ -235,6 +241,21 @@ export function assignRequest<S extends LifecycleState>(
     },
     assigneeOnLeave: assignee.personId !== actor.personId && isOnLeave(assignee.profile, now),
   };
+}
+
+/**
+ * M01 (PRD US-06, Part 6 §6.6 `coordinateTechnician`): the GM arranged a technician. Accepting is not that,
+ * so it is recorded on its own, once, with who or what was agreed. GM progress (PRD §6.4).
+ */
+export function coordinateRequest<S extends LifecycleState>(state: S, command: ActorCommand & { readonly note: string }): LifecycleResult<S> {
+  const { actor, now } = command;
+  requireWritable(state);
+  requireGmActor(actor);
+  requireStatus(state, ['in_progress', 'waiting', 'on_hold'], 'coordinate');
+  if (state.coordinatedAt !== undefined) reject('ALREADY_COORDINATED', 'A technician was already recorded for this request');
+  const note = command.note.trim();
+  if (note === '') reject('NOTE_REQUIRED', 'Say who was arranged or what was agreed');
+  return { state: { ...state, coordinatedAt: now, lastUpdatedAt: now }, event: { kind: 'coordinated', at: now, actorId: actor.personId, note } };
 }
 
 /**

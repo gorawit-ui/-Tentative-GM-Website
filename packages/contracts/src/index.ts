@@ -122,7 +122,7 @@ export {
   type RequestProjections,
 } from './projections';
 export { MAX_CONTACT_URL_CHARS, contactUrlHref, telHref, type PublicContact, type PublicContactResponse } from './public-contact';
-export { ADMIN_COMMAND_TYPES, adminCommandNeedsRepairIntake, parseAdminCommand, type AdminCommand, type AdminCommandType } from './admin-commands';
+export { ADMIN_COMMAND_TYPES, adminCommandNeedsRepairIntake, parseAdminCommand, type AdminCommand, type AdminCommandType, type SlaPolicyPayload } from './admin-commands';
 export type {
   AdminAreaView,
   AdminCalendarView,
@@ -130,6 +130,8 @@ export type {
   AdminLocationView,
   AdminPlacesView,
   AdminQrView,
+  AdminSlaPolicyView,
+  AdminSlaView,
   AdminTickView,
 } from './admin-views';
 export { parseCsv } from './csv';
@@ -147,5 +149,21 @@ export {
   type PeopleRowError,
   type PeopleRowProblem,
 } from './people-import';
+export {
+  currentSlaTarget,
+  gmSlaSummary,
+  slaFactsOf,
+  slaStandingDocument,
+  slaTargetDocument,
+  slaTargetOf,
+  waitingIntervalsForSla,
+  type GmSlaSummary,
+  type SlaAdjustmentDocument,
+  type SlaPolicyDocument,
+  type SlaSnapshotDocument,
+  type SlaStandingDocument,
+  type SlaTargetDocument,
+  type StoppedIntervalDocument,
+} from './sla';
 export { holdIntervalsForSla, type HoldIntervalDocument } from './hold-intervals';
 export { VIEWER_JOB_FIELDS, toViewerJobDocument, viewerDisclosureOf, type ViewerJobDocument } from './viewer-jobs';

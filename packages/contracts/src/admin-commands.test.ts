@@ -43,6 +43,7 @@ describe('parseAdminCommand', () => {
       'set_board_active',
       'set_board_owners',
       'set_person_trello_member',
+      'set_sla_policies',
     ]);
   });
 
@@ -121,6 +122,7 @@ describe('TP05 — Trello registry commands', () => {
     command('set_board_owners', { board_id: BOARD, owner_person_ids: ['gm.one@tdfb.co'] }),
     command('set_board_owners', { board_id: BOARD, owner_person_ids: [] }),
     command('set_person_trello_member', { person_id: 'gm.one@tdfb.co', trello_member_id: 'mem000000000000000000001' }),
+    command('set_sla_policies', { policies: [{ topic: 'asset_it', priority: 'urgent', milestone_type: 'completion', amount: 3, amount_unit: 'days', unit: 'business_days', enabled: true }] }),
     command('set_person_trello_member', { person_id: 'gm.one@tdfb.co' }),
   ])('%j parses', (body) => {
     expect(parseAdminCommand(JSON.parse(JSON.stringify(body)))).toEqual(body);
@@ -136,6 +138,9 @@ describe('TP05 — Trello registry commands', () => {
     ['owners not a list', command('set_board_owners', { board_id: BOARD, owner_person_ids: 'gm.one@tdfb.co' })],
     ['owner that is not an e-mail', command('set_board_owners', { board_id: BOARD, owner_person_ids: ['GM One'] })],
     ['too many owners', command('set_board_owners', { board_id: BOARD, owner_person_ids: Array.from({ length: 101 }, (_, i) => `p${i}@tdfb.co`) })],
+    ['SLA policy without its switch', command('set_sla_policies', { policies: [{ topic: 'asset_it', priority: 'urgent', milestone_type: 'completion', amount: 3, amount_unit: 'days', unit: 'business_days' }] })],
+    ['SLA policy for an unknown milestone', command('set_sla_policies', { policies: [{ topic: 'asset_it', priority: 'urgent', milestone_type: 'accepted', amount: 3, amount_unit: 'days', unit: 'business_days', enabled: true }] })],
+    ['SLA policies not a list', command('set_sla_policies', { policies: {} })],
     ['member ID that is not text', command('set_person_trello_member', { person_id: 'gm.one@tdfb.co', trello_member_id: 7 })],
   ])('%s is refused', (_label, body) => {
     expect(() => parseAdminCommand(body)).toThrow(ContractRejected);

@@ -1,6 +1,8 @@
 // A11 — what the Admin API answers (`GET /api/admin/places|calendar|health`), shared by the API and the
 // Admin pages. Counts and codes only on the health page: never who a notice was for (FU-25).
+import type { Priority, TopicCode } from '@gm/domain';
 import type { Instant } from '@gm/time';
+import type { SlaTargetDocument } from './sla';
 
 export interface AdminLocationView {
   readonly id: string;
@@ -58,4 +60,20 @@ export interface AdminHealthView {
   readonly failed_job_count: number;
   /** D-A10-1: request types whose default owner is not an active GM (code only, never the person). */
   readonly default_owner_issues: readonly { readonly type: string; readonly code: string }[];
+}
+
+/**
+ * M01 — `GET /api/admin/sla`: every topic × priority. `not_set`: nobody has confirmed it, so no SLA applies;
+ * `target` is then only the suggestion of the priority (D-TP-33), absent where there is none.
+ */
+export interface AdminSlaPolicyView {
+  readonly topic: TopicCode;
+  readonly priority: Priority;
+  readonly state: 'on' | 'off' | 'not_set';
+  readonly target?: SlaTargetDocument;
+  readonly updated_at?: Instant;
+}
+
+export interface AdminSlaView {
+  readonly policies: readonly AdminSlaPolicyView[];
 }

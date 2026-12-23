@@ -55,6 +55,8 @@ export const COMMAND_TYPES = [
   'reopen_request',
   'hold_request',
   'release_hold',
+  'coordinate_request',
+  'set_request_labels',
   'enter_waiting',
   'change_waiting_party',
   'follow_up',
@@ -80,6 +82,9 @@ export const LIFECYCLE_COMMAND_TYPES = [
   // TP02 (D-TP-8/38): GM puts a request on hold and releases it.
   'hold_request',
   'release_hold',
+  // M01: a technician was arranged; the topic and priority of an open request (FU-61).
+  'coordinate_request',
+  'set_request_labels',
 ] as const satisfies readonly CommandType[];
 export type LifecycleCommandType = (typeof LIFECYCLE_COMMAND_TYPES)[number];
 
@@ -196,6 +201,19 @@ export interface HoldRequestPayload extends RevisionedPayload {
   readonly reason?: string;
 }
 
+/** M01: who was arranged or what was agreed (kept GM-only, in gm_history). */
+export interface CoordinateRequestPayload extends RevisionedPayload {
+  readonly note: string;
+}
+
+/** M01 / FU-61: both labels as they should be after it; no topic = none. */
+export interface SetRequestLabelsPayload extends RevisionedPayload {
+  readonly topic?: TopicCode;
+  readonly priority: Priority;
+  /** Why, when the target changes with it (GM only). */
+  readonly reason?: string;
+}
+
 /** C3 `waiting_on` as submitted; no default (F3) — the domain refuses a missing or incomplete party. */
 export interface WaitingOnPayload {
   readonly kind?: string;
@@ -264,6 +282,8 @@ export type CommandEnvelope =
   | Envelope<'reopen_request', ReasonPayload>
   | Envelope<'hold_request', HoldRequestPayload>
   | Envelope<'release_hold', RevisionedPayload>
+  | Envelope<'coordinate_request', CoordinateRequestPayload>
+  | Envelope<'set_request_labels', SetRequestLabelsPayload>
   | Envelope<'enter_waiting', WaitingPartyPayload>
   | Envelope<'change_waiting_party', WaitingPartyPayload>
   | Envelope<'follow_up', FollowUpPayload>
@@ -450,6 +470,19 @@ function payloadOf(type: CommandType, value: unknown): CommandEnvelope['payload'
     }
     case 'release_hold':
       return revisioned(strictObject(value, path, ['request_id', 'expected_revision']), path);
+    case 'coordinate_request': {
+      const payload = strictObject(value, path, ['request_id', 'expected_revision', 'note']);
+      return { ...revisioned(payload, path), note: stringField(payload, path, 'note') };
+    }
+    case 'set_request_labels': {
+      const payload = strictObject(value, path, ['request_id', 'expected_revision', 'topic', 'priority', 'reason']);
+      return {
+        ...revisioned(payload, path),
+        ...optional('topic', Object.hasOwn(payload, 'topic') ? enumField(payload, path, 'topic', TOPIC_CODES) : undefined),
+        priority: enumField(payload, path, 'priority', PRIORITIES),
+        ...optional('reason', optionalString(payload, path, 'reason')),
+      };
+    }
     case 'enter_waiting':
     case 'change_waiting_party':
       return waitingParty(strictObject(value, path, ['request_id', 'expected_revision', 'waiting_on', 'notify', 'confirm_confidential_grant', 'note']), path);

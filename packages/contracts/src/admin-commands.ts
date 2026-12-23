@@ -2,7 +2,7 @@
 // strict envelope as request commands — a lowercase UUID per action is the idempotency key, so a retry
 // never runs twice. Only the shape is read here; the API checks the role and the domain decides.
 // Dates travel as ค.ศ. `YYYY-MM-DD` (the page converts from พ.ศ. with preview, D-S01-6).
-import { ROLES, isQrId, type Role } from '@gm/domain';
+import { PRIORITIES, ROLES, SLA_AMOUNT_UNITS, SLA_CLOCK_UNITS, SLA_MILESTONES, TOPICS, isQrId, type Priority, type Role, type TopicCode } from '@gm/domain';
 import { isIsoDate, isLocalTimeOfDay } from '@gm/time';
 import { personIdField, personIdFromCsvEmail } from './person-id';
 import {
@@ -11,11 +11,13 @@ import {
   idField,
   isPlainObject,
   join,
+  positiveIntegerField,
   requiredField,
   strictObject,
   stringField,
   type JsonObject,
 } from './strict';
+import type { SlaTargetDocument } from './sla';
 
 export const ADMIN_COMMAND_TYPES = [
   'seed_places',
@@ -41,6 +43,7 @@ export const ADMIN_COMMAND_TYPES = [
   'set_board_active',
   'set_board_owners',
   'set_person_trello_member',
+  'set_sla_policies',
 ] as const;
 export type AdminCommandType = (typeof ADMIN_COMMAND_TYPES)[number];
 
@@ -80,7 +83,39 @@ export type AdminCommand =
   | { readonly command_id: string; readonly type: 'set_board_active'; readonly payload: { readonly board_id: string; readonly active: boolean } }
   | { readonly command_id: string; readonly type: 'set_board_owners'; readonly payload: { readonly board_id: string; readonly owner_person_ids: readonly string[] } }
   /** D-TP-10 / FU-54: which Trello member is this person (absent = clear). */
-  | { readonly command_id: string; readonly type: 'set_person_trello_member'; readonly payload: { readonly person_id: string; readonly trello_member_id?: string } };
+  | { readonly command_id: string; readonly type: 'set_person_trello_member'; readonly payload: { readonly person_id: string; readonly trello_member_id?: string } }
+  | { readonly command_id: string; readonly type: 'set_sla_policies'; readonly payload: { readonly policies: readonly SlaPolicyPayload[] } };
+
+/** M01 (D-TP-15/33): one cell of the SLA table, always whole — nothing is filled in for the Admin here. */
+export interface SlaPolicyPayload extends SlaTargetDocument {
+  readonly topic: TopicCode;
+  readonly priority: Priority;
+  readonly enabled: boolean;
+}
+
+/** The cells saved at once: at most the whole table. */
+const TOPIC_CODES = Object.keys(TOPICS) as TopicCode[];
+const MAX_SLA_POLICIES = TOPIC_CODES.length * PRIORITIES.length;
+
+function slaPoliciesField(object: JsonObject, path: string): readonly SlaPolicyPayload[] {
+  const field = join(path, 'policies');
+  const value = requiredField(object, path, 'policies');
+  if (!Array.isArray(value)) throw new ContractRejected('FIELD_TYPE', field, `${field} must be a list`);
+  if (value.length > MAX_SLA_POLICIES) throw new ContractRejected('FIELD_INVALID', field, `${field} has too many policies`);
+  return value.map((item, index) => {
+    const at = `${field}[${index}]`;
+    const policy = strictObject(item, at, ['topic', 'priority', 'milestone_type', 'amount', 'amount_unit', 'unit', 'enabled']);
+    return {
+      topic: enumField(policy, at, 'topic', TOPIC_CODES),
+      priority: enumField(policy, at, 'priority', PRIORITIES),
+      milestone_type: enumField(policy, at, 'milestone_type', SLA_MILESTONES),
+      amount: positiveIntegerField(policy, at, 'amount'),
+      amount_unit: enumField(policy, at, 'amount_unit', SLA_AMOUNT_UNITS),
+      unit: enumField(policy, at, 'unit', SLA_CLOCK_UNITS),
+      enabled: booleanField(policy, at, 'enabled'),
+    };
+  });
+}
 
 /** Bounds of the registry commands (42 master labels; the people list is small). */
 const MAX_LABEL_MAP_ENTRIES = 100;
@@ -233,6 +268,8 @@ function payloadOf(type: AdminCommandType, value: unknown): AdminCommand['payloa
       const personId = personIdField(payload, path, 'person_id');
       return Object.hasOwn(payload, 'trello_member_id') ? { person_id: personId, trello_member_id: stringField(payload, path, 'trello_member_id') } : { person_id: personId };
     }
+    case 'set_sla_policies':
+      return { policies: slaPoliciesField(strictObject(value, path, ['policies']), path) };
     case 'set_reminder_time': {
       const payload = strictObject(value, path, ['working_morning_time']);
       const time = stringField(payload, path, 'working_morning_time');

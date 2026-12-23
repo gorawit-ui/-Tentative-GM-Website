@@ -75,7 +75,7 @@ export function effectiveWaitingEnd(interval: WaitingInterval, now: Instant): In
 }
 
 /** Raw milliseconds in the requested unit; business measurement always delegates to S01. */
-function measure(start: Instant, end: Instant, unit: DurationUnit, calendar: CalendarSnapshot): number {
+export function measure(start: Instant, end: Instant, unit: DurationUnit, calendar: CalendarSnapshot): number {
   return unit === 'business_days' ? businessDuration(start, end, calendar) : end - start;
 }
 
@@ -86,12 +86,8 @@ export function waitingElapsed(interval: WaitingInterval, now: Instant, unit: Du
   return measure(interval.startedAt, effectiveWaitingEnd(interval, now), unit, calendar);
 }
 
-/**
- * SLA GM clock, Part 6 §6.7: elapsed in its original unit minus the union of effective waits and holds (D-TP-17).
- * No budget/due/rounding/status changes: callers handle milestone selection and later tasks.
- * `stoppedAt` freezes evaluation at the supplied milestone; future/old waits are clipped out.
- */
-export function slaElapsed(request: SlaClock, now: Instant): number {
+/** Checks the clock and returns the end of its evaluation with the union of its pauses up to there. */
+export function pausesOf(request: SlaClock, now: Instant): { readonly end: Instant; readonly pauses: readonly TimeInterval[] } {
   assertInstant('startedAt', request.startedAt);
   assertInstant('now', now);
   if (now < request.startedAt) throw new RangeError('now must not be before startedAt');
@@ -121,8 +117,16 @@ export function slaElapsed(request: SlaClock, now: Instant): number {
     const pauseEnd = Math.min(end, hold.releasedAt ?? end);
     if (pauseEnd > pauseStart) pauses.push({ start: pauseStart, end: pauseEnd });
   }
-  const paused = mergeIntervals(pauses).reduce(
-    (sum, interval) => sum + measure(interval.start, interval.end, request.unit, request.calendarSnapshot), 0,
-  );
+  return { end, pauses: mergeIntervals(pauses) };
+}
+
+/**
+ * SLA GM clock, Part 6 §6.7: elapsed in its original unit minus the union of effective waits and holds (D-TP-17).
+ * No budget/due/rounding/status changes: `slaReading` handles the budget, callers the milestone.
+ * `stoppedAt` freezes evaluation at the supplied milestone; future/old waits are clipped out.
+ */
+export function slaElapsed(request: SlaClock, now: Instant): number {
+  const { end, pauses } = pausesOf(request, now);
+  const paused = pauses.reduce((sum, interval) => sum + measure(interval.start, interval.end, request.unit, request.calendarSnapshot), 0);
   return measure(request.startedAt, end, request.unit, request.calendarSnapshot) - paused;
 }

@@ -29,6 +29,7 @@ export type ApiEndpointKind =
   | 'gm_history'
   | 'viewer_counts'
   | 'trello_registry'
+  | 'sla_policies'
   | 'work_calendar'
   | 'gm_members';
 
@@ -72,6 +73,12 @@ export const API_ENDPOINTS: readonly ApiEndpoint[] = [
     key: 'trello_registry',
     kind: 'trello_registry',
     description: 'TP05: ทะเบียนบอร์ด/label/member ของ Trello (GET /api/admin/trello) — GM Admin เท่านั้น ไม่ใช่ GM ทั่วไป',
+    allow: ['gm_admin'],
+  },
+  {
+    key: 'sla_policies',
+    kind: 'sla_policies',
+    description: 'M01: ตารางนโยบาย SLA หัวข้อ × ความเร่งด่วน (GET /api/admin/sla) — GM Admin เท่านั้น ไม่ใช่ GM ทั่วไป',
     allow: ['gm_admin'],
   },
   {

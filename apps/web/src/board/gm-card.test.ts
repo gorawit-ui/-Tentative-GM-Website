@@ -1,7 +1,7 @@
 // U03 — a summary document as a board card, and what the card says about it (U4, F4, FU-10).
 import { describe, expect, it } from 'vitest';
 import type { CalendarSnapshot } from '@gm/time';
-import { cardSignals, gmCardOf } from './gm-card';
+import { cardSignals, cardSla, gmCardOf } from './gm-card';
 
 const at = (iso: string) => Date.parse(iso);
 const NOW = at('2026-12-23T10:00:00+07:00');
@@ -54,5 +54,26 @@ describe('cardSignals', () => {
     expect(signals({ status: 'completed', awaiting_confirmation: true, auto_close_due_at: at('2026-12-28T09:00:00+07:00') })).toEqual([expect.stringMatching(/^รอผู้ขอยืนยัน · ปิดอัตโนมัติ .*28 ธ\.ค\./)]);
     expect(signals({ status: 'completed', closed_at: at('2026-12-22T09:00:00+07:00') })).toEqual([expect.stringMatching(/^ปิดเมื่อ .*22 ธ\.ค\./)]);
     expect(signals({ status: 'cancelled', cancelled_at: at('2026-12-22T09:00:00+07:00') })).toEqual([expect.stringMatching(/^ยกเลิกเมื่อ .*22 ธ\.ค\./)]);
+  });
+});
+
+describe('the SLA of a card (M01)', () => {
+  const stamp = (value: number) => ({ toMillis: () => value });
+  const T = Date.parse('2027-01-11T09:00:00+07:00');
+  const H = 3_600_000;
+  const shown = (sla: unknown, now: number) => cardSla(gmCardOf('r1', { status: 'in_progress', sla }), now);
+  const running = { clock: 'running', near_at: stamp(T + 18 * H), due_at: stamp(T + 24 * H), overdue_at: stamp(T + 24 * H + 1) };
+
+  it('a running one turns near and over by the clock, without a new write', () => {
+    expect([T, T + 18 * H, T + 24 * H, T + 24 * H + 1].map((now) => shown(running, now))).toEqual(['ok', 'near', 'near', 'over']);
+  });
+  it('paused, over although paused, and finished: only being late is said', () => {
+    expect(shown({ clock: 'paused' }, T)).toBe('paused');
+    expect(shown({ clock: 'paused', sla_breached_at: stamp(T) }, T)).toBe('over');
+    expect(shown({ clock: 'stopped' }, T)).toBe('unset');
+    expect(shown({ clock: 'stopped', sla_breached_at: stamp(T) }, T)).toBe('over');
+  });
+  it('none, or something unknown, is “not set”, never a guess', () => {
+    for (const sla of [undefined, null, {}, { clock: 'later' }]) expect(shown(sla, T)).toBe('unset');
   });
 });

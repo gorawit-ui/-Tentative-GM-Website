@@ -125,6 +125,14 @@ export const PRIVATE_REQUEST_FIELDS = [
   'held_from_status',
   'hold_started_at',
   'hold_interval_seq',
+  // M01: the SLA is for GM only (D-TP-35 leaves a coarse one for viewers to a later switch)
+  'sla',
+  'sla_snapshot',
+  'sla_adjustment',
+  'sla_standing',
+  'sla_breached_at',
+  'coordinate_at',
+  'stopped_intervals',
   // D-S10-1 / D-S11-1: name pairs in requests/{id}
   'created_by_display',
   'requester_display',

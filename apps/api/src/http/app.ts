@@ -12,6 +12,7 @@ import { executeAdminCommand } from '../admin/commands';
 import { randomAreaId, randomQrId } from '../admin/ids';
 import { importPeople, linkAccount, previewPeople, readPeople, readUnlisted, runReleaseJob } from '../admin/people';
 import { readCalendar, readHealth, readPlaces, readTrelloRegistry } from '../admin/reads';
+import { readSlaPolicies } from '../admin/sla';
 import {
   CommandRejected,
   executeCommand,
@@ -218,6 +219,16 @@ function routes(deps: HttpDeps): readonly Route[] {
       handle: async ({ token }) => {
         requireGmAdmin(actorOf(await authenticate(api, token)));
         return { status: 200, body: await readTrelloRegistry(api) };
+      },
+    },
+    {
+      // M01: the SLA table (topic × priority), with what nobody has confirmed yet — GM Admin only.
+      name: 'admin.sla',
+      method: 'GET',
+      pattern: /^\/api\/admin\/sla$/,
+      handle: async ({ token }) => {
+        requireGmAdmin(actorOf(await authenticate(api, token)));
+        return { status: 200, body: await readSlaPolicies(api) };
       },
     },
     {

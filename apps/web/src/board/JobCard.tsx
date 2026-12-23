@@ -19,7 +19,7 @@ export interface JobCardProps {
   readonly calendar: CalendarSnapshot | undefined;
   /** In the person and place views, where the group does not say it. */
   readonly showStatus?: boolean;
-  /** Off until M01: the board passes no SLA. */
+  /** M01: how its SLA stands now (`cardSla`); none or `unset` = no badge. */
   readonly sla?: SlaDisplay | undefined;
   /** The commands of its menu (U04); none = no menu. */
   readonly actions?: readonly CardAction[] | undefined;

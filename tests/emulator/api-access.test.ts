@@ -33,6 +33,7 @@ import {
   readWorkCalendar,
 } from '../../apps/api/src/endpoints/index';
 import { readTrelloRegistry } from '../../apps/api/src/admin/reads';
+import { readSlaPolicies } from '../../apps/api/src/admin/sla';
 import { GENERAL_REQUEST_ID, SAMPLE_REQUESTS, SECRET_REQUEST_ID, SUBJECTS, SUBJECT_KEYS, accessViewerOf, seedDocuments, type SubjectKey } from '../rules/fixtures/acl-matrix';
 import { API_ENDPOINTS, apiCells, type ApiEndpoint } from '../rules/fixtures/api-matrix';
 import { blockedHosts } from '../rules/network-guard';
@@ -193,15 +194,16 @@ async function call(endpoint: ApiEndpoint, token: string | undefined): Promise<u
       return readWorkCalendar(deps, token);
     case 'gm_members':
       return readGmMembers(deps, token);
+    case 'sla_policies':
     case 'trello_registry': {
-      // The route's own guard (GM Admin only), then the read — the same two steps as GET /api/admin/trello.
+      // The route's own guard (GM Admin only), then the read — the same two steps as GET /api/admin/trello or /sla.
       const caller = await authenticate(deps, token);
       try {
         requireGmAdmin({ personId: caller.viewer.personId, role: caller.viewer.role });
       } catch {
         throw new ApiError(403, 'GM_ADMIN_ONLY'); // what the HTTP layer answers for this refusal
       }
-      return readTrelloRegistry(deps);
+      return endpoint.kind === 'sla_policies' ? readSlaPolicies(deps) : readTrelloRegistry(deps);
     }
     case 'view_url':
       return createViewUrl(deps, token, { requestId, objectPath: pathOf(requestId, ATTACHMENT) });
@@ -292,6 +294,9 @@ describe('every subject × every read/file endpoint matches the API matrix', () 
           case 'trello_registry':
             expect(result).toEqual({ boards: [expect.objectContaining({ name: 'GM Main', label_count: 1 })], member_bindings: [] });
             break;
+          case 'sla_policies':
+            expect((result.policies as { state: string }[]).every((policy) => policy.state === 'not_set')).toBe(true);
+            break;
           case 'viewer_counts':
             // The open count-only sample (a repair without a topic) counts; the confidential one and the title job do not.
             expect(result).toEqual({ counts: expect.objectContaining({ assets_facilities: 1, documents_admin: 0 }) });
@@ -322,7 +327,7 @@ describe('every subject × every read/file endpoint matches the API matrix', () 
   });
 
   it('covers every endpoint of the matrix', () => {
-    expect(new Set(API_ENDPOINTS.map((endpoint) => endpoint.kind)).size).toBe(17);
+    expect(new Set(API_ENDPOINTS.map((endpoint) => endpoint.kind)).size).toBe(18);
   });
 });
 

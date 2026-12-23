@@ -32,6 +32,10 @@ describe('hold_request / release_hold commands', () => {
     body('hold_request', { request_id: 'req-1', expected_revision: 2 }),
     body('hold_request', { request_id: 'req-1', expected_revision: 2, reason: 'รอใบเสนอราคารอบหน้า' }),
     body('release_hold', { request_id: 'req-1', expected_revision: 3 }),
+    // M01
+    body('coordinate_request', { request_id: 'req-1', expected_revision: 3, note: 'ช่างเข้าพรุ่งนี้' }),
+    body('set_request_labels', { request_id: 'req-1', expected_revision: 3, topic: 'asset_it', priority: 'urgent', reason: 'ใช้งานไม่ได้' }),
+    body('set_request_labels', { request_id: 'req-1', expected_revision: 3, priority: 'normal' }),
   ])('%j parses into a fresh object', (command) => {
     expect(parseCommand(JSON.parse(JSON.stringify(command)))).toEqual(command);
   });
@@ -41,6 +45,9 @@ describe('hold_request / release_hold commands', () => {
     ['release without a revision', body('release_hold', { request_id: 'req-1' })],
     ['release with a reason (unknown field)', body('release_hold', { request_id: 'req-1', expected_revision: 3, reason: 'x' })],
     ['hold with an unknown field', body('hold_request', { request_id: 'req-1', expected_revision: 2, until: 'next week' })],
+    ['coordinate without a note', body('coordinate_request', { request_id: 'req-1', expected_revision: 3 })],
+    ['labels without a priority', body('set_request_labels', { request_id: 'req-1', expected_revision: 3, topic: 'asset_it' })],
+    ['an unknown topic', body('set_request_labels', { request_id: 'req-1', expected_revision: 3, topic: 'x', priority: 'normal' })],
     ['hold with a non-text reason', body('hold_request', { request_id: 'req-1', expected_revision: 2, reason: 5 })],
   ])('%s is refused', (_label, command) => {
     expect(() => parseCommand(command)).toThrow(ContractRejected);
