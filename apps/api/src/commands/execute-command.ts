@@ -39,6 +39,7 @@ import {
   DUPLICATE_OPEN_STATUSES,
   OTHER_SYMPTOM_KEY,
   duplicateMatches,
+  taskOwners,
   unansweredDuplicates,
   type RequestType,
   type Actor,
@@ -57,7 +58,8 @@ import {
 import type { CalendarSnapshot, Instant } from '@gm/time';
 import { runLifecycleCommand } from './lifecycle';
 import { runWaitingCommand } from './waiting';
-import { newRequestOutbox, relatedAddedOutbox } from './outbox';
+import { givenOutbox, newRequestOutbox, relatedAddedOutbox } from './outbox';
+import { gmHistoryPath } from './request-change';
 import { withNewSla } from './sla';
 import { staleJobDocument, staleJobPath } from './stale-job';
 import { commandFingerprint } from './fingerprint';
@@ -242,15 +244,18 @@ async function create(
     throw new RangeError('request counter document has no last_issued');
   }
   const facts = await context.routingDirectory.load(transaction);
-  const route = routeRequest(draft, facts, now);
+  // U05: the creating GM may give it to another GM, and to a second one (D-TP-61): they are told below.
+  const given = command.type === 'create_gm_task' ? taskOwners({ createdById: actor.personId, assigneeId: command.payload.assignee_id, handlerId: command.payload.handler_id, members: facts.members }) : {};
+  const { chosenAssignee, handlerId } = given;
+  const route = routeRequest(draft, facts, now, chosenAssignee);
   const recipients =
-    route.notice.kind === 'assignee'
-      ? [route.notice.personId]
-      : route.notice.kind === 'all_gm'
-        ? allGmNoticeRecipients(facts.members, now, actor.personId)
+    route.notice.kind === 'all_gm'
+      ? allGmNoticeRecipients(facts.members, now, actor.personId)
+      : route.notice.kind === 'assignee' && chosenAssignee === undefined
+        ? [route.notice.personId]
         : [];
   // D-S10-1 / D-S11-1: names are written with the request.
-  const people = [draft.createdById, draft.requesterId, route.assigneeId, ...(draft.relatedPersonIds ?? [])].filter(
+  const people = [draft.createdById, draft.requesterId, route.assigneeId, handlerId, ...(draft.relatedPersonIds ?? [])].filter(
     (id): id is string => id !== undefined,
   );
   const names = await context.peopleDirectory.displayNames(transaction, [...new Set(people)]);
@@ -259,7 +264,7 @@ async function create(
   const sequence = nextRequestSequence(counter?.last_issued as number | undefined);
   const requestNumber = formatRequestNumber(sequence, context.environment);
   // M01: the SLA in force for its topic and priority (the last read).
-  const record = await withNewSla(transaction, newRequestRecord(draft, requestNumber, now, route.assigneeId), { now, workCalendar: facts.workCalendar });
+  const record = await withNewSla(transaction, newRequestRecord(draft, requestNumber, now, route.assigneeId, handlerId), { now, workCalendar: facts.workCalendar });
   transaction.set(REQUEST_COUNTER_PATH, { last_issued: sequence });
   const projections = buildRequestProjections(requestId, record, {
     now,
@@ -287,6 +292,8 @@ async function create(
     ...(route.assigneeId === undefined ? {} : { assignee_id: route.assigneeId }),
     ...(route.assigneeOnLeave === undefined ? {} : { assignee_on_leave: route.assigneeOnLeave }),
   });
+  // U10 (D-TP-59): who the second person is, only GM read.
+  if (handlerId !== undefined) transaction.set(gmHistoryPath(requestId, 1), { kind: 'delegated', at: now, actor_id: actor.personId, revision: 1, handler_id: handlerId });
   // A06 (D-A03-5): creating the request is unread step 1 — seen by whoever created it, new to the others.
   const seenBy = (personId: string) => (personId === actor.personId ? 1 : 0);
   if (record.requester_id !== undefined) {
@@ -311,9 +318,20 @@ async function create(
     ...(route.notice.kind === 'all_gm' ? { noticeVariant: 'unassigned' as const } : {}),
     now,
   });
+  const givenTo = givenOutbox({
+    requestId,
+    requestNumber,
+    revision: record.revision,
+    activitySeq: record.activity_seq ?? 1,
+    actorId: actor.personId,
+    assigneeId: chosenAssignee?.personId,
+    handlerId,
+    isConfidential: record.is_confidential,
+    now,
+  });
   // D-A05-1: related persons chosen at creation hear it once (D-A04-3), never the creator; someone
   // already told about the new request (a GM recipient, the requester) gets that one notice only.
-  const told = new Set(outbox.map((entry) => entry.data.recipient_id));
+  const told = new Set([...outbox, ...givenTo].map((entry) => entry.data.recipient_id));
   const related = relatedAddedOutbox({
     requestId,
     requestNumber,
@@ -324,7 +342,8 @@ async function create(
     isConfidential: record.is_confidential,
     now,
   });
-  for (const entry of [...outbox, ...related]) transaction.set(`${OUTBOX_COLLECTION}/${entry.id}`, outboxDocument(entry.data));
+  const notices = [...outbox, ...givenTo, ...related];
+  for (const entry of notices) transaction.set(`${OUTBOX_COLLECTION}/${entry.id}`, outboxDocument(entry.data));
   // A05: the first stale check, 3 business days + 1 ms after creation (Part 6 §6.9).
   transaction.set(staleJobPath(requestId), staleJobDocument(requestId, record, facts.workCalendar, now));
   // FU-49: the next send of the same repair (place + symptom) waits for this one, then sees it.
@@ -337,9 +356,12 @@ async function create(
       // UI-03 “รับเรื่อง GM-xxxx แล้ว” with the real status and whether a GM has it.
       status: record.status,
       is_assigned: route.assigneeId !== undefined,
+      // U05: what the next command on it acts on.
+      revision: record.revision,
+      ...(route.assigneeOnLeave === true ? { assignee_on_leave: true } : {}),
       ...(assigneeLabel === undefined ? {} : { assignee_label: assigneeLabel }),
     },
-    outboxIds: [...outbox, ...related].map((entry) => entry.id),
+    outboxIds: notices.map((entry) => entry.id),
   };
 }
 
@@ -389,7 +411,10 @@ async function recheckDuplicates(transaction: CommandTransaction, payload: Creat
 }
 
 /** Default owner facts for routeNewRequest: a gm_task creator is an active GM by definition. */
-function routeRequest(draft: RequestDraft, facts: RoutingFacts, now: Instant): RoutingResult {
+function routeRequest(draft: RequestDraft, facts: RoutingFacts, now: Instant, chosen: GmMember | undefined): RoutingResult {
+  if (chosen !== undefined) {
+    return routeNewRequest({ type: draft.type, now, settings: facts.settings, createdById: draft.createdById, chosenAssigneeId: chosen.personId, chosenAssigneeProfile: chosen.profile });
+  }
   const ownerId = draft.type === 'gm_task' ? draft.createdById : facts.settings.defaultOwnerByType[draft.type];
   const member = ownerId === undefined ? undefined : facts.members.find((candidate) => candidate.personId === ownerId);
   const defaultOwner =
@@ -438,6 +463,9 @@ async function toDomainCommand(
     }
     case 'create_gm_task': {
       const { payload } = command;
+      if (payload.location_id !== undefined && (await transaction.get(`locations/${payload.location_id}`))?.active !== true) {
+        throw new CommandRejected('LOCATION_UNAVAILABLE', 'No such place, or it is closed');
+      }
       return {
         kind: 'gm_task',
         actor,
@@ -447,6 +475,7 @@ async function toDomainCommand(
         description: payload.description,
         topic: payload.topic,
         priority: payload.priority,
+        locationId: payload.location_id,
         markConfidential: payload.mark_confidential,
         confidentialNote: payload.confidential_note,
         relatedPersonIds: payload.related_person_ids,
@@ -471,7 +500,7 @@ async function onBehalfDetails(
 }
 
 /** Fields of a new request (Part 6 §6.4.1); absent values are left out. Split before writing (D-S09-5). */
-function newRequestRecord(draft: RequestDraft, requestNumber: string, now: Instant, assigneeId: string | undefined): RequestRecord {
+function newRequestRecord(draft: RequestDraft, requestNumber: string, now: Instant, assigneeId: string | undefined, handlerId: string | undefined): RequestRecord {
   if (draft.category === undefined) throw new Error('every new request has a category (D-S04-2, P7-UX-02)');
   const optional = <K extends string, V>(key: K, value: V | undefined) =>
     (value === undefined ? {} : { [key]: value }) as { readonly [P in K]?: V };
@@ -493,6 +522,7 @@ function newRequestRecord(draft: RequestDraft, requestNumber: string, now: Insta
     ...optional('area_id', draft.areaId),
     ...optional('symptom_key', draft.symptomKey),
     ...optional('assignee_id', assigneeId),
+    ...optional('handler_id', handlerId),
     is_confidential: draft.isConfidential,
     ...optional('sensitivity_reason', draft.sensitivityReason),
     ...optional('sensitivity_note', draft.sensitivityNote),

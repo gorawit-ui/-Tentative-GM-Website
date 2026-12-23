@@ -220,8 +220,18 @@ dialog.gm-filter-sheet { height: 100dvh; max-height: 100dvh; margin: 0; border: 
   dialog.gm-action-sheet { width: min(560px, calc(100% - 2 * var(--gm-space-5))); margin: auto; border: 1px solid rgb(var(--gm-border)); border-radius: var(--gm-radius-sheet); }
   .gm-action-buttons { display: flex; justify-content: flex-end; }
 }
-.gm-action-form .gm-notice p > svg.gm-icon { display: inline-block; vertical-align: text-bottom; }
+.gm-action-form .gm-notice :is(p, span) > svg.gm-icon { display: inline-block; vertical-align: text-bottom; }
 /* M05: the details of a repair job. */
+.gm-task-pair { display: grid; gap: var(--gm-space-3); min-width: 0; }
+.gm-task-pair .gm-input { width: 100%; min-width: 0; }
+.gm-task-pair .gm-field { align-content: start; }
+.gm-task-closed { border-color: rgb(var(--gm-border)); background: rgb(var(--gm-surface-muted)); }
+.gm-task-made { display: flex; gap: var(--gm-space-3); overflow-wrap: anywhere; }
+.gm-task-made > svg { flex-shrink: 0; }
+@media (min-width: 1024px) {
+  dialog.gm-action-sheet.gm-task-sheet { width: min(680px, calc(100% - 2 * var(--gm-space-5))); }
+  .gm-task-pair { grid-template-columns: 1fr 1fr; }
+}
 .gm-repair-fields { display: grid; gap: var(--gm-space-3); min-width: 0; margin: 0; padding: 0; border: 0; }
 .gm-repair-suggest { justify-self: start; }
 .gm-action-hint > svg.gm-icon { display: inline-block; width: 16px; height: 16px; vertical-align: text-bottom; }

@@ -162,6 +162,11 @@ export interface CreateGmTaskPayload extends RelatedChoicePayload {
   readonly topic?: TopicCode;
   /** TP02 (D-TP-7): absent = P4 “7 days”. */
   readonly priority?: Priority;
+  /** U05 (D-TP-61): an open place; absent = ส่วนกลาง. */
+  readonly location_id?: string;
+  /** U05: the GM responsible (absent = whoever creates it), and a second one who does it (D-TP-52). */
+  readonly assignee_id?: string;
+  readonly handler_id?: string;
 }
 
 export interface WatchRequestPayload {
@@ -436,6 +441,9 @@ function payloadOf(type: CommandType, value: unknown): CommandEnvelope['payload'
         'confidential_note',
         'topic',
         'priority',
+        'location_id',
+        'assignee_id',
+        'handler_id',
         ...RELATED_FIELDS,
       ]);
       return {
@@ -445,6 +453,9 @@ function payloadOf(type: CommandType, value: unknown): CommandEnvelope['payload'
         ...optional('description', optionalString(payload, path, 'description')),
         ...optional('topic', Object.hasOwn(payload, 'topic') ? enumField(payload, path, 'topic', TOPIC_CODES) : undefined),
         ...optional('priority', Object.hasOwn(payload, 'priority') ? enumField(payload, path, 'priority', PRIORITIES) : undefined),
+        ...optional('location_id', optionalId(payload, path, 'location_id')),
+        ...optional('assignee_id', Object.hasOwn(payload, 'assignee_id') ? personIdField(payload, path, 'assignee_id') : undefined),
+        ...optional('handler_id', Object.hasOwn(payload, 'handler_id') ? personIdField(payload, path, 'handler_id') : undefined),
         ...confidentialChoice(payload, path),
         ...relatedChoice(payload, path),
       };

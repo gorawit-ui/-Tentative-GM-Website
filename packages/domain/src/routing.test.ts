@@ -9,6 +9,7 @@ import {
   acceptRequest,
   allGmNoticeRecipients,
   routeNewRequest,
+  taskOwners,
   type Actor,
   type GmMember,
   type GmProfile,
@@ -465,5 +466,42 @@ describe('D-S08-2: nobody is notified about their own action', () => {
       member(actor, { profile: onLeave(actor, bkk('2026-12-28', '08:00')) }),
     );
     expect(allGmNoticeRecipients(everyone, MON_10, GM.personId)).toEqual([GM_ADMIN.personId, MAINTENANCE_OWNER.personId]);
+  });
+});
+
+describe('taskOwners — who a new gm_task is given to (U05, D-TP-61)', () => {
+  const members = [member(GM), member(GM_ADMIN), member(DOCUMENT_OWNER, { active: false }), member(MAINTENANCE_OWNER, { profile: onLeave(MAINTENANCE_OWNER, MON_10) })];
+  const owners = (choice: { readonly assigneeId?: string; readonly handlerId?: string }) => taskOwners({ createdById: GM.personId, members, ...choice });
+  const code = (choice: { readonly assigneeId?: string; readonly handlerId?: string }) => {
+    try {
+      owners(choice);
+      return undefined;
+    } catch (error) {
+      return (error as { readonly code?: string }).code;
+    }
+  };
+
+  it('nobody chosen, or the creator: the creator has it, as before (D-S07-2)', () => {
+    expect(owners({})).toEqual({});
+    expect(owners({ assigneeId: GM.personId })).toEqual({});
+  });
+
+  it('another GM, with or without a second one; the creator may be the second', () => {
+    expect(owners({ assigneeId: GM_ADMIN.personId })).toEqual({ chosenAssignee: members[1] });
+    expect(owners({ handlerId: GM_ADMIN.personId })).toEqual({ handlerId: GM_ADMIN.personId });
+    expect(owners({ assigneeId: GM_ADMIN.personId, handlerId: GM.personId })).toEqual({ chosenAssignee: members[1], handlerId: GM.personId });
+  });
+
+  it('a GM on leave may be chosen (D-S07-4)', () => {
+    expect(owners({ assigneeId: MAINTENANCE_OWNER.personId })).toEqual({ chosenAssignee: members[3] });
+  });
+
+  it('refuses someone who is not an active GM, and the same person twice', () => {
+    for (const personId of [EMPLOYEE.personId, DOCUMENT_OWNER.personId]) {
+      expect(code({ assigneeId: personId })).toBe('ASSIGNEE_NOT_AVAILABLE');
+      expect(code({ handlerId: personId })).toBe('ASSIGNEE_NOT_AVAILABLE');
+    }
+    expect(code({ handlerId: GM.personId })).toBe('ALREADY_ASSIGNED');
+    expect(code({ assigneeId: GM_ADMIN.personId, handlerId: GM_ADMIN.personId })).toBe('ALREADY_ASSIGNED');
   });
 });

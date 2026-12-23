@@ -147,7 +147,7 @@ describe('request number (A4)', () => {
     const second = await executeCommand(client.store, gmTask(), context(GM));
     expect(first).toEqual({
       replayed: false,
-      result: { request_id: expect.any(String), request_number: 'GM-0001', status: 'queued', is_assigned: expect.any(Boolean) },
+      result: { request_id: expect.any(String), request_number: 'GM-0001', status: 'queued', is_assigned: expect.any(Boolean), revision: 1 },
       outboxIds: [],
     });
     expect(second.result).toMatchObject({ request_number: 'GM-0002' });

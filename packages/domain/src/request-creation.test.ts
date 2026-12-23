@@ -635,4 +635,10 @@ describe('TP02: a gm_task may carry a master topic and a priority (D-TP-7/10)', 
   ])('refuses %s', (_label, extra, code) => {
     expect(rejectionCode(() => createRequestDraft(task(extra)))).toBe(code);
   });
+
+  it('U05: a place is optional and kept as given', () => {
+    expect(createRequestDraft(task({ locationId: 'loc-fac16' }))).toMatchObject({ type: 'gm_task', locationId: 'loc-fac16' });
+    expect(createRequestDraft(task({}))).not.toHaveProperty('locationId');
+    expect(rejectionCode(() => createRequestDraft(task({ locationId: ' ' })))).toBe('LOCATION_REQUIRED');
+  });
 });

@@ -28,7 +28,6 @@ const SHOTS: readonly Shot[] = [
   { row: '08-no-permission', as: 'requester', path: '/admin/users', heading: 'ไม่มีสิทธิ์เข้าหน้านี้' },
   { row: '09-not-found', as: 'requester', path: '/no-such-page', heading: 'ไม่พบหน้านี้' },
   { row: '10-gm-home', as: 'admin', path: '/', heading: 'วันนี้ทีม GM กำลังทำอะไร' },
-  { row: '11-gm-create', as: 'admin', path: '/requests/new?type=gm_task&origin=gm_initiated', heading: 'สร้างงาน GM / เปิดแทน' },
   { row: '12-on-behalf', as: 'admin', path: '/requests/new?type=maintenance&origin=gm_on_behalf', heading: 'เปิดแทนผู้ขอ' },
   { row: '13-admin-users', as: 'admin', path: '/admin/users', heading: 'รายชื่อพนักงานและสิทธิ์' },
   {

@@ -138,7 +138,7 @@ describe('parseCommand — unknown fields are refused at every level', () => {
     ['create_maintenance payload (requesters cannot set the flag)', withPayload(MAINTENANCE, { mark_confidential: true }), 'payload.mark_confidential'],
     ['create_gm_task payload (gm_task has no requester, C2)', withPayload(GM_TASK, { requester_id: 'person-employee-01' }), 'payload.requester_id'],
     ['create_gm_task payload (initial waiting comes with A21)', withPayload(GM_TASK, { waiting_on: { kind: 'other', name: 'x' } }), 'payload.waiting_on'],
-    ['create_gm_task payload (a chosen assignee comes with routing in A01/A21)', withPayload(GM_TASK, { assignee_id: 'person-gm-02' }), 'payload.assignee_id'],
+    ['create_gm_task payload (the server says who is on leave)', withPayload(GM_TASK, { assignee_on_leave: true }), 'payload.assignee_on_leave'],
     ['watch_request payload (A13: a note is allowed, photos come with A15)', withPayload(WATCH, { photo_ids: ['p-1'] }), 'payload.photo_ids'],
     [
       'the on-behalf requester',

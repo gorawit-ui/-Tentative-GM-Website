@@ -269,6 +269,15 @@ export function delegatedOutbox(input: Omit<Parameters<typeof assignedOutbox>[0]
   return gmOutbox(input, told);
 }
 
+/** U05 (D-TP-61): a new GM task given to other GMs: each hears once what it is to them. */
+export function givenOutbox(input: Omit<Parameters<typeof assignedOutbox>[0], 'assigneeId' | 'previousAssigneeId'> & { readonly assigneeId?: string | undefined; readonly handlerId?: string | undefined }): readonly OutboxEntry[] {
+  const { assigneeId, handlerId, ...facts } = input;
+  return gmOutbox(facts, [
+    ...(assigneeId === undefined ? [] : [[assigneeId, 'request_assigned'] as const]),
+    ...(handlerId === undefined ? [] : [[handlerId, 'request_delegated'] as const]),
+  ]);
+}
+
 /** U10: the main owner's account was switched off and the second person has the request now. */
 export function inheritedOutbox(input: Omit<Parameters<typeof assignedOutbox>[0], 'actorId' | 'previousAssigneeId'>): readonly OutboxEntry[] {
   return gmOutbox({ ...input, actorId: 'system' }, [[input.assigneeId, 'request_inherited']]);

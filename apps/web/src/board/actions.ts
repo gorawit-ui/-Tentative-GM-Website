@@ -86,7 +86,7 @@ export interface Failure {
   readonly revision?: number;
 }
 
-const WORDS: Readonly<Record<string, string>> = {
+export const COMMAND_WORDS: Readonly<Record<string, string>> = {
   INVALID_TRANSITION: 'สถานะของงานนี้ทำคำสั่งนี้ไม่ได้แล้ว',
   TAKEOVER_CONFIRMATION_REQUIRED: 'งานนี้มอบหมายให้ GM คนอื่นอยู่ เลือก “รับแทน” ในเมนูของการ์ด',
   ASSIGNEE_NOT_AVAILABLE: 'คนนี้ไม่ได้เป็น GM ที่ใช้งานอยู่แล้ว เลือกคนอื่น',
@@ -120,7 +120,7 @@ export function failureOf(error: unknown, card: Pick<GmCard, 'number'>, kind?: S
     const again = kind !== undefined && now !== undefined && (SHEET_STATUSES[kind] as readonly RequestStatus[]).includes(now) && typeof current?.revision === 'number' ? current.revision : undefined;
     return { text: `${what} คำสั่งของคุณจึงยังไม่ถูกบันทึก`, retry: false, conflict: true, ...(again === undefined ? {} : { revision: again }) };
   }
-  const words = WORDS[code];
+  const words = COMMAND_WORDS[code];
   if (words !== undefined) return { text: `${words} (งาน ${card.number} ยังไม่เปลี่ยน)`, retry: false, conflict: false };
   return { text: `บันทึกงาน ${card.number} ไม่สำเร็จ (${code})`, retry: status >= 500, conflict: false };
 }

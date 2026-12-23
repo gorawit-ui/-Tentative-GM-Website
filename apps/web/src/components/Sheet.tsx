@@ -3,7 +3,7 @@
 import { useId, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { Icon } from './Icon';
 
-export function Sheet({ title, busy, onClose, className = '', children }: { readonly title: string; readonly busy: boolean; readonly onClose: () => void; readonly className?: string; readonly children: ReactNode }) {
+export function Sheet({ title, busy, onClose, mayClose, className = '', children }: { readonly title: string; readonly busy: boolean; readonly onClose: () => void; /** Asked before the X or Escape closes it; false keeps it open (something typed would be lost). */ readonly mayClose?: () => boolean; readonly className?: string; readonly children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   useLayoutEffect(() => {
@@ -17,8 +17,14 @@ export function Sheet({ title, busy, onClose, className = '', children }: { read
       ref={ref}
       className={`gm-sheet gm-action-sheet ${className}`.trim()}
       aria-labelledby={titleId}
+      onKeyDown={(event) => {
+        // A second Escape in a row closes a native dialog without asking; a form that asks decides itself.
+        if (mayClose === undefined || event.key !== 'Escape' || event.defaultPrevented) return;
+        event.preventDefault();
+        if (!busy && mayClose()) onClose();
+      }}
       onCancel={(event) => {
-        if (busy) event.preventDefault();
+        if (busy || mayClose?.() === false) event.preventDefault();
       }}
       onClose={() => {
         if (ref.current?.open === false) onClose();
@@ -26,7 +32,7 @@ export function Sheet({ title, busy, onClose, className = '', children }: { read
     >
       <div className="gm-sheet-head">
         <h2 id={titleId}>{title}</h2>
-        <button type="button" className="gm-btn gm-btn--secondary" aria-label="ปิดโดยไม่บันทึก" disabled={busy} onClick={onClose}>
+        <button type="button" className="gm-btn gm-btn--secondary" aria-label="ปิดโดยไม่บันทึก" disabled={busy} onClick={() => mayClose?.() !== false && onClose()}>
           <Icon name="close" />
         </button>
       </div>

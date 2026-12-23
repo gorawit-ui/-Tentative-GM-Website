@@ -166,10 +166,7 @@ describe('the terms of a job', () => {
     await policies([cell()]);
     await harness.db.doc('locations/loc-a').set({ label: 'A', active: true });
     await harness.db.doc('calendars/loc-a').set({ timezone: 'Asia/Bangkok', open_weekdays: [1, 2, 3, 4, 5], holidays: ['2027-01-12'] });
-    // GM tasks get a place with U05; until then one is put on the stored request before its SLA attaches.
-    const id = await newTask({ priority: 'normal' });
-    await harness.db.doc(`requests/${id}`).update({ location_id: 'loc-a' });
-    await ok(h(1), id, 'set_request_labels', { topic: 'asset_maintenance', priority: 'urgent' });
+    const id = await newTask({ location_id: 'loc-a' });
     expect((await detail(id)).sla_snapshot.original_due_at).toBe(h(48));
   });
 

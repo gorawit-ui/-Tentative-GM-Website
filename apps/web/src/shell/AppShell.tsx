@@ -1,16 +1,17 @@
 // A09, U02 — the shell after login (D-TP-30, D-TP-47; design v3 “Navigation”). Two layouts from
 // navigationFor: the GM team works from a sidebar (220px, 72px from 1024 to 1365px) with the Admin pages
-// for GM Admin and a top bar with “สร้างงาน GM / เปิดแทน”; everyone else reads from a top navigation with
+// for GM Admin and a top bar with “สร้างงาน GM” (a form over the page, U05); everyone else reads from a top navigation with
 // no tools at all. On mobile (< 1024px) both have a bottom navigation of at most five items and
 // “เมนูเพิ่มเติม”; it is hidden during the repair form (Part 5 Patch F6). A page a role may not open is
 // refused by the router as well (canOpenArea) — the API and Rules still decide every read.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Link, NavLink, useLocation } from 'react-router';
+import { Link, NavLink } from 'react-router';
 import { bottomNavigation, navigationFor, type AdminSection, type AppArea, type Role } from '@gm/domain';
 import { Icon, type IconName } from '../components/Icon';
 import { ADMIN_LABELS, AREA_LABELS, ROLE_LABELS } from '../labels';
 import { features } from '../features';
 import { AREA_PATHS, adminPath, hidesBottomNav, type AppRoute } from '../routes';
+import { CreateTaskLink } from '../create/CreateTaskLink';
 import { useSession } from '../session-context';
 
 type MenuArea = Exclude<AppArea, 'request_detail' | 'admin'>;
@@ -50,12 +51,23 @@ function pageLabel(route: AppRoute): string {
 function AreaLinks({ areas, route, onPick }: { readonly areas: readonly MenuArea[]; readonly route: AppRoute; readonly onPick?: () => void }) {
   return (
     <>
-      {areas.map((area) => (
-        <Link key={area} to={AREA_PATHS[area]} className={area === 'repair' ? 'gm-nav-repair' : undefined} aria-current={route.area === area ? 'page' : undefined} onClick={onPick}>
-          <Icon name={AREA_ICONS[area]} />
-          <span className="gm-nav-label">{AREA_LABELS[area]}</span>
-        </Link>
-      ))}
+      {areas.map((area) => {
+        const label = (
+          <>
+            <Icon name={AREA_ICONS[area]} />
+            <span className="gm-nav-label">{AREA_LABELS[area]}</span>
+          </>
+        );
+        return area === 'gm_create' ? (
+          <CreateTaskLink key={area} onPick={onPick}>
+            {label}
+          </CreateTaskLink>
+        ) : (
+          <Link key={area} to={AREA_PATHS[area]} className={area === 'repair' ? 'gm-nav-repair' : undefined} aria-current={route.area === area ? 'page' : undefined} onClick={onPick}>
+            {label}
+          </Link>
+        );
+      })}
     </>
   );
 }
@@ -87,15 +99,16 @@ function Brand({ name, sub, className }: { readonly name: string; readonly sub: 
 
 interface ShellProps {
   readonly route: AppRoute;
+  /** Path and query of the page shown: not the browser's while a form is open over it (U05). */
+  readonly address: string;
   readonly role: Role;
   readonly name: string;
   readonly email: string;
   readonly children: ReactNode;
 }
 
-export function AppShell({ route, role, name, email, children }: ShellProps) {
+export function AppShell({ route, address, role, name, email, children }: ShellProps) {
   const { leave } = useSession();
-  const location = useLocation();
   const navigation = navigationFor({ role, enabled: true }, features);
   const primary = navigation.primary.filter(isMenuArea);
   const bottom = bottomNavigation(navigation.primary);
@@ -115,7 +128,7 @@ export function AppShell({ route, role, name, email, children }: ShellProps) {
       return;
     }
     document.querySelector<HTMLElement>('main h1')?.focus();
-  }, [location.pathname, location.search]);
+  }, [address]);
 
   useEffect(() => {
     const dialog = menuRef.current;
@@ -178,12 +191,12 @@ export function AppShell({ route, role, name, email, children }: ShellProps) {
             </div>
           )}
           <div className="gm-topbar-actions">
-            {gm.map((area) => (
-              <Link key={area} to={AREA_PATHS[area]} className="gm-btn gm-btn--secondary gm-desktop-only">
+            {gm.includes('gm_create') && (
+              <CreateTaskLink className="gm-btn gm-btn--secondary gm-desktop-only">
                 <Icon name="plus" />
-                {AREA_LABELS[area]}
-              </Link>
-            ))}
+                {AREA_LABELS.gm_create}
+              </CreateTaskLink>
+            )}
             {!isViewer && primary.includes('repair') && (
               <Link to={AREA_PATHS.repair} className="gm-btn gm-btn--primary gm-desktop-only">
                 <Icon name="repair" />
@@ -206,7 +219,7 @@ export function AppShell({ route, role, name, email, children }: ShellProps) {
         </header>
 
         <main className="gm-main" id="main">
-          <div className="gm-page" data-testid="page" key={`${location.pathname}${location.search}`}>
+          <div className="gm-page" data-testid="page" key={address}>
             {children}
           </div>
         </main>

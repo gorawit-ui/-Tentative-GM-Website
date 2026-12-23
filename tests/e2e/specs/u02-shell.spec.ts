@@ -55,7 +55,7 @@ for (const key of ['viewer', 'requester'] as const) {
   });
 }
 
-test('GM staff: the GM layout with the team board and “สร้างงาน GM / เปิดแทน”, no Admin menu', async ({ page }) => {
+test('GM staff: the GM layout with the team board and “สร้างงาน GM”, no Admin menu', async ({ page }) => {
   await signInToShell(page, 'gm');
   await expect(page.getByTestId('app-shell')).toHaveAttribute('data-layout', 'gm');
   expect(await texts(page)).toEqual(GM_MENU);

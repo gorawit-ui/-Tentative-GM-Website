@@ -12,6 +12,10 @@ export interface CommandAnswer {
   readonly assignee_on_leave?: boolean;
   /** M06: the technician the command was about. */
   readonly technician_id?: string;
+  /** U05: the job just created. */
+  readonly request_id?: string;
+  readonly request_number?: string;
+  readonly assignee_label?: string;
 }
 
 export type PostCommand = (body: unknown) => Promise<{ readonly result?: CommandAnswer }>;

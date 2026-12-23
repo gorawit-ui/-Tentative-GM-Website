@@ -2,8 +2,8 @@
 // active company account (otherwise: to /login?next=…, or the account's state page), then the area of
 // the address must be one the role may open (canOpenArea) — a hidden menu is never the only guard, and
 // the API and Rules check every read and command again.
-import { Navigate, Route, Routes, useLocation, useSearchParams } from 'react-router';
-import { canOpenArea, navigationFor, type Role } from '@gm/domain';
+import { Navigate, Route, Routes, useLocation, useNavigate, useSearchParams } from 'react-router';
+import { MAINTENANCE_CATEGORY, canOpenArea, navigationFor, type Role } from '@gm/domain';
 import { features } from './features';
 import { AREA_LABELS } from './labels';
 import { CalendarPage } from './admin/CalendarPage';
@@ -15,6 +15,7 @@ import { SlaPage } from './admin/SlaPage';
 import { UsersPage } from './admin/UsersPage';
 import { BoardPage } from './board/BoardPage';
 import { HistoryPage } from './board/HistoryPage';
+import { CreateTaskSheet } from './create/CreateTaskSheet';
 import { MaintenancePage } from './maintenance/MaintenancePage';
 import { TechniciansPage } from './maintenance/TechniciansPage';
 import { ViewerMaintenancePage } from './maintenance/ViewerMaintenancePage';
@@ -22,7 +23,7 @@ import { AccountStatePage } from './pages/AccountStatePage';
 import { RepairPage } from './repair/RepairPage';
 import { AdminPage, FormPage, ForbiddenPage, HomePage, NotFoundPage, PlaceholderPage } from './pages/AppPages';
 import { LoginPage } from './pages/LoginPage';
-import { routeOf, type AppRoute } from './routes';
+import { BOARD_PATH, routeOf, type AppRoute } from './routes';
 import { safeReturnPath } from './session';
 import { useSession } from './session-context';
 import { AppShell } from './shell/AppShell';
@@ -61,7 +62,8 @@ function Page({ route, role, name }: { readonly route: AppRoute; readonly role: 
       // A12: steps 1–3 and the QR landing (`/q/:qr_id`); step 4 with A14.
       return <RepairPage qrId={'qrId' in route ? route.qrId : undefined} />;
     case 'gm_create':
-      return <FormPage title={AREA_LABELS.gm_create} what="ฟอร์มสร้างงาน GM หน้าเดียว และเปิดงานแทนผู้ขอ" />;
+      // U05: a form over another page, never a page of its own (SignedInApp).
+      return null;
     case 'gm_on_behalf':
       return <FormPage title={AREA_LABELS.gm_on_behalf} what="ฟอร์มแจ้งซ่อมพร้อมเลือกผู้ขอจากรายชื่อหรือพิมพ์ชื่อ" />;
     case 'request_detail':
@@ -105,9 +107,21 @@ function AdminSectionPage({ route }: { readonly route: Extract<AppRoute, { area:
   }
 }
 
+const routeAt = (address: string) => {
+  const { pathname, search } = new URL(address, window.location.origin);
+  return routeOf(pathname, search);
+};
+
+/** The page the link was on, from the history entry; only an address of this app that is a page. */
+function pageUnder(state: unknown): string | undefined {
+  const under = (state as { readonly under?: unknown } | null)?.under;
+  return typeof under === 'string' && under.startsWith('/') && !['gm_create', 'not_found'].includes(routeAt(under).area) ? under : undefined;
+}
+
 function SignedInApp() {
   const { state } = useSession();
   const location = useLocation();
+  const navigate = useNavigate();
   switch (state.kind) {
     case 'signed_out':
       return <Navigate to={loginPathFor(`${location.pathname}${location.search}`)} replace />;
@@ -119,11 +133,27 @@ function SignedInApp() {
     case 'error':
       return <AccountStatePage kind={state.kind} user={state.user} />;
     case 'active': {
-      const route = routeOf(location.pathname, location.search);
+      const asked = routeOf(location.pathname, location.search);
+      // U05: “สร้างงาน GM” opens over the page the GM was on, which stays as it is; by its own address, over the board.
+      const creating = asked.area === 'gm_create' && canOpenArea({ role: state.role, enabled: true }, 'gm_create', features);
+      const under = creating ? pageUnder(location.state) : undefined;
+      const address = creating ? (under ?? BOARD_PATH) : `${location.pathname}${location.search}`;
+      const route = creating ? routeAt(address) : asked;
       return (
-        <AppShell route={route} role={state.role} name={state.user.name} email={state.user.email}>
-          <Page route={route} role={state.role} name={state.user.name} />
-        </AppShell>
+        <>
+          <AppShell route={route} address={address} role={state.role} name={state.user.name} email={state.user.email}>
+            <Page route={route} role={state.role} name={state.user.name} />
+          </AppShell>
+          {creating && (
+            <CreateTaskSheet
+              key={location.key}
+              me={state.personId}
+              name={state.user.name}
+              category={route.area === 'maintenance' ? MAINTENANCE_CATEGORY : undefined}
+              onClose={() => void (under === undefined ? navigate(BOARD_PATH, { replace: true }) : navigate(-1))}
+            />
+          )}
+        </>
       );
     }
   }

@@ -107,6 +107,8 @@ export type CreateRequestCommand =
       readonly topic?: string | undefined;
       /** TP02 (D-TP-7): priority key; absent = P4 “7 days” on the board. */
       readonly priority?: string | undefined;
+      /** U05: an open place, as the caller found it; optional (ส่วนกลาง). */
+      readonly locationId?: string | undefined;
     } & ConfidentialChoice &
       RelatedChoice);
 
@@ -368,6 +370,7 @@ export function createRequestDraft(command: CreateRequestCommand): RequestDraft 
         summaryTitle: requireText(command.summaryTitle, 'TITLE_REQUIRED', 'summary_title'),
         category: category as GmCategory,
         ...taskLabels(category as GmCategory, command.topic, command.priority),
+        ...(command.locationId === undefined ? {} : { locationId: requireText(command.locationId, 'LOCATION_REQUIRED', 'location') }),
         ...optionalDescription(command.description),
         ...sensitivityOf(command.sensitivitySubject),
         requiresRequesterConfirmation: false,

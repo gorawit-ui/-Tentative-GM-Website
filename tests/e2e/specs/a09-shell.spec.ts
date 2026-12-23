@@ -7,7 +7,7 @@ import { isMobileWidth, keepLocal, logout, signInToShell, storedAuthUsers, watch
 const PRIMARY_MOBILE = ['ภาพรวม', 'คำขอของฉัน', 'แจ้งซ่อม', 'รายการงาน', 'ซ่อมบำรุง'];
 const PRIMARY_DESKTOP = ['ภาพรวม', 'คำขอของฉัน', 'แจ้งซ่อม', 'งานของทีม', 'ซ่อมบำรุง', 'ติดต่อ GM'];
 const ADMIN_LINKS = ['สถานที่และบริเวณ', 'QR ของบริเวณ', 'รายชื่อพนักงานและสิทธิ์', 'ปฏิทินบริษัท', 'นโยบาย SLA', 'ทะเบียน Trello', 'เนื้อหาติดต่อทีม GM / FAQ', 'สุขภาพระบบ'];
-const GM_BUTTON = 'สร้างงาน GM / เปิดแทน';
+const GM_BUTTON = 'สร้างงาน GM';
 const REPAIR_URL = /\/requests\/new\?type=maintenance&origin=requester$/;
 
 let problems: string[] = [];
@@ -119,7 +119,7 @@ for (const [key, path] of FORBIDDEN) {
     await signInToShell(page, key);
     await page.goto(path);
     await expect(page.getByRole('heading', { level: 1, name: 'ไม่มีสิทธิ์เข้าหน้านี้' })).toBeVisible();
-    for (const heading of ['รายชื่อพนักงานและสิทธิ์', 'ปฏิทินบริษัท', 'QR ของบริเวณ', 'เนื้อหาติดต่อทีม GM / FAQ', 'สร้างงาน GM / เปิดแทน', 'เปิดแทนผู้ขอ', 'สุขภาพระบบ', 'WH300', 'พิมพ์ QR']) {
+    for (const heading of ['รายชื่อพนักงานและสิทธิ์', 'ปฏิทินบริษัท', 'QR ของบริเวณ', 'เนื้อหาติดต่อทีม GM / FAQ', 'สร้างงาน GM', 'เปิดแทนผู้ขอ', 'สุขภาพระบบ', 'WH300', 'พิมพ์ QR']) {
       await expect(page.getByRole('heading', { name: heading })).toHaveCount(0);
     }
     await expect(page.getByRole('link', { name: 'กลับหน้าภาพรวม' })).toBeVisible();
@@ -129,7 +129,6 @@ for (const [key, path] of FORBIDDEN) {
 const ALLOWED: readonly [AccountKey, string, string][] = [
   ['admin', '/admin/users', 'รายชื่อพนักงานและสิทธิ์'],
   ['admin', '/admin/locations', 'สถานที่และบริเวณ'],
-  ['gm', '/requests/new?type=gm_task&origin=gm_initiated', 'สร้างงาน GM / เปิดแทน'],
   ['gm', '/requests/new?type=maintenance&origin=gm_on_behalf', 'เปิดแทนผู้ขอ'],
   ['viewer', '/requests/new?type=maintenance&origin=requester', 'แจ้งซ่อม'],
 ];

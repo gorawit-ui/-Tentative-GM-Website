@@ -10,7 +10,7 @@ export const AREA_LABELS: Readonly<Record<AppArea, string>> = {
   maintenance: 'ซ่อมบำรุง',
   team: 'ติดต่อ GM',
   request_detail: 'รายละเอียดงาน',
-  gm_create: 'สร้างงาน GM / เปิดแทน',
+  gm_create: 'สร้างงาน GM',
   gm_on_behalf: 'เปิดแทนผู้ขอ',
   admin: 'Admin',
 };

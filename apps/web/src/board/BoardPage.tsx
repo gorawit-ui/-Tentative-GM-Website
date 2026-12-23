@@ -21,8 +21,9 @@ import { Icon, type IconName } from '../components/Icon';
 import { PageState } from '../components/PageState';
 import { Toast } from '../components/Toast';
 import { useMinWidth } from '../components/use-min-width';
+import { CreateTaskLink } from '../create/CreateTaskLink';
 import { STATUS_LABELS } from '../labels';
-import { GM_CREATE_PATH, boardHistoryPath } from '../routes';
+import { boardHistoryPath } from '../routes';
 import { useSession } from '../session-context';
 import { ActionSheet } from './ActionSheets';
 import { cardActions } from './actions';
@@ -334,9 +335,9 @@ export function BoardPage() {
             {board.ready && !cards.some((card) => card.sla !== undefined) && ' · ยังไม่กำหนด SLA'}
           </p>
         </div>
-        <Link to={GM_CREATE_PATH} className="gm-btn gm-btn--primary gm-mobile-only" aria-label="สร้างงาน GM / เปิดแทน">
+        <CreateTaskLink className="gm-btn gm-btn--primary gm-mobile-only" iconOnly>
           <Icon name="plus" />
-        </Link>
+        </CreateTaskLink>
       </div>
 
       {wide && (

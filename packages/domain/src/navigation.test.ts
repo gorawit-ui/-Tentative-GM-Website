@@ -23,7 +23,7 @@ describe('navigationFor: the menu of each role', () => {
     expect(navigationFor(viewer('viewer'), ON)).toEqual({ layout: 'viewer', primary: VIEWER_PRIMARY, gm: [], admin: [] });
   });
 
-  it('GM Staff: the GM layout with the team board and “สร้างงาน GM / เปิดแทน”; no Admin', () => {
+  it('GM Staff: the GM layout with the team board and “สร้างงาน GM”; no Admin', () => {
     expect(navigationFor(viewer('gm_staff'), ON)).toEqual({ layout: 'gm', primary: GM_PRIMARY, gm: ['gm_create'], admin: [] });
   });
 

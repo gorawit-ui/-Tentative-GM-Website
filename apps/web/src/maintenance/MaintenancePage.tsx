@@ -33,8 +33,9 @@ import { Icon } from '../components/Icon';
 import { PageState } from '../components/PageState';
 import { Toast } from '../components/Toast';
 import { useMinWidth } from '../components/use-min-width';
+import { CreateTaskLink } from '../create/CreateTaskLink';
 import { STATUS_LABELS } from '../labels';
-import { GM_CREATE_PATH, TECHNICIANS_PATH, requestPath } from '../routes';
+import { TECHNICIANS_PATH, requestPath } from '../routes';
 import { useSession } from '../session-context';
 
 const FIELDS: readonly BoardFilterField[] = ['topic', 'locationId', 'priority', 'assigneeId', 'status'];
@@ -249,9 +250,9 @@ export function MaintenancePage() {
             {board.ready && cards.length > 0 && !cards.some((card) => card.sla !== undefined) && ' · ยังไม่กำหนด SLA'}
           </p>
         </div>
-        <Link to={GM_CREATE_PATH} className="gm-btn gm-btn--primary gm-mobile-only" aria-label="สร้างงาน GM / เปิดแทน">
+        <CreateTaskLink className="gm-btn gm-btn--primary gm-mobile-only" iconOnly>
           <Icon name="plus" />
-        </Link>
+        </CreateTaskLink>
       </div>
 
       <div className="gm-mt-tiles" role="group" aria-label="สรุปและเลือกดู">

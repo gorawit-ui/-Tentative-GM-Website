@@ -68,11 +68,20 @@ describe('create_gm_task: optional topic and priority (D-TP-7/10)', () => {
     expect(payload).not.toHaveProperty('priority');
   });
 
+  it('U05: takes a place, the GM responsible and a second GM', () => {
+    const choice = { location_id: 'loc-fac16', assignee_id: 'gm.one@tdfb.co', handler_id: 'gm.two@tdfb.co' };
+    expect(parseCommand(task(choice)).payload).toMatchObject(choice);
+    for (const key of Object.keys(choice)) expect(parseCommand(task({})).payload).not.toHaveProperty(key);
+  });
+
   it.each([
     ['an unknown topic', { topic: 'gov_unknown' }],
     ['a Trello label name instead of a code', { topic: '#อย.' }],
     ['an unknown priority', { priority: 'P1' }],
     ['a priority label instead of a key', { priority: 'P2 · 3 days' }],
+    ['a place that is not an ID', { location_id: 'loc/other' }],
+    ['a second person who is not a person ID', { handler_id: 'a/b' }],
+    ['an empty owner', { assignee_id: '' }],
   ])('refuses %s', (_label, extra) => {
     expect(() => parseCommand(task(extra))).toThrow(ContractRejected);
   });

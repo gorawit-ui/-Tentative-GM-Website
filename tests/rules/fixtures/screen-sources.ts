@@ -79,6 +79,17 @@ export const SCREEN_SOURCES: readonly ScreenDataSources[] = [
     questions: [],
   },
   {
+    screen: 'ฟอร์มสร้างงาน GM ทับหน้าที่เปิดอยู่ — ทีม GM (U05)',
+    audience: GM_SUBJECTS,
+    audienceLabel: 'GM Staff / GM Admin',
+    firestore: [
+      { resource: 'locations', operations: ['list'], use: 'เลือกสถานที่ที่เปิดใช้ อ่านครั้งเดียวเมื่อเปิดฟอร์ม' },
+      { resource: 'people_picker', operations: ['list'], use: 'ช่องผู้เกี่ยวข้อง อ่านเมื่อเปิดส่วน “เพิ่มเติม” เท่านั้น' },
+    ],
+    api: ['รายชื่อ GM ที่ใช้งานอยู่และใครลา (GET /api/gm/members)', 'สร้างงานผ่านคำสั่ง create_gm_task (POST /api/commands)'],
+    questions: [],
+  },
+  {
     screen: 'งานซ่อมบำรุง /maintenance — คนนอกทีม GM (M03)',
     audience: NON_GM_ACTIVE,
     audienceLabel: 'ทุกบัญชีที่ใช้งานได้ นอกทีม GM',

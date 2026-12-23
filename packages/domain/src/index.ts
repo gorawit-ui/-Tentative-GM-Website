@@ -129,6 +129,7 @@ export {
 export {
   allGmNoticeRecipients,
   routeNewRequest,
+  taskOwners,
   type GmMember,
   type RouteNewRequestInput,
   type RoutingNotice,

@@ -37,7 +37,6 @@ const PAGES: readonly PageCase[] = [
   { name: 'GM home', as: 'admin', path: '/', heading: 'วันนี้ทีม GM กำลังทำอะไร' },
   { name: 'GM board', as: 'admin', path: '/board', heading: 'งานของทีม' },
   { name: 'GM maintenance', as: 'admin', path: '/maintenance', heading: 'งานซ่อมบำรุง' },
-  { name: 'GM create', as: 'admin', path: '/requests/new?type=gm_task&origin=gm_initiated', heading: 'สร้างงาน GM / เปิดแทน' },
   { name: 'on behalf', as: 'admin', path: '/requests/new?type=maintenance&origin=gm_on_behalf', heading: 'เปิดแทนผู้ขอ' },
   { name: 'admin locations', as: 'admin', path: '/admin/locations', heading: 'สถานที่และบริเวณ' },
   { name: 'admin qr', as: 'admin', path: '/admin/qr', heading: 'QR ของบริเวณ' },

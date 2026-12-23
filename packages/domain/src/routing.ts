@@ -3,7 +3,7 @@
 // Pure: the caller passes the latest facts about the default owner and `now`; nothing is sent here.
 import type { Instant } from '@gm/time';
 import { isOnLeave, type GmProfile } from './presence';
-import type { RequestType } from './request-creation';
+import { RequestRejected, type RequestType } from './request-creation';
 
 /**
  * Admin settings: default owner per service type (e.g. maintenance → Sirirat, PRD §2). A gm_task
@@ -106,6 +106,30 @@ export function routeNewRequest(input: RouteNewRequestInput): RoutingResult {
     assigneeId: ownerId,
     reason: isGmTask ? 'gm_task_creator' : 'default_owner',
     notice: noticeFor(ownerId, createdById),
+  };
+}
+
+/**
+ * U05 (D-TP-61): who a new gm_task is given to — another GM instead of its creator (D-S07-2), and a second one
+ * who does it (D-TP-52). Both are active GMs as the server reads them now; one on leave may be chosen (D-S07-4).
+ */
+export function taskOwners(input: {
+  readonly createdById: string;
+  readonly assigneeId?: string | undefined;
+  readonly handlerId?: string | undefined;
+  readonly members: readonly GmMember[];
+}): { readonly chosenAssignee?: GmMember; readonly handlerId?: string } {
+  const { createdById, assigneeId = createdById, handlerId, members } = input;
+  const available = (personId: string): GmMember => {
+    const member = members.find((candidate) => candidate.personId === personId);
+    if (member === undefined || !member.active) throw new RequestRejected('ASSIGNEE_NOT_AVAILABLE', 'Only an active GM can be given a request');
+    return member;
+  };
+  if (handlerId === assigneeId) throw new RequestRejected('ALREADY_ASSIGNED', 'The second person is someone else');
+  if (handlerId !== undefined) available(handlerId);
+  return {
+    ...(assigneeId === createdById ? {} : { chosenAssignee: available(assigneeId) }),
+    ...(handlerId === undefined ? {} : { handlerId }),
   };
 }
 

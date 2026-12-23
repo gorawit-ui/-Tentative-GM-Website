@@ -1,7 +1,7 @@
 // A09, U02 — the areas of the web app and who may open them (Part 2 §2–3.1; D-TP-30, D-TP-47). The GM
 // team and everyone else get two different layouts and menus: the GM board (`/board`) is theirs alone,
 // everyone else has the public job list (`/jobs`, D-TP-44); both have `/maintenance`. Only GM Staff/Admin
-// have “สร้างงาน GM / เปิดแทน” and only GM Admin has the Admin pages. The web hides what a role cannot open and refuses the
+// have “สร้างงาน GM” and only GM Admin has the Admin pages. The web hides what a role cannot open and refuses the
 // URL as well; the API and Rules decide every read and command on their own (this is not the ACL).
 import { REPAIR_INTAKE_ADMIN_SECTIONS, REPAIR_INTAKE_AREAS, type FeatureFlags } from './features';
 import type { Role } from './request-creation';
