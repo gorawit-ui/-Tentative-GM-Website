@@ -15,9 +15,11 @@
 // actor); the requester is not (the status does not change). A pin of the GM who had it goes with it.
 // M01: “ประสานช่างแล้ว” (what was agreed is GM-only, D-TP-51) and the topic / priority of an open request
 // (FU-61); the SLA itself follows every change in the pipeline (sla.ts).
+// M05: the details of a repair job, GM only: no notice, no history others read; `gm_history` names the fields
+// that changed and never their values (a technician's name and phone, D-TP-51). A new place is for everyone.
 // Auto-close is the same pipeline run by the worker's `auto_close` job (actor `system`): it rechecks
 // the latest state (§6.9), so it and the requester's answer close a request once.
-import { type CalendarSnapshotDocument, type HoldIntervalDocument, type LifecycleCommandEnvelope, type RequestRecord } from '@gm/contracts';
+import { REPAIR_DETAIL_KEYS, repairDetailsDocument, repairDetailsOf, type CalendarSnapshotDocument, type HoldIntervalDocument, type LifecycleCommandEnvelope, type RequestRecord, type SetRepairDetailsPayload } from '@gm/contracts';
 import {
   acceptRequest,
   assignRequest,
@@ -36,6 +38,7 @@ import {
   releaseAssignment,
   reopenRequest,
   reportNotResolved,
+  setRepairDetails,
   type Actor,
   type AutoCloseSkipReason,
   type EndedHoldInterval,
@@ -73,7 +76,7 @@ export function autoCloseJobId(requestId: string, completionCycleId: number): st
   return `auto_close-${requestId}-c${completionCycleId}`;
 }
 
-const GM_COMMANDS = new Set(['accept_request', 'assign_request', 'complete_request', 'cancel_request', 'reopen_request', 'hold_request', 'release_hold', 'coordinate_request', 'set_request_labels']);
+const GM_COMMANDS = new Set(['accept_request', 'assign_request', 'complete_request', 'cancel_request', 'reopen_request', 'hold_request', 'release_hold', 'coordinate_request', 'set_request_labels', 'set_repair_details']);
 
 /** The hold interval open on this request, if it is on hold. */
 function currentHoldIntervalId(record: RequestRecord): number | undefined {
@@ -322,6 +325,7 @@ export async function runLifecycleCommand(
     return assign(transaction, loaded, outcome, { actorId: actor.personId, now, routing, peopleDirectory: context.peopleDirectory, interval, holdInterval });
   }
   if (command.type === 'set_request_labels') return setLabels(transaction, loaded, command.payload, { actor, now, routing, peopleDirectory: context.peopleDirectory });
+  if (command.type === 'set_repair_details') return setDetails(transaction, loaded, command.payload, { actor, now, routing, peopleDirectory: context.peopleDirectory });
   const outcome = (() => {
     switch (command.type) {
       case 'accept_request':
@@ -382,6 +386,50 @@ async function setLabels(
       ...(reason === undefined || reason === '' ? {} : { extraWrites: [{ path: gmHistoryPath(requestId, next.revision), data: { ...change, reason } }] }),
     },
     { actorId: actor.personId, now, routing: context.routing, peopleDirectory: context.peopleDirectory },
+  );
+}
+
+/** M05 (D-TP-58): the details of a repair job and its place. */
+async function setDetails(
+  transaction: RecordTransaction,
+  loaded: Loaded,
+  payload: SetRepairDetailsPayload,
+  context: { readonly actor: Actor; readonly now: Instant; readonly routing: RoutingFacts; readonly peopleDirectory: PeopleDirectory },
+): Promise<Persisted> {
+  const { requestId, record } = loaded;
+  const { actor, now, routing, peopleDirectory } = context;
+  const locationId = payload.location_id;
+  const outcome = setRepairDetails(
+    { source: record.source, status: record.status, topic: record.topic, details: repairDetailsOf(record.repair_details), locationId: record.location_id },
+    { actor, details: repairDetailsOf(payload), locationId },
+  );
+  if (outcome.locationChanged && locationId !== undefined && (await transaction.get(`locations/${locationId}`))?.active !== true) {
+    throw new CommandRejected('LOCATION_UNAVAILABLE', 'No such place, or it is closed');
+  }
+  const { repair_details: _before, ...rest } = record;
+  const { location_id: from, area_id: _area, ...elsewhere } = rest;
+  const details = repairDetailsDocument(outcome.details);
+  const next: RequestRecord = {
+    // An area belongs to its place.
+    ...(outcome.locationChanged ? { ...elsewhere, ...(locationId === undefined ? {} : { location_id: locationId }) } : rest),
+    ...(details === undefined ? {} : { repair_details: details }),
+    ...(outcome.locationChanged ? advanced(record, now) : { revision: record.revision + 1 }),
+  };
+  const event = { at: now, actor_id: actor.personId, revision: next.revision };
+  return persistChange(
+    transaction,
+    loaded,
+    {
+      next,
+      ...(outcome.locationChanged
+        ? { history: { kind: 'location_changed', ...event, ...(locationId === undefined ? {} : { location_id: locationId }), ...(from === undefined ? {} : { previous_location_id: from }) } }
+        : {}),
+      notices: [],
+      ...(outcome.changed.length === 0
+        ? {}
+        : { extraWrites: [{ path: gmHistoryPath(requestId, next.revision), data: { kind: 'repair_details_changed', ...event, changed_fields: outcome.changed.map((field) => REPAIR_DETAIL_KEYS[field]) } }] }),
+    },
+    { actorId: actor.personId, now, routing, peopleDirectory },
   );
 }
 

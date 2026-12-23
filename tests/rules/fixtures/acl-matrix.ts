@@ -228,6 +228,7 @@ export const SAMPLE_REQUESTS: Readonly<Record<string, RequestRecord>> = {
     revision: 2,
     last_updated_at: T0,
     completion_cycle_id: 0,
+    repair_details: { repair_type: 'light_bulb', technician_name: 'ช่างตัวอย่าง', technician_phone: '000-000-0000' },
   },
 };
 
@@ -388,7 +389,7 @@ export const RESOURCES: readonly AclResource[] = [
   },
   {
     key: 'gm_request_details',
-    description: 'รายชื่อ watcher และหมายเหตุธงลับ: GM เท่านั้น (D-S09-5)',
+    description: 'รายชื่อ watcher, หมายเหตุธงลับ (D-S09-5) และรายละเอียดช่างรวมชื่อ/เบอร์ (M05, D-TP-51): GM เท่านั้น',
     path: `gm_request_details/${SECRET_REQUEST_ID}`,
     collectionPath: 'gm_request_details',
     allow: readFor(GM_SUBJECTS),

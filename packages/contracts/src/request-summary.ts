@@ -133,6 +133,12 @@ export const PRIVATE_REQUEST_FIELDS = [
   'sla_breached_at',
   'coordinate_at',
   'stopped_intervals',
+  // M05: the technician is personal data (D-TP-51); the kind is shown to GM only
+  'repair_details',
+  'has_repair_details',
+  'repair_type_label',
+  'technician_name',
+  'technician_phone',
   // D-S10-1 / D-S11-1: name pairs in requests/{id}
   'created_by_display',
   'requester_display',

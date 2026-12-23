@@ -87,7 +87,7 @@ test('A18/A19: it fits every screen without a horizontal scroll, with targets of
   const jobs: Job[] = [];
   const words = ['ซ่อมแอร์ห้องประชุม', 'ซ่อมประตูโหลดสินค้า', 'ซ่อมกันสาดคลังสินค้า', 'ตรวจถังดับเพลิง'];
   for (const [index, title] of words.entries())
-    jobs.push(await seedJob(prefix, index + 1, title, { status: 'queued', priority: 'urgent', topic: 'asset_maintenance', location_id: 'loc-fac17', assignee_id: GM_ID, assignee_label: 'คุณจีเอ็ม ทดสอบ', created_at: ago((9 - index) * DAY) }));
+    jobs.push(await seedJob(prefix, index + 1, title, { status: 'queued', priority: 'urgent', topic: 'asset_maintenance', has_repair_details: true, location_id: 'loc-fac17', assignee_id: GM_ID, assignee_label: 'คุณจีเอ็ม ทดสอบ', created_at: ago((9 - index) * DAY) }));
   await seedJob(prefix, 5, 'ชื่องานยาวมากที่ต้องตัดขึ้นบรรทัดใหม่ในการ์ดเล็กโดยไม่ล้นออกนอกหน้าจอVeryLongWordWithoutAnySpaceAtAll', { status: 'in_progress' });
   await seedJob(prefix, 6, 'รอใบเสนอราคา', { status: 'waiting', waiting_on_label: 'ผู้รับเหมา', waiting_since: ago(DAY) });
   await seedJob(prefix, 7, 'พักงานทาสี', { status: 'on_hold', hold_started_at: ago(DAY) });

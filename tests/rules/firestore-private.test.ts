@@ -189,6 +189,16 @@ describe('S11: removing the confidential flag gives related persons their normal
   });
 });
 
+describe('M05: a technician’s name and phone (D-TP-51)', () => {
+  it('are in the GM detail alone, which only GM can open — also for a job a viewer sees by title', async () => {
+    const detail = await assertSucceeds(db('gm_staff').doc(`gm_request_details/${VIEWER_TITLE_REQUEST_ID}`).get());
+    expect(detail.get('repair_details')).toHaveProperty('technician_phone');
+    for (const key of ['employee', 'viewer', 'related_person', 'watcher'] as const) await assertFails(db(key).doc(`gm_request_details/${VIEWER_TITLE_REQUEST_ID}`).get());
+    const seen = await assertSucceeds(db('viewer').doc(`viewer_jobs/${VIEWER_TITLE_REQUEST_ID}`).get());
+    expect(JSON.stringify(seen.data())).not.toMatch(/repair|technician|ช่างตัวอย่าง/);
+  });
+});
+
 describe('S11: watchers and team labels alone never open the restricted layer', () => {
   it.each([GENERAL_REQUEST_ID, SECRET_REQUEST_ID])('%s: watcher and team-label member are refused, the summary included (GM-only since TP04)', async (requestId) => {
     for (const key of ['watcher', 'team_label_member'] as const) {

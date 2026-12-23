@@ -436,7 +436,7 @@ describe('D-S09-5: watcher list and confidential note live only in the GM detail
     expect(REQUEST_DOCUMENT_FIELDS).not.toContain('sensitivity_note');
     // A06: the “ผู้ขอยังไม่ได้รับแจ้ง” badge is GM-only too.
     expect(REQUEST_DOCUMENT_FIELDS).not.toContain('requester_not_notified');
-    expect(GM_ONLY_REQUEST_FIELDS).toEqual(['watcher_ids', 'sensitivity_note', 'requester_not_notified', 'requester_notified_seq', 'gm_activity_seq', 'sla_snapshot', 'sla_adjustment', 'sla_standing', 'sla_breached_at', 'coordinate_at', 'stopped_intervals']);
+    expect(GM_ONLY_REQUEST_FIELDS).toEqual(['watcher_ids', 'sensitivity_note', 'requester_not_notified', 'requester_notified_seq', 'gm_activity_seq', 'sla_snapshot', 'sla_adjustment', 'sla_standing', 'sla_breached_at', 'coordinate_at', 'stopped_intervals', 'repair_details']);
   });
 });
 

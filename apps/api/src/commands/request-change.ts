@@ -82,7 +82,7 @@ export function advanced(record: RequestRecord, now: Instant): Pick<RequestRecor
   return { revision: record.revision + 1, activity_seq: (record.activity_seq ?? 0) + 1, last_activity_at: now };
 }
 
-/** `history/r{revision}`: one event per revision. */
+/** `history/r{revision}`: one event per revision, except a GM-only change (M05), which is in `gm_history` alone. */
 export function historyPath(requestId: string, revision: number): string {
   return `${REQUESTS_COLLECTION}/${requestId}/history/r${String(revision).padStart(6, '0')}`;
 }
@@ -111,8 +111,8 @@ function activityViewers(record: RequestRecord, actorId: string, statusChanged: 
 export interface RequestChange {
   /** The request after the command, revision and unread step already advanced (`advanced`). */
   readonly next: RequestRecord;
-  /** The history event, stored at `history/r{revision}`. */
-  readonly history: Readonly<Record<string, unknown>>;
+  /** The history event, stored at `history/r{revision}`. Absent (M05): a change only GM may know of — nobody's unread clock moves. */
+  readonly history?: Readonly<Record<string, unknown>>;
   readonly notices: readonly OutboxEntry[];
   /** Other documents of the same change (auto-close job, waiting intervals). */
   readonly extraWrites?: readonly { readonly path: string; readonly data: object }[];
@@ -149,7 +149,7 @@ export async function persistChange(
   const counter = counterDelta === 0 ? undefined : await transaction.get(BOARD_COUNTER_PATH);
   const visibilityChanged = next.is_confidential !== record.is_confidential;
   const visibility = visibilityChanged ? await transaction.get(PUBLIC_VISIBILITY_PATH) : undefined;
-  const viewers = activityViewers(next, context.actorId, next.status !== record.status);
+  const viewers = change.history === undefined ? [] : activityViewers(next, context.actorId, next.status !== record.status);
   const viewerStates = new Map<string, StoredData | undefined>();
   for (const personId of viewers) viewerStates.set(personId, await transaction.get(`user_state/${personId}/requests/${requestId}`));
   // The actor acted on the latest revision, so they have seen everything up to this step (D-A03-5).
@@ -185,7 +185,7 @@ export async function persistChange(
   if (JSON.stringify(projections.gmDetail) !== JSON.stringify(splitRequestRecord(record).gmDetail)) {
     transaction.set(`${GM_REQUEST_DETAILS_COLLECTION}/${requestId}`, projections.gmDetail);
   }
-  transaction.set(historyPath(requestId, next.revision), change.history);
+  if (change.history !== undefined) transaction.set(historyPath(requestId, next.revision), change.history);
   if (counterDelta !== 0) {
     const previous = typeof counter?.internal_board_count === 'number' ? counter.internal_board_count : 0;
     transaction.set(BOARD_COUNTER_PATH, { internal_board_count: Math.max(0, previous + counterDelta), as_of: now });

@@ -5,9 +5,9 @@ import { ApiCallError } from '../api-error';
 import { STATUS_LABELS } from '../labels';
 import type { CardAction } from './CardMenu';
 import type { GmCard } from './gm-card';
-import type { RequestStatus } from '@gm/domain';
+import { REPAIR_TOPIC, type RequestStatus } from '@gm/domain';
 
-export type CardCommand = 'accept' | 'take_over' | 'complete' | 'wait' | 'hold' | 'release' | 'resume' | 'followed_up' | 'assign';
+export type CardCommand = 'accept' | 'take_over' | 'complete' | 'wait' | 'hold' | 'release' | 'resume' | 'followed_up' | 'assign' | 'repair_details';
 
 const ACCEPT: CardAction = { key: 'accept', label: 'รับงาน' };
 const TAKE_OVER: CardAction = { key: 'take_over', label: 'รับแทน' };
@@ -24,8 +24,16 @@ const BY_STATUS: Readonly<Partial<Record<RequestStatus, readonly CardAction[]>>>
   on_hold: [{ key: 'release', label: 'ทำต่อ' }, ASSIGN],
 };
 
+/** M05: a #ซ่อมบำรุง job also has its details; one array per list of the others. */
+const withRepairDetails = new Map([QUEUED, QUEUED_FOR_ANOTHER, ...Object.values(BY_STATUS)].map((list) => [list, [...list, { key: 'repair_details', label: 'รายละเอียดช่าง' }]] as const));
+
 /** The commands of a card, the usual one first. A finished job is reopened from its own page (U06). */
 export function cardActions(card: GmCard, me: string): readonly CardAction[] {
+  const list = statusActions(card, me);
+  return card.topic === REPAIR_TOPIC ? (withRepairDetails.get(list) ?? list) : list;
+}
+
+function statusActions(card: GmCard, me: string): readonly CardAction[] {
   if (card.revision === undefined) return NONE;
   if (card.status === 'queued') return card.assigneeId === undefined || card.assigneeId === me ? QUEUED : QUEUED_FOR_ANOTHER;
   return BY_STATUS[card.status] ?? NONE;
@@ -63,6 +71,7 @@ const SHEET_STATUSES = {
   // Whoever has it now may not be who the question was about: ask again from the card.
   take_over: [],
   assign: ['queued', 'in_progress', 'waiting', 'on_hold'],
+  repair_details: ['queued', 'in_progress', 'waiting', 'on_hold'],
 } as const satisfies Readonly<Record<string, readonly RequestStatus[]>>;
 export type SheetKind = keyof typeof SHEET_STATUSES;
 export const isSheetKind = (key: string): key is SheetKind => Object.hasOwn(SHEET_STATUSES, key);
@@ -83,6 +92,9 @@ const WORDS: Readonly<Record<string, string>> = {
   ASSIGNEE_NOT_AVAILABLE: 'คนนี้ไม่ได้เป็น GM ที่ใช้งานอยู่แล้ว เลือกคนอื่น',
   ALREADY_ASSIGNED: 'คนนี้รับผิดชอบงานนี้อยู่แล้ว',
   CONFIDENTIAL_GRANT_REQUIRED: 'งานลับ: ต้องยืนยันให้สิทธิ์อ่านก่อน หรือปิดการแจ้ง',
+  NOT_A_REPAIR_JOB: 'งานนี้ไม่ได้อยู่ในหัวข้อ #ซ่อมบำรุง แล้ว',
+  REPAIR_DETAILS_UNCHANGED: 'ข้อมูลเหมือนที่บันทึกไว้แล้ว',
+  LOCATION_UNAVAILABLE: 'สถานที่นี้ปิดใช้แล้ว เลือกสถานที่อื่น',
   REQUEST_NOT_FOUND: 'ไม่พบงานนี้แล้ว',
   GM_ONLY: 'บัญชีนี้ไม่มีสิทธิ์ GM แล้ว',
   ROUTING_NOT_CONFIGURED: 'ระบบยังไม่ได้ตั้งผู้รับผิดชอบเริ่มต้น แจ้ง GM Admin',

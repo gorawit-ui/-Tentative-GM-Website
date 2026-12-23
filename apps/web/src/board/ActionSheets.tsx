@@ -1,98 +1,17 @@
 // U04 (A20, D-TP-50) — the commands that need an answer first: done (what was the result), waiting (on whom),
 // taking over, and giving the job to another GM. Nothing is chosen for the GM. A sheet keeps what was
 // typed when the save fails, and when the job changed meanwhile it says what is true now before saving again.
-import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { PRESENCE_KIND_LABELS } from '@gm/domain';
 import { formatThaiDate } from '@gm/time';
-import { apiCall, postCommand } from '../api-client';
+import { apiCall } from '../api-client';
 import { Icon } from '../components/Icon';
-import { Sheet as BaseSheet } from '../components/Sheet';
-import { failureOf, type Failure, type SheetKind } from './actions';
+import type { SheetKind } from './actions';
 import { readGmMembers, readPeople, type GmMember, type PickerPerson } from './firestore-source';
-import type { GmCard } from './gm-card';
 import { PersonPicker } from './PersonPicker';
-import { CommandSender, type CommandAnswer } from './send-command';
+import { RepairDetailsSheet } from './RepairDetailsSheet';
+import { Buttons, NotSaved, ReadFailed, Sheet, useRead, useSheetCommand, type SheetProps } from './sheet-parts';
 import { WAITING_KINDS, waitingAnswer, waitingPayload, type WaitingDraft, type WaitingPreview } from './waiting-draft';
-
-export interface SheetProps {
-  /** As it was when the sheet opened. */
-  readonly card: GmCard;
-  /** As the live board has it now. */
-  readonly live: GmCard | undefined;
-  readonly me: string;
-  readonly placeNames: ReadonlyMap<string, string>;
-  readonly onSaved: (card: GmCard, revision: number, text: string) => void;
-  readonly onClose: () => void;
-}
-
-/** One command of a sheet: busy, why it was not saved, and the revision to save on. */
-function useSheetCommand(kind: SheetKind, { card, onSaved }: SheetProps) {
-  const [busy, setBusy] = useState(false);
-  const [failure, setFailure] = useState<Failure>();
-  const [revision, setRevision] = useState(card.revision);
-  const [sender] = useState(() => new CommandSender(postCommand));
-  const send = async (type: string, payload: Readonly<Record<string, unknown>>, done: (answer: CommandAnswer) => string) => {
-    if (busy) return;
-    setBusy(true);
-    setFailure(undefined);
-    try {
-      const answer = await sender.send({ type, payload: { request_id: card.requestId, expected_revision: revision, ...payload } });
-      onSaved(card, answer.revision, done(answer));
-    } catch (error) {
-      const why = failureOf(error, card, kind);
-      if (why.revision !== undefined) setRevision(why.revision);
-      setFailure(why);
-      setBusy(false);
-    }
-  };
-  /** The job is past this command: nothing left to save here. */
-  const over = failure?.conflict === true && failure.revision === undefined;
-  return { busy, failure, over, send };
-}
-
-function Sheet({ card, children, ...sheet }: { readonly title: string; readonly card: GmCard; readonly busy: boolean; readonly onClose: () => void; readonly children: ReactNode }) {
-  return (
-    <BaseSheet {...sheet}>
-      <p className="gm-action-job">
-        <strong>{card.number}</strong> {card.title}
-      </p>
-      {children}
-    </BaseSheet>
-  );
-}
-
-/** Why it was not saved; after a change by someone else, also what the job is now. */
-function NotSaved({ failure, live }: { readonly failure: Failure | undefined; readonly live: GmCard | undefined }) {
-  return (
-    <div role="alert">
-      {failure !== undefined && (
-        <div className={failure.conflict ? 'gm-notice gm-notice--warning' : 'gm-notice gm-notice--danger'} data-testid="not-saved">
-          <p>{failure.text}</p>
-          {failure.conflict && live !== undefined && (
-            <p>ผู้รับผิดชอบตอนนี้: {live.assigneeId === undefined ? 'ยังไม่มอบหมาย' : (live.assigneeLabel ?? 'ไม่ทราบชื่อ')}</p>
-          )}
-          {failure.conflict && <p>{failure.revision === undefined ? 'ปิดหน้าต่างนี้แล้วดูการ์ดอีกครั้ง' : 'ถ้ายังต้องการ ตรวจแล้วกดบันทึกอีกครั้งได้'}</p>}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function Buttons({ command, label, onClose, blocked = false }: { readonly command: Pick<ReturnType<typeof useSheetCommand>, 'busy' | 'failure' | 'over'>; readonly label: string; readonly onClose: () => void; readonly blocked?: boolean }) {
-  const { busy, failure, over } = command;
-  return (
-    <div className="gm-action-buttons">
-      <button type="button" className="gm-btn gm-btn--secondary" disabled={busy} onClick={onClose}>
-        {over ? 'ปิด' : 'ยกเลิก'}
-      </button>
-      {!over && (
-        <button type="submit" className="gm-btn gm-btn--primary" aria-disabled={busy || blocked || undefined}>
-          {busy ? 'กำลังบันทึก…' : failure?.retry === true ? 'ลองใหม่' : failure?.revision !== undefined ? 'บันทึกอีกครั้ง' : label}
-        </button>
-      )}
-    </div>
-  );
-}
 
 function CompleteSheet(props: SheetProps) {
   const { card, live, onClose } = props;
@@ -164,38 +83,6 @@ function TakeOverSheet(props: SheetProps) {
         <Buttons command={command} label="รับแทน" onClose={onClose} />
       </form>
     </Sheet>
-  );
-}
-
-/** Read when the sheet opens, and again on “ลองใหม่”. */
-function useRead<T>(read: () => Promise<T>): { readonly data: T | undefined; readonly failed: boolean; readonly retry: () => void } {
-  const [data, setData] = useState<T>();
-  const [failed, setFailed] = useState(false);
-  const [turn, setTurn] = useState(0);
-  useEffect(() => {
-    let open = true;
-    setFailed(false);
-    read().then(
-      (found) => open && setData(found),
-      () => open && setFailed(true),
-    );
-    return () => {
-      open = false;
-    };
-  }, [read, turn]);
-  return { data, failed, retry: useCallback(() => setTurn((value) => value + 1), []) };
-}
-
-function ReadFailed({ children, onRetry }: { readonly children: string; readonly onRetry: () => void }) {
-  return (
-    <div className="gm-notice gm-notice--warning" role="alert">
-      <p>{children}</p>
-      <div>
-        <button type="button" className="gm-btn gm-btn--secondary" onClick={onRetry}>
-          โหลดอีกครั้ง
-        </button>
-      </div>
-    </div>
   );
 }
 
@@ -460,7 +347,7 @@ function WaitSheet(props: SheetProps) {
   );
 }
 
-const SHEETS = { complete: CompleteSheet, wait: WaitSheet, take_over: TakeOverSheet, assign: AssignSheet } as const satisfies Readonly<Record<SheetKind, (props: SheetProps) => ReactNode>>;
+const SHEETS = { complete: CompleteSheet, wait: WaitSheet, take_over: TakeOverSheet, assign: AssignSheet, repair_details: RepairDetailsSheet } as const satisfies Readonly<Record<SheetKind, (props: SheetProps) => ReactNode>>;
 
 export function ActionSheet({ kind, ...props }: SheetProps & { readonly kind: SheetKind }) {
   const Shown = SHEETS[kind];

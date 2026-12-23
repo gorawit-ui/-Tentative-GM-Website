@@ -199,7 +199,7 @@ test('commands (off in Phase 1): a menu beside the link by mouse and keyboard; n
 test.describe('in the real board', () => {
   test.use({ baseURL: APP });
 
-  const stored = { 'GM-0427': { priority: 'very_urgent', topic: 'asset_maintenance', location_id: 'loc-fac17' }, 'GM-0431': { category: 'purchasing_bills', topic: 'purch_supplies', assignee_id: 'u03.ploy@tdfb.co', assignee_label: 'คุณพลอย' }, 'GM-0405': { category: 'documents_admin', topic: 'admin_hr', priority: 'important', is_confidential: true, assignee_id: 'u03.ton@tdfb.co', assignee_label: 'คุณต้น' } } as const;
+  const stored = { 'GM-0427': { priority: 'very_urgent', topic: 'asset_maintenance', has_repair_details: true, location_id: 'loc-fac17' }, 'GM-0431': { category: 'purchasing_bills', topic: 'purch_supplies', assignee_id: 'u03.ploy@tdfb.co', assignee_label: 'คุณพลอย' }, 'GM-0405': { category: 'documents_admin', topic: 'admin_hr', priority: 'important', is_confidential: true, assignee_id: 'u03.ton@tdfb.co', assignee_label: 'คุณต้น' } } as const;
 
   test('three cards without a warning in full on 390×844; no SLA, no buttons', async ({ page }) => {
     const prefix = `GM-9${test.info().project.name.replace(/\D/g, '').charAt(1)}`;

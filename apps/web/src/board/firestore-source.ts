@@ -1,8 +1,8 @@
 // U03 — the GM board's queries (@gm/contracts) on Firestore: a listener for each live section, one read
 // per page for the closed-jobs list. GM only by the Rules, whatever the menu shows.
-import { Timestamp, collection, getDocsFromServer, limit, onSnapshot, orderBy, query, startAfter, where, type QueryConstraint, type QueryDocumentSnapshot } from 'firebase/firestore';
-import type { BoardQuery } from '@gm/contracts';
-import type { PresenceKind } from '@gm/domain';
+import { Timestamp, collection, doc, getDocFromServer, getDocsFromServer, limit, onSnapshot, orderBy, query, startAfter, where, type QueryConstraint, type QueryDocumentSnapshot } from 'firebase/firestore';
+import { repairDetailsOf, type BoardQuery, type RepairDetailsDocument } from '@gm/contracts';
+import type { PresenceKind, RepairDetails } from '@gm/domain';
 import { apiCall } from '../api-client';
 import { db } from '../firebase';
 import { snapshotCalendar, type CalendarSnapshot, type IsoWeekday } from '@gm/time';
@@ -88,15 +88,24 @@ export interface GmMember {
 
 export const readGmMembers = async (): Promise<readonly GmMember[]> => (await apiCall<{ readonly items: readonly GmMember[] }>('GET', '/api/gm/members')).items;
 
+/** M05: the details of a repair job, read when its sheet opens and kept nowhere. GM only by the Rules. */
+export async function readRepairDetails(requestId: string): Promise<{ readonly details: RepairDetails; readonly locationId: string | undefined }> {
+  const [detail, summary] = await Promise.all(['gm_request_details', 'gm_request_summaries'].map((name) => getDocFromServer(doc(db, name, requestId))));
+  const place: unknown = summary?.get('location_id');
+  return { details: repairDetailsOf(detail?.get('repair_details') as RepairDetailsDocument | undefined), locationId: typeof place === 'string' ? place : undefined };
+}
+
 export interface Place {
   readonly id: string;
   readonly label: string;
+  /** Closed: old jobs still name it, no job is given it. */
+  readonly closed?: boolean;
 }
 
 /** Every location in the Admin's order, closed ones included (old jobs still name them). */
 export async function readPlaces(): Promise<readonly Place[]> {
   const { docs } = await getDocsFromServer(query(collection(db, 'locations'), orderBy('order'), limit(200)));
-  return docs.map((document) => ({ id: document.id, label: String(document.get('label') ?? document.id) }));
+  return docs.map((document) => ({ id: document.id, label: String(document.get('label') ?? document.id), ...(document.get('active') === true ? {} : { closed: true }) }));
 }
 
 export async function readCompanyCalendar(): Promise<CalendarSnapshot> {

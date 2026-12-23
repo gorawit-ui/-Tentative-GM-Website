@@ -42,6 +42,7 @@ export {
   type ReasonPayload,
   type ReportNotResolvedPayload,
   type RevisionedPayload,
+  type SetRepairDetailsPayload,
   type CreateGmTaskPayload,
   type CreateMaintenancePayload,
   type CreateOnBehalfPayload,
@@ -75,6 +76,7 @@ export {
   type RequestRecord,
   type WaitingOnDocument,
 } from './request-document';
+export { REPAIR_DETAIL_KEYS, gmRepairSummary, repairDetailsDocument, repairDetailsOf, type GmRepairSummary, type RepairDetailsDocument } from './repair-details';
 export {
   PRIVATE_REQUEST_FIELDS,
   PUBLIC_WAITING_LABELS,

@@ -44,7 +44,7 @@ export function ownerInitial(name: string): string | undefined {
 
 export const JobCard = memo(function JobCard({ card, placeName, now, calendar, showStatus = false, sla, actions = [], onAction, saving = false, facts = [] }: JobCardProps) {
   const signals = cardSignals(card, now, calendar);
-  const topic = card.topic === undefined ? undefined : TOPICS[card.topic]?.trelloName;
+  const topic = [card.topic === undefined ? undefined : TOPICS[card.topic]?.trelloName, card.repairType].filter((part) => part !== undefined).join(' · ');
   const place = placeOnCard(card, placeName);
   const slaShown = sla !== undefined && sla !== 'unset';
   const owner = card.assigneeId === undefined ? undefined : (card.assigneeLabel ?? 'ไม่ทราบชื่อ');
@@ -90,7 +90,7 @@ export const JobCard = memo(function JobCard({ card, placeName, now, calendar, s
       )}
       <div className="gm-job-about">
         <CategoryName category={card.category} />
-        {topic !== undefined && <span>{topic}</span>}
+        {topic !== '' && <span>{topic}</span>}
         {place !== undefined && (
           <span className="gm-job-place">
             <Icon name="location" />

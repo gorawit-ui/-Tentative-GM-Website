@@ -21,6 +21,7 @@ import {
   type SensitivitySubject,
   type TopicCode,
 } from '@gm/domain';
+import { REPAIR_DETAIL_KEYS, type RepairDetailsDocument } from './repair-details';
 import {
   ContractRejected,
   enumField,
@@ -57,6 +58,7 @@ export const COMMAND_TYPES = [
   'release_hold',
   'coordinate_request',
   'set_request_labels',
+  'set_repair_details',
   'enter_waiting',
   'change_waiting_party',
   'follow_up',
@@ -85,6 +87,8 @@ export const LIFECYCLE_COMMAND_TYPES = [
   // M01: a technician was arranged; the topic and priority of an open request (FU-61).
   'coordinate_request',
   'set_request_labels',
+  // M05: the details of a repair job (GM only).
+  'set_repair_details',
 ] as const satisfies readonly CommandType[];
 export type LifecycleCommandType = (typeof LIFECYCLE_COMMAND_TYPES)[number];
 
@@ -214,6 +218,11 @@ export interface SetRequestLabelsPayload extends RevisionedPayload {
   readonly reason?: string;
 }
 
+/** M05: the details and the place as they should be after it; a field left out = none (`repair-details.ts`). */
+export interface SetRepairDetailsPayload extends RevisionedPayload, RepairDetailsDocument {
+  readonly location_id?: string;
+}
+
 /** C3 `waiting_on` as submitted; no default (F3) — the domain refuses a missing or incomplete party. */
 export interface WaitingOnPayload {
   readonly kind?: string;
@@ -284,6 +293,7 @@ export type CommandEnvelope =
   | Envelope<'release_hold', RevisionedPayload>
   | Envelope<'coordinate_request', CoordinateRequestPayload>
   | Envelope<'set_request_labels', SetRequestLabelsPayload>
+  | Envelope<'set_repair_details', SetRepairDetailsPayload>
   | Envelope<'enter_waiting', WaitingPartyPayload>
   | Envelope<'change_waiting_party', WaitingPartyPayload>
   | Envelope<'follow_up', FollowUpPayload>
@@ -481,6 +491,15 @@ function payloadOf(type: CommandType, value: unknown): CommandEnvelope['payload'
         ...optional('topic', Object.hasOwn(payload, 'topic') ? enumField(payload, path, 'topic', TOPIC_CODES) : undefined),
         priority: enumField(payload, path, 'priority', PRIORITIES),
         ...optional('reason', optionalString(payload, path, 'reason')),
+      };
+    }
+    case 'set_repair_details': {
+      const keys = Object.values(REPAIR_DETAIL_KEYS);
+      const payload = strictObject(value, path, ['request_id', 'expected_revision', 'location_id', ...keys]);
+      return {
+        ...revisioned(payload, path),
+        ...optional('location_id', Object.hasOwn(payload, 'location_id') ? idField(payload, path, 'location_id') : undefined),
+        ...Object.fromEntries(keys.flatMap((key) => Object.entries(optional(key, optionalString(payload, path, key))))),
       };
     }
     case 'enter_waiting':

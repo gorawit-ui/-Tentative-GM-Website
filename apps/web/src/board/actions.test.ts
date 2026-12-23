@@ -21,6 +21,14 @@ describe('cardActions', () => {
     expect(offered({ status: 'waiting' })).toEqual(['กลับมาทำ', 'ติดตามแล้ว', 'มอบหมาย']);
     expect(offered({ status: 'on_hold' })).toEqual(['ทำต่อ', 'มอบหมาย']);
   });
+  it('M05: a #ซ่อมบำรุง job also has its details, while it is open', () => {
+    const repair = { topic: 'asset_maintenance' };
+    expect(offered(repair)).toEqual(['รับงาน', 'พักงาน', 'มอบหมาย', 'รายละเอียดช่าง']);
+    expect(offered({ ...repair, status: 'on_hold' })).toEqual(['ทำต่อ', 'มอบหมาย', 'รายละเอียดช่าง']);
+    expect(offered({ ...repair, status: 'completed' })).toEqual([]);
+    expect(offered({ ...repair, revision: undefined })).toEqual([]);
+    expect(cardActions(card(repair), 'me')).toBe(cardActions(card({ ...repair, request_number: 'GM-0002' }), 'me'));
+  });
   it('nothing on a finished job, and nothing without a revision to act on', () => {
     expect(offered({ status: 'completed' })).toEqual([]);
     expect(offered({ status: 'cancelled' })).toEqual([]);
@@ -32,7 +40,7 @@ describe('cardActions', () => {
   it('every command is either sent at once or has a sheet', () => {
     for (const status of REQUEST_STATUSES)
       for (const assignee_id of [undefined, 'other'])
-        for (const { key } of cardActions(card({ status, assignee_id }), 'me')) expect([key, directCommand(key, card()) !== undefined, isSheetKind(key)].slice(1).filter(Boolean), key).toHaveLength(1);
+        for (const { key } of cardActions(card({ status, assignee_id, topic: 'asset_maintenance' }), 'me')) expect([key, directCommand(key, card()) !== undefined, isSheetKind(key)].slice(1).filter(Boolean), key).toHaveLength(1);
   });
   it('what is sent at once is a command the API takes, on the revision shown', () => {
     for (const key of ['accept', 'hold', 'release', 'resume', 'followed_up']) {

@@ -39,6 +39,8 @@ const designJobs = design.jobs.map((job): LabJob => ({
     summary_title: job.title,
     category: categoryOf(job.categoryKey),
     topic: topicOf(job.topic),
+    // The design has no “รอรายละเอียดช่าง” (M05): these are filled in.
+    has_repair_details: true,
     priority: PRIORITIES[Number(job.p.slice(1)) - 1],
     status: job.status,
     is_confidential: 'secret' in job && job.secret === true,
@@ -62,6 +64,9 @@ const longJobs = ([
   { request_number: 'GM-10003', summary_title: 'ผู้รู้กตัญญู ณ ที่นี้ ปั๊มน้ำ กุฏิ ฎีกา ซื้อปุ๋ย ป้ายผู้ใหญ่', category: 'employee_activities', status: 'waiting', stale: true, requester_not_notified: {}, waiting_party_responded: true, waiting_on_label: 'ผู้รับเหมาระบบปรับอากาศและไฟฟ้าอาคารสำนักงาน', waiting_since: at('2026-11-02T10:00:00+07:00'), last_updated_at: at('2026-11-02T10:00:00+07:00') },
   { request_number: 'GM-10004', summary_title: 'รอยืนยัน', category: 'documents_admin', status: 'completed', completed_at: NOW, auto_close_due_at: at('2026-12-28T10:00:00+07:00') },
   { request_number: 'GM-10005', summary_title: 'ยังไม่มีหมวด', category: undefined },
+  // M05: 60 characters typed for “อื่นๆ”, without a space; and the badge while there are no details.
+  { request_number: 'GM-10006', summary_title: 'ซ่อมรั้ว', topic: 'asset_maintenance', has_repair_details: true, repair_type_label: 'VeryLongKindOfRepairTypedWithoutAnySpaceAtAllThatKeepsGoing' },
+  { request_number: 'GM-10007', summary_title: 'ซ่อมแอร์', topic: 'asset_maintenance', status: 'waiting', stale: true, waiting_on_label: 'ผู้รับเหมา', waiting_since: at('2026-11-02T10:00:00+07:00') },
 ] as readonly Readonly<Record<string, unknown>>[]).map((over, index): LabJob => ({
   place: 'อาคารสำนักงานใหญ่ ชั้น 2 ห้องประชุมเล็ก',
   sla: index % 2 === 0 ? 'near' : 'over',

@@ -309,6 +309,19 @@ export {
   type CompanyCalendarContent,
 } from './company-calendar';
 export { accessFor, defaultOwnerIssue, isGmRole, linkDecision, planPersonActive, planPersonRole, type DefaultOwnerIssue, type PersonFacts } from './people-admin';
+export {
+  REPAIR_FIELD_LIMITS,
+  REPAIR_TOPIC,
+  REPAIR_TYPES,
+  awaitsRepairDetails,
+  cleanRepairDetails,
+  isPhoneText,
+  repairTypeLabel,
+  setRepairDetails,
+  suggestRepairType,
+  type RepairDetails,
+  type RepairField,
+} from './repair-details';
 export { MAINTENANCE_SYMPTOMS, OTHER_SYMPTOM_KEY, maintenanceSymptom, repairTitlePreview, type MaintenanceSymptom } from './maintenance-catalog';
 export {
   DEFAULT_PRIORITY,

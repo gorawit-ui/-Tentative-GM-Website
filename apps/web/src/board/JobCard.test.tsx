@@ -10,7 +10,7 @@ import { gmCardOf } from './gm-card';
 
 const NOW = Date.parse('2026-12-23T10:00:00+07:00');
 const CALENDAR: CalendarSnapshot = { timeZone: 'Asia/Bangkok', openWeekdays: [1, 2, 3, 4, 5], holidays: [] };
-const base = { request_number: 'GM-10000', summary_title: 'ซ่อมแอร์', category: 'assets_facilities', topic: 'asset_maintenance', priority: 'very_urgent', status: 'in_progress', is_confidential: false, stale: false, created_at: NOW, last_updated_at: Date.parse('2026-12-23T09:20:00+07:00') };
+const base = { request_number: 'GM-10000', summary_title: 'ซ่อมแอร์', category: 'assets_facilities', topic: 'asset_maintenance', has_repair_details: true, priority: 'very_urgent', status: 'in_progress', is_confidential: false, stale: false, created_at: NOW, last_updated_at: Date.parse('2026-12-23T09:20:00+07:00') };
 const render = (over: Record<string, unknown> = {}, props: Partial<JobCardProps> = {}) =>
   renderToStaticMarkup(
     <MemoryRouter>

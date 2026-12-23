@@ -5,6 +5,7 @@
 // `requests/{id}` (`RequestDocument`) leaves out the watcher list and the confidential note, which live
 // in `gm_request_details/{id}` (`GmRequestDetailDocument`, GM only).
 import type { CalendarSnapshotDocument } from './calendar';
+import type { RepairDetailsDocument } from './repair-details';
 import type { SlaAdjustmentDocument, SlaSnapshotDocument, SlaStandingDocument, StoppedIntervalDocument } from './sla';
 import type {
   RequesterNoticeReason,
@@ -98,6 +99,8 @@ export interface RequestRecord {
   /** “ประสานช่างแล้ว” (Part 6 §6.4.1). */
   readonly coordinate_at?: number;
   readonly stopped_intervals?: readonly StoppedIntervalDocument[];
+  /** M05: of a repair job; the technician's name and phone are GM only (D-TP-51). */
+  readonly repair_details?: RepairDetailsDocument;
 }
 
 /** A06: the GM-only badge as stored (snake_case of `RequesterNoticeIssue`). */
@@ -121,6 +124,7 @@ export const GM_ONLY_REQUEST_FIELDS = [
   'sla_breached_at',
   'coordinate_at',
   'stopped_intervals',
+  'repair_details',
 ] as const satisfies readonly (keyof RequestRecord)[];
 export type GmOnlyRequestField = (typeof GM_ONLY_REQUEST_FIELDS)[number];
 

@@ -221,3 +221,7 @@ dialog.gm-filter-sheet { height: 100dvh; max-height: 100dvh; margin: 0; border: 
   .gm-action-buttons { display: flex; justify-content: flex-end; }
 }
 .gm-action-form .gm-notice p > svg.gm-icon { display: inline-block; vertical-align: text-bottom; }
+/* M05: the details of a repair job. */
+.gm-repair-fields { display: grid; gap: var(--gm-space-3); min-width: 0; margin: 0; padding: 0; border: 0; }
+.gm-repair-suggest { justify-self: start; }
+.gm-action-hint > svg.gm-icon { display: inline-block; width: 16px; height: 16px; vertical-align: text-bottom; }

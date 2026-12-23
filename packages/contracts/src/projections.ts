@@ -21,6 +21,7 @@ import {
   watcherCount,
   type RequestSummaryDocument,
 } from './request-summary';
+import { gmRepairSummary, type GmRepairSummary } from './repair-details';
 import { gmSlaSummary, type GmSlaSummary } from './sla';
 import { toViewerJobDocument, viewerDisclosureOf, type ViewerJobDocument } from './viewer-jobs';
 
@@ -34,7 +35,7 @@ export interface ProjectionContext {
   readonly personTeamLabel: (personId: string) => string | undefined;
 }
 
-export interface GmRequestSummaryDocument {
+export interface GmRequestSummaryDocument extends Partial<GmRepairSummary> {
   readonly request_id: string;
   readonly request_number: string;
   /** U04: the revision a GM acts on from the board (`expected_revision`); GM only. */
@@ -194,6 +195,8 @@ export function toGmRequestSummaryDocument(
     // D-A13-2: “มีอัปเดตใหม่” on the GM side (a watcher’s note); never in the public summary.
     ...(request.gm_activity_seq === undefined ? {} : { gm_activity_seq: request.gm_activity_seq }),
     ...(sla === undefined ? {} : { sla }),
+    // M05: the kind and whether there are details; the technician stays in gm_request_details.
+    ...gmRepairSummary(request.repair_details),
   } as GmRequestSummaryDocument;
 }
 

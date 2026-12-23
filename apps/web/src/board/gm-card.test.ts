@@ -97,3 +97,15 @@ describe('M03: SLA time and age', () => {
     expect(jobAge(gmCardOf('r1', base), NOW, undefined)).toBeUndefined();
   });
 });
+
+describe('M05: the details of a repair job', () => {
+  const repair = { topic: 'asset_maintenance' };
+  it('“รอรายละเอียดช่าง” last, until someone wrote any of them or the job ended', () => {
+    expect(signals(repair)).toEqual(['รอรายละเอียดช่าง']);
+    expect(signals({ ...repair, status: 'on_hold', hold_started_at: NOW }).at(-1)).toBe('รอรายละเอียดช่าง');
+    expect(signals({ ...repair, has_repair_details: true })).toEqual([]);
+    expect(signals({ topic: 'asset_it' })).toEqual([]);
+    expect(signals({ ...repair, status: 'completed', closed_at: NOW })).not.toContain('รอรายละเอียดช่าง');
+  });
+  it('the kind by its words', () => expect(gmCardOf('r1', { ...base, repair_type_label: 'แอร์' }).repairType).toBe('แอร์'));
+});

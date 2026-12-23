@@ -1,7 +1,7 @@
 // U03 — one `gm_request_summaries` document as a card of the GM board, and the short lines the card says
 // about it. Decisions use the raw times (@gm/time); the text is rounded down by the shared formatter (F4).
 // Stored instants are Timestamps; the domain works in epoch milliseconds.
-import { DEFAULT_PRIORITY, PRIORITIES, isStaleNow, slaDisplayNow, type BoardCard, type GmCategory, type Priority, type RequestStatus, type SlaDisplay, type SlaStanding, type TopicCode } from '@gm/domain';
+import { DEFAULT_PRIORITY, PRIORITIES, awaitsRepairDetails, isStaleNow, slaDisplayNow, type BoardCard, type GmCategory, type Priority, type RequestStatus, type SlaDisplay, type SlaStanding, type TopicCode } from '@gm/domain';
 import { STALE_AFTER_MS, businessDuration, formatBusinessDuration, formatThaiDateTime, type CalendarSnapshot, type Instant } from '@gm/time';
 import type { IconName } from '../components/Icon';
 
@@ -17,6 +17,10 @@ export interface GmCard extends BoardCard {
   readonly awaitingConfirmation: boolean;
   readonly autoCloseDueAt?: Instant | undefined;
   readonly requesterNotNotified: boolean;
+  /** M05: someone wrote the details of the repair (never who the technician is). */
+  readonly hasRepairDetails: boolean;
+  /** “แอร์”, or what the GM typed. */
+  readonly repairType?: string | undefined;
   /** M01; absent = “ยังไม่กำหนด SLA”. */
   readonly sla?: Pick<SlaStanding, 'clock' | 'nearAt' | 'dueAt' | 'overdueAt' | 'breachedAt'> | undefined;
 }
@@ -91,12 +95,14 @@ export function gmCardOf(requestId: string, data: Readonly<Record<string, unknow
     autoCloseDueAt: instant(data.auto_close_due_at),
     // Stored as why and since when (A06), present only while the requester has not been told.
     requesterNotNotified: typeof data.requester_not_notified === 'object' && data.requester_not_notified !== null,
+    hasRepairDetails: data.has_repair_details === true,
+    repairType: text(data.repair_type_label),
     sla: slaOf(data.sla),
   };
 }
 
 export interface CardSignal {
-  readonly kind: 'not_notified' | 'party_responded' | 'stale' | 'waiting' | 'held' | 'awaiting' | 'ended';
+  readonly kind: 'not_notified' | 'party_responded' | 'stale' | 'waiting' | 'held' | 'awaiting' | 'ended' | 'repair_details';
   readonly icon: IconName;
   readonly text: string;
 }
@@ -126,5 +132,7 @@ export function cardSignals(card: GmCard, now: Instant, calendar: CalendarSnapsh
     signals.push({ kind: 'awaiting', icon: 'clock', text: `รอผู้ขอยืนยัน${card.autoCloseDueAt === undefined ? '' : ` · ปิดอัตโนมัติ ${formatThaiDateTime(card.autoCloseDueAt)}`}` });
   if (card.closedAt !== undefined && card.status === 'completed') signals.push({ kind: 'ended', icon: 'circle-check', text: `ปิดเมื่อ ${formatThaiDateTime(card.closedAt)}` });
   if (card.cancelledAt !== undefined && card.status === 'cancelled') signals.push({ kind: 'ended', icon: 'circle-x', text: `ยกเลิกเมื่อ ${formatThaiDateTime(card.cancelledAt)}` });
+  // D-TP-51: nobody wrote what is broken or who repairs it yet.
+  if (awaitsRepairDetails(card)) signals.push({ kind: 'repair_details', icon: 'repair', text: 'รอรายละเอียดช่าง' });
   return signals;
 }

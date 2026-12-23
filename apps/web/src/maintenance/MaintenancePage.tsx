@@ -65,7 +65,7 @@ function JobRow({ card, context: { now, calendar, me, saving, run } }: { readonl
     <tr data-testid="job-card" data-request={card.requestId} aria-busy={busy || undefined}>
       <th scope="row">
         <Link to={requestPath(card.requestId)} className="gm-mt-title">
-          {card.title} <span className="gm-mt-number">{card.number}</span>
+          {card.title} <span className="gm-mt-number">{card.repairType === undefined ? card.number : `${card.number} · ${card.repairType}`}</span>
         </Link>
         {card.isConfidential && <ConfidentialBadge />}
       </th>
