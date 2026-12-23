@@ -95,7 +95,7 @@ export function routeOf(pathname: string, search: string): AppRoute {
   const qr = /^\/q\/([^/]+)$/.exec(pathname);
   if (qr?.[1] !== undefined) return { area: 'repair', qrId: safeDecode(qr[1]) };
   const detail = /^\/requests\/([^/]+)$/.exec(pathname);
-  if (detail?.[1] !== undefined) return { area: 'request_detail', requestId: decodeURIComponent(detail[1]) };
+  if (detail?.[1] !== undefined) return { area: 'request_detail', requestId: safeDecode(detail[1]) };
   const admin = /^\/admin\/([^/]+)$/.exec(pathname);
   const section = ADMIN_SECTIONS.find((candidate) => candidate === admin?.[1]);
   if (section !== undefined) return { area: 'admin', section };

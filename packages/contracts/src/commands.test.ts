@@ -57,6 +57,7 @@ describe('parseCommand — valid commands come back as fresh typed objects', () 
       'create_on_behalf',
       'create_gm_task',
       'watch_request',
+      'add_comment',
       'accept_request',
       'assign_request',
       'delegate_request',
@@ -87,6 +88,7 @@ describe('parseCommand — valid commands come back as fresh typed objects', () 
     ['create_gm_task', GM_TASK],
     ['create_on_behalf', ON_BEHALF],
     ['watch_request', WATCH],
+    ['add_comment', { command_id: WATCH.command_id, type: 'add_comment', payload: { request_id: 'req-1', text: 'ช่างนัดพรุ่งนี้' } }],
   ])('%s', (_type, body) => {
     const parsed = parseCommand(JSON.parse(JSON.stringify(body)));
     expect(parsed).toEqual(body);

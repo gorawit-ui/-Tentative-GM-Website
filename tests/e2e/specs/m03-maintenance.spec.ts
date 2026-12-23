@@ -90,6 +90,9 @@ test('GM: by topic then place; each number lists exactly its jobs; filters chang
   // Coming back from a job finds the filter as it was.
   await cards(page).first().getByRole('link').first().click();
   await expect(page).toHaveURL(/\/requests\//);
+  // Only the board's side of these jobs was written: the API knows no such job (U06).
+  await expect(page.getByRole('heading', { level: 1, name: 'เปิดงานนี้ไม่ได้' })).toBeVisible();
+  expect(problems.splice(0)).toEqual([expect.stringContaining('404')]);
   await page.goBack();
   await expect(cards(page)).toHaveCount(2);
   await page.getByRole('button', { name: /เอาตัวกรอง สถานที่/ }).click();

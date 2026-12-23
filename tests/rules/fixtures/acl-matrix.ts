@@ -264,6 +264,7 @@ export function seedDocuments(): ReadonlyMap<string, object> {
     }
   }
   docs.set(`access/${OTHER_UID}`, { person_id: OTHER_PERSON_ID, role: 'requester', enabled: true });
+  docs.set(`gm_seen/${personOf('gm_staff')}/requests/${GENERAL_REQUEST_ID}`, { seq: 0, at: T0 });
   docs.set(`user_state/${OTHER_PERSON_ID}/requests/${GENERAL_REQUEST_ID}`, { type: 'requester', last_seen_activity_seq: 0 });
   const singles: Record<string, Readonly<Record<string, unknown>>> = {
     [`gm_profiles/${personOf('gm_staff')}`]: { presence_status: { kind: 'off_site' }, focus_request_id: SECRET_REQUEST_ID },
@@ -505,6 +506,11 @@ export const RESOURCES: readonly AclResource[] = [
     'ตัวนับอีเมลที่ส่ง (A08, Part 6 §6.10: เพดานของแอป 30 ฉบับ/นาที, 500 ฉบับ/วัน): worker เท่านั้น — client ทุก role ปฏิเสธ',
   ),
   deniedEverywhere(
+    'gm_seen',
+    `gm_seen/${personOf('gm_staff')}/requests/${GENERAL_REQUEST_ID}`,
+    'GM คนนี้เปิดอ่านงานถึงไหนแล้ว (U06/FU-50, จุด “มีอัปเดตใหม่” ฝั่ง GM): ผ่าน API ของเจ้าของเท่านั้น — client ทุก role ปฏิเสธ',
+  ),
+  deniedEverywhere(
     'trello_boards',
     'trello_boards/abcd1234abcd1234abcd1234',
     'ทะเบียนบอร์ด Trello + แผนที่ label ID ต่อบอร์ด (TP05, D-TP-13/14): GM Admin ตั้งผ่าน API เท่านั้น — client ทุก role ปฏิเสธ (ไม่มี ID/ชื่อบอร์ดส่วนตัวหลุดไปหน้าเว็บ)',
@@ -583,6 +589,7 @@ const RESOURCE_PATTERNS: Readonly<Record<string, string>> = {
   'renewal_items.cycles': 'renewal_items/{id}/cycles/{cycle_id}',
   system_counters: 'system_counters/{id}',
   trello_boards: 'trello_boards/{board_id}',
+  gm_seen: 'gm_seen/{person_id}/requests/{id}',
   unknown_collection: 'path อื่นที่ไม่มีกติกา',
 };
 

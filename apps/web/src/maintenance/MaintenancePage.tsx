@@ -3,7 +3,7 @@
 // on a wide screen, the board's own cards below that; the commands are the board's (U04). GM only by the
 // Rules — other people get ViewerMaintenancePage, which reads other data.
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import {
   BOARD_NONE,
   MAINTENANCE_CATEGORY,
@@ -26,7 +26,8 @@ import { JobCard, Owners } from '../board/JobCard';
 import { cardActions } from '../board/actions';
 import { MAINTENANCE_STATE_KEY, loadBoardState, saveBoardState } from '../board/board-state';
 import { cardSignals, cardSla, jobAge, slaDetail, type GmCard } from '../board/gm-card';
-import { useBoardFeed, useBoardNames } from '../board/use-board';
+import { useBoardFeed, useBoardNames, useUnread } from '../board/use-board';
+import { searchedAt, useListMemory } from '../components/list-memory';
 import { useCardCommands, type CardCommands } from '../board/use-commands';
 import { ConfidentialBadge, PriorityBadge, SlaBadge, StatusBadge } from '../components/Badges';
 import { Icon } from '../components/Icon';
@@ -47,6 +48,7 @@ interface RowContext {
   readonly me: string;
   readonly saving: CardCommands['saving'];
   readonly run: CardCommands['run'];
+  readonly unread: (card: GmCard) => boolean;
   readonly table: boolean;
 }
 
@@ -56,10 +58,10 @@ function countsText(counts: MaintenanceCounts): string {
   return [`${counts.all} งาน`, ...some('เกิน SLA', counts.over), ...some('ใกล้ครบ', counts.near), ...some('พัก', counts.on_hold)].join(' · ');
 }
 
-function JobRow({ card, context: { now, calendar, me, saving, run } }: { readonly card: GmCard; readonly context: RowContext }) {
+function JobRow({ card, context: { now, calendar, me, saving, run, unread } }: { readonly card: GmCard; readonly context: RowContext }) {
   const busy = saving.has(card.requestId);
   const actions = cardActions(card, me);
-  const signals = cardSignals(card, now, calendar);
+  const signals = cardSignals(card, now, calendar, unread(card));
   const detail = slaDetail(card, now);
   const sla = cardSla(card, now);
   return (
@@ -161,6 +163,7 @@ function TopicSection({ topic, context }: { readonly topic: MaintenanceTopic<GmC
                     facts={factsOf(card, context)}
                     actions={cardActions(card, context.me)}
                     saving={context.saving.has(card.requestId)}
+                    unread={context.unread(card)}
                     onAction={context.run}
                   />
                 </li>
@@ -179,7 +182,8 @@ export function MaintenancePage() {
   const board = useBoardFeed(MAINTENANCE_CATEGORY);
   const { places, calendar } = useBoardNames();
   const table = useMinWidth(1280);
-  const [filter, setFilter] = useState<BoardFilter>(() => loadBoardState(sessionStorage, me, MAINTENANCE_STATE_KEY).filter);
+  const { key } = useLocation();
+  const [filter, setFilter] = useState<BoardFilter>(() => ({ ...loadBoardState(sessionStorage, me, MAINTENANCE_STATE_KEY).filter, text: searchedAt(key) }));
   const [focus, setFocus] = useState<MaintenanceFocus>('all');
   const [sheetOpen, setSheetOpen] = useState(false);
   const filterButton = useRef<HTMLButtonElement>(null);
@@ -187,6 +191,8 @@ export function MaintenancePage() {
 
   const { cards, now } = board;
   const commands = useCardCommands(cards);
+  const unread = useUnread(cards);
+  useListMemory(board.ready, filter.text);
   const { sheet } = commands;
   const notLive = useNotLive(board);
   const placeNames = useMemo(() => new Map(places.map((place) => [place.id, place.label])), [places]);
@@ -208,7 +214,7 @@ export function MaintenancePage() {
     ['near', 'ใกล้ครบ SLA'],
     ['on_hold', 'พักไว้ (Hold)'],
   ];
-  const context: RowContext = { now, calendar, placeNames, me, saving: commands.saving, run: commands.run, table };
+  const context: RowContext = { now, calendar, placeNames, me, saving: commands.saving, run: commands.run, unread, table };
 
   let body: ReactNode;
   if (!board.ready) body = <FeedLoading notLive={notLive} />;

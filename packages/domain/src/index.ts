@@ -144,6 +144,7 @@ export {
   requestNumberPrefix,
   type DeploymentEnvironment,
 } from './request-number';
+export { MAX_COMMENT_CHARS, commentOn } from './comments';
 export { watchRequest, type WatchOutcome, type WatchState } from './watch';
 export {
   DUPLICATE_OPEN_STATUSES,

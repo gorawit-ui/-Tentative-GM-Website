@@ -7,7 +7,7 @@ import { apiCall } from '../api-client';
 import { db } from '../firebase';
 import { snapshotCalendar, type CalendarSnapshot, type IsoWeekday } from '@gm/time';
 import type { FeedPage, Listen } from './board-feed';
-import { gmCardOf } from './gm-card';
+import { gmCardOf, type GmCard } from './gm-card';
 
 export type Cursor = QueryDocumentSnapshot;
 
@@ -88,12 +88,27 @@ export interface GmMember {
 
 export const readGmMembers = async (): Promise<readonly GmMember[]> => (await apiCall<{ readonly items: readonly GmMember[] }>('GET', '/api/gm/members')).items;
 
+/** U06: one job of the board, live while its own page is open; undefined = there is none. */
+export const listenToJob = (requestId: string, next: (card: GmCard | undefined) => void, fail: () => void): (() => void) =>
+  onSnapshot(
+    doc(db, 'gm_request_summaries', requestId),
+    (snapshot) => {
+      // From the cache only the job itself says something; “not there” is the server's to say.
+      if (snapshot.exists()) next(gmCardOf(snapshot.id, snapshot.data()));
+      else if (!snapshot.metadata.fromCache) next(undefined);
+    },
+    () => fail(),
+  );
+
 /** M05: the details of a repair job, read when its sheet opens and kept nowhere. GM only by the Rules. */
 export async function readRepairDetails(requestId: string): Promise<{ readonly details: RepairDetails; readonly locationId: string | undefined }> {
   const [detail, summary] = await Promise.all(['gm_request_details', 'gm_request_summaries'].map((name) => getDocFromServer(doc(db, name, requestId))));
   const place: unknown = summary?.get('location_id');
   return { details: repairDetailsOf(detail?.get('repair_details') as RepairDetailsDocument | undefined), locationId: typeof place === 'string' ? place : undefined };
 }
+
+/** U06 / FU-50: how far this GM has read each job. */
+export const readGmSeen = async (): Promise<Readonly<Record<string, number>>> => (await apiCall<{ readonly seen: Readonly<Record<string, number>> }>('GET', '/api/gm/seen')).seen;
 
 export interface Place {
   readonly id: string;

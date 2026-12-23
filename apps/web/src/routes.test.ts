@@ -12,6 +12,7 @@ describe('routeOf', () => {
     ['/requests/new', '?type=gm_task&origin=gm_initiated', { area: 'gm_create' }],
     ['/requests/new', '?type=maintenance&origin=gm_on_behalf', { area: 'gm_on_behalf' }],
     ['/requests/req-0427', '', { area: 'request_detail', requestId: 'req-0427' }],
+    ['/requests/%E0%A4%A', '', { area: 'request_detail', requestId: '%E0%A4%A' }],
     ['/board', '', { area: 'board' }],
     ['/board/history', '?status=completed', { area: 'board', history: 'completed' }],
     ['/board/history', '?status=cancelled', { area: 'board', history: 'cancelled' }],

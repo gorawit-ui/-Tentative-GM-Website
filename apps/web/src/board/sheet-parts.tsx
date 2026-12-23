@@ -74,15 +74,15 @@ export function NotSaved({ failure, live }: { readonly failure: Failure | undefi
   );
 }
 
-export function Buttons({ command, label, onClose, blocked = false }: { readonly command: Pick<ReturnType<typeof useSheetCommand>, 'busy' | 'failure' | 'over'>; readonly label: string; readonly onClose: () => void; readonly blocked?: boolean }) {
+export function Buttons({ command, label, onClose, blocked = false, danger = false, dismiss = 'ยกเลิก' }: { readonly command: Pick<ReturnType<typeof useSheetCommand>, 'busy' | 'failure' | 'over'>; readonly label: string; readonly onClose: () => void; readonly blocked?: boolean; readonly danger?: boolean; readonly dismiss?: string }) {
   const { busy, failure, over } = command;
   return (
     <div className="gm-action-buttons">
       <button type="button" className="gm-btn gm-btn--secondary" disabled={busy} onClick={onClose}>
-        {over ? 'ปิด' : 'ยกเลิก'}
+        {over ? 'ปิด' : dismiss}
       </button>
       {!over && (
-        <button type="submit" className="gm-btn gm-btn--primary" aria-disabled={busy || blocked || undefined}>
+        <button type="submit" className={danger ? 'gm-btn gm-btn--danger' : 'gm-btn gm-btn--primary'} aria-disabled={busy || blocked || undefined}>
           {busy ? 'กำลังบันทึก…' : failure?.retry === true ? 'ลองใหม่' : failure?.revision !== undefined ? 'บันทึกอีกครั้ง' : label}
         </button>
       )}

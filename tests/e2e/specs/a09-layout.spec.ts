@@ -28,7 +28,7 @@ const PAGES: readonly PageCase[] = [
   { name: 'home', as: 'requester', path: '/', heading: 'วันนี้ให้ GM ช่วยเรื่องอะไร?' },
   { name: 'my requests', as: 'requester', path: '/my-requests', heading: 'คำขอของฉัน' },
   { name: 'repair form', as: 'requester', path: '/requests/new?type=maintenance&origin=requester', heading: 'แจ้งซ่อม' },
-  { name: 'request detail', as: 'requester', path: '/requests/req-a09-0001', heading: 'รายละเอียดงาน' },
+  { name: 'request detail', as: 'requester', path: '/requests/req-a09-0001', heading: 'เปิดงานนี้ไม่ได้' },
   { name: 'job list', as: 'requester', path: '/jobs', heading: 'รายการงาน' },
   { name: 'maintenance', as: 'requester', path: '/maintenance', heading: 'งานซ่อมบำรุง' },
   { name: 'team', as: 'requester', path: '/team', heading: 'ติดต่อทีม GM' },
@@ -74,6 +74,8 @@ for (const account of [undefined, 'requester', 'admin', 'disabled', 'new'] as co
     }
     for (const item of cases) {
       await visit(page, item);
+      // U06: no such job, and the API says so.
+      if (item.name === 'request detail') expect(problems.splice(0)).toEqual([expect.stringContaining('404')]);
       expect(await horizontalOverflow(page), `${item.name}: horizontal scroll`).toBeLessThanOrEqual(0);
       expect(await smallTargets(page), `${item.name}: targets under 44px`).toEqual([]);
       const nav = await bottomNavBox(page);

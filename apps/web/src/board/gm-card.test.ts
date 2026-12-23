@@ -29,6 +29,13 @@ describe('gmCardOf', () => {
 });
 
 describe('cardSignals', () => {
+  it('U06: something new to read comes first; a job stored before that has none', () => {
+    const card = gmCardOf('r1', { ...base, requester_not_notified: { reason: 'x', at: NOW }, gm_activity_seq: 2 });
+    expect(card.gmActivitySeq).toBe(2);
+    expect(gmCardOf('r1', base).gmActivitySeq).toBe(0);
+    expect(cardSignals(card, NOW, CALENDAR, true).map((signal) => signal.text)).toEqual(['มีอัปเดตใหม่', 'ผู้ขอยังไม่ได้รับแจ้ง']);
+  });
+
   it('nothing to say about a fresh job', () => expect(signals({})).toEqual([]));
 
   it('stale in business days; without the calendar the words stay, without a number', () => {

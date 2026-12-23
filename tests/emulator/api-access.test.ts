@@ -25,16 +25,19 @@ import {
   listHistory,
   listWaitingIntervals,
   listMyRequests,
+  markGmSeen,
   markSeen,
   previewRelated,
   previewWaiting,
   readViewerCounts,
   readGmMembers,
+  readGmSeen,
+  readJobPage,
   readWorkCalendar,
 } from '../../apps/api/src/endpoints/index';
 import { readTrelloRegistry } from '../../apps/api/src/admin/reads';
 import { readSlaPolicies } from '../../apps/api/src/admin/sla';
-import { GENERAL_REQUEST_ID, SAMPLE_REQUESTS, SECRET_REQUEST_ID, SUBJECTS, SUBJECT_KEYS, accessViewerOf, seedDocuments, type SubjectKey } from '../rules/fixtures/acl-matrix';
+import { GENERAL_REQUEST_ID, GM_SUBJECTS, SAMPLE_REQUESTS, SECRET_REQUEST_ID, SUBJECTS, SUBJECT_KEYS, accessViewerOf, seedDocuments, type SubjectKey } from '../rules/fixtures/acl-matrix';
 import { API_ENDPOINTS, apiCells, type ApiEndpoint } from '../rules/fixtures/api-matrix';
 import { blockedHosts } from '../rules/network-guard';
 import { apiHarness, captureLogs, clearAuth, type ApiHarness, type LogCapture } from './support/api-harness';
@@ -219,6 +222,12 @@ async function call(endpoint: ApiEndpoint, token: string | undefined): Promise<u
       return previewRelated(deps, token, requestId, { person_ids: [] });
     case 'gm_history':
       return listGmHistory(deps, token, requestId);
+    case 'job_page':
+      return readJobPage(deps, token, requestId);
+    case 'gm_seen':
+      return readGmSeen(deps, token);
+    case 'gm_seen_mark':
+      return markGmSeen(deps, token, requestId, 0);
   }
 }
 
@@ -306,6 +315,20 @@ describe('every subject × every read/file endpoint matches the API matrix', () 
             expect(expiresSeconds(result.url!)).toBe(String(VIEW_URL_TTL_SECONDS));
             expect(result.expires_at).toBe(NOW + VIEW_URL_TTL_SECONDS * 1000);
             break;
+          case 'job_page':
+            if (cell.endpoint.key === 'job_page.title' && !GM_SUBJECTS.includes(key)) expect(result).toEqual({ access: 'summary', job: expect.objectContaining({ request_id: cell.endpoint.requestId }) });
+            else expect(result).toMatchObject({ request_id: cell.endpoint.requestId, access: GM_SUBJECTS.includes(key) ? 'gm' : 'detail' });
+            expect(Object.hasOwn(result, 'gm')).toBe(GM_SUBJECTS.includes(key));
+            // A person's ID is an e-mail: names only.
+            expect(JSON.stringify(result)).not.toContain('@');
+            break;
+          case 'gm_seen':
+            // The caller's own marks, not another GM's.
+            expect(result).toEqual({ seen: key === 'gm_staff' ? { [GENERAL_REQUEST_ID]: 0 } : {} });
+            break;
+          case 'gm_seen_mark':
+            expect(result).toEqual({ seen: 0 });
+            break;
           case 'mark_seen':
             expect(result).toMatchObject({ last_seen_activity_seq: 0 });
             break;
@@ -327,7 +350,7 @@ describe('every subject × every read/file endpoint matches the API matrix', () 
   });
 
   it('covers every endpoint of the matrix', () => {
-    expect(new Set(API_ENDPOINTS.map((endpoint) => endpoint.kind)).size).toBe(18);
+    expect(new Set(API_ENDPOINTS.map((endpoint) => endpoint.kind)).size).toBe(21);
   });
 });
 

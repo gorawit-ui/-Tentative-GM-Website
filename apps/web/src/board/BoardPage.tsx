@@ -3,7 +3,7 @@
 // by place; one filter for all of them. The usual commands of a job are on its card (U04); the rest are on
 // its own page (U06).
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import {
   BOARD_NONE,
   NO_BOARD_FILTER,
@@ -20,6 +20,7 @@ import { StatusName } from '../components/Badges';
 import { Icon, type IconName } from '../components/Icon';
 import { PageState } from '../components/PageState';
 import { Toast } from '../components/Toast';
+import { searchedAt, useListMemory } from '../components/list-memory';
 import { useMinWidth } from '../components/use-min-width';
 import { CreateTaskLink } from '../create/CreateTaskLink';
 import { STATUS_LABELS } from '../labels';
@@ -33,7 +34,7 @@ import { JobCard } from './JobCard';
 import { loadBoardState, saveBoardState, type BoardView } from './board-state';
 import { cardSla, type GmCard } from './gm-card';
 import { useCardCommands, type CardCommands } from './use-commands';
-import { useBoardFeed, useBoardNames } from './use-board';
+import { useBoardFeed, useBoardNames, useUnread } from './use-board';
 
 /** A group shows this many jobs until “ดูงานทั้งหมด” (design v3): a long group never buries the next one. */
 const GROUP_PREVIEW = 10;
@@ -58,6 +59,7 @@ interface CardContext {
   readonly me: string;
   readonly saving: CardCommands['saving'];
   readonly run: CardCommands['run'];
+  readonly unread: (card: GmCard) => boolean;
 }
 
 function Jobs({ group, context, label }: { readonly group: BoardGroup; readonly context: CardContext; readonly label: string }) {
@@ -78,6 +80,7 @@ function Jobs({ group, context, label }: { readonly group: BoardGroup; readonly 
               sla={cardSla(card, context.now)}
               actions={cardActions(card, context.me)}
               saving={context.saving.has(card.requestId)}
+              unread={context.unread(card)}
               onAction={context.run}
             />
           </li>
@@ -232,15 +235,18 @@ export function BoardPage() {
   const board = useBoardFeed();
   const { places, calendar } = useBoardNames();
   const wide = useMinWidth(1024);
+  const { key } = useLocation();
   const [saved] = useState(() => loadBoardState(sessionStorage, me));
   const [view, setView] = useState<BoardView>(saved.view);
-  const [filter, setFilter] = useState<BoardFilter>(saved.filter);
+  const [filter, setFilter] = useState<BoardFilter>(() => ({ ...saved.filter, text: searchedAt(key) }));
   const [sheetOpen, setSheetOpen] = useState(false);
   const filterButton = useRef<HTMLButtonElement>(null);
   useEffect(() => saveBoardState(sessionStorage, me, { view, filter }), [me, view, filter]);
 
   const { cards, now } = board;
   const commands = useCardCommands(cards);
+  const unread = useUnread(cards);
+  useListMemory(board.ready, filter.text);
   const { sheet } = commands;
   const shownView: BoardView = !wide && view === 'columns' ? 'status' : view;
   const placeNames = useMemo(() => new Map(places.map((place) => [place.id, place.label])), [places]);
@@ -261,7 +267,7 @@ export function BoardPage() {
   const filtered = filter.quick !== 'all' || filter.text.trim() !== '' || activeFilterCount(filter) > 0;
   const nothing = groups.every((group) => group.cards.length === 0);
   const clearAll = () => setFilter(NO_BOARD_FILTER);
-  const context: CardContext = { now, calendar, placeNames, showStatus: shownView === 'person' || shownView === 'place', me, saving: commands.saving, run: commands.run };
+  const context: CardContext = { now, calendar, placeNames, showStatus: shownView === 'person' || shownView === 'place', me, saving: commands.saving, run: commands.run, unread };
 
   let body: ReactNode;
   if (!board.ready) {

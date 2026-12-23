@@ -22,7 +22,7 @@ const SHOTS: readonly Shot[] = [
   { row: '02-home', as: 'requester', path: '/', heading: 'วันนี้ให้ GM ช่วยเรื่องอะไร?' },
   { row: '03-my-requests', as: 'requester', path: '/my-requests', heading: 'คำขอของฉัน' },
   { row: '04-repair-form', as: 'requester', path: '/requests/new?type=maintenance&origin=requester', heading: 'แจ้งซ่อม' },
-  { row: '05-request-detail', as: 'requester', path: '/requests/req-a09-0001', heading: 'รายละเอียดงาน' },
+  { row: '05-request-detail', as: 'requester', path: '/requests/req-a09-0001', heading: 'เปิดงานนี้ไม่ได้' },
   { row: '06-jobs', as: 'requester', path: '/jobs', heading: 'รายการงาน' },
   { row: '07-team', as: 'requester', path: '/team', heading: 'ติดต่อทีม GM' },
   { row: '08-no-permission', as: 'requester', path: '/admin/users', heading: 'ไม่มีสิทธิ์เข้าหน้านี้' },

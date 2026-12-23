@@ -10,6 +10,7 @@ import {
   GM_SUBJECTS,
   SECRET_REQUEST_ID,
   SUBJECT_KEYS,
+  VIEWER_TITLE_REQUEST_ID,
   type SubjectKey,
 } from './acl-matrix';
 
@@ -31,7 +32,10 @@ export type ApiEndpointKind =
   | 'trello_registry'
   | 'sla_policies'
   | 'work_calendar'
-  | 'gm_members';
+  | 'gm_members'
+  | 'job_page'
+  | 'gm_seen'
+  | 'gm_seen_mark';
 
 export interface ApiEndpoint {
   readonly key: string;
@@ -93,6 +97,17 @@ export const API_ENDPOINTS: readonly ApiEndpoint[] = [
     description: 'U04: GM ที่ใช้งานอยู่ (ชื่อ, สถานะที่อยู่/ลา ตอนนี้) สำหรับ sheet มอบหมาย (GET /api/gm/members) — GM เท่านั้น',
     allow: GM_SUBJECTS,
   },
+  {
+    key: 'job_page.general',
+    kind: 'job_page',
+    requestId: GENERAL_REQUEST_ID,
+    description: 'U06: หน้ารายละเอียดงาน (GET /api/requests/{id}/page) ตัดตามผู้ขอ: GM เห็นส่วนเฉพาะ GM ด้วย, ผู้ขอ/ผู้เกี่ยวข้องเห็นรายละเอียด; งานนี้ไม่มี viewer_jobs คนอื่นได้ 404',
+    allow: DETAIL_SUBJECTS,
+  },
+  { key: 'job_page.confidential', kind: 'job_page', requestId: SECRET_REQUEST_ID, description: 'หน้ารายละเอียดของงานลับ: GM, ผู้ขอ, grant', allow: CONFIDENTIAL_DETAIL_SUBJECTS },
+  { key: 'job_page.title', kind: 'job_page', requestId: VIEWER_TITLE_REQUEST_ID, description: 'หน้าสรุปของงานที่เปิดเผยหัวข้อได้ (มี viewer_jobs, D-TP-35): ทุกบัญชีที่ใช้งานได้ — คนนอกทีมที่ไม่เกี่ยวข้องได้เฉพาะสรุป', allow: ACTIVE_SUBJECTS },
+  { key: 'gm_seen', kind: 'gm_seen', description: 'U06/FU-50: งานที่ GM คนนี้เปิดอ่านถึงไหนแล้ว (GET /api/gm/seen) — ของตัวเองเท่านั้น GM เท่านั้น', allow: GM_SUBJECTS },
+  { key: 'gm_seen_mark.general', kind: 'gm_seen_mark', requestId: GENERAL_REQUEST_ID, description: 'U06/FU-50: บันทึกว่า GM คนนี้เปิดอ่านแล้ว — GM เท่านั้น', allow: GM_SUBJECTS },
   { key: 'awaiting_confirmation', kind: 'awaiting_confirmation', description: 'จำนวนงานรอฉันยืนยัน (D-S10-2)', allow: ACTIVE_SUBJECTS },
   { key: 'view_url.general', kind: 'view_url', requestId: GENERAL_REQUEST_ID, description: 'ลิงก์ดูรูป GET 5 นาที: คนที่อ่านงานนั้นได้', allow: DETAIL_SUBJECTS },
   { key: 'view_url.confidential', kind: 'view_url', requestId: SECRET_REQUEST_ID, description: 'ลิงก์ดูรูปของงานลับ', allow: CONFIDENTIAL_DETAIL_SUBJECTS },

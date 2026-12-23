@@ -1,0 +1,42 @@
+/* U06 — the page of one job (design v3 A4): the content (two thirds) beside who and what happened (one third). */
+.gm-job-page { gap: var(--gm-space-4); }
+.gm-job-page-head { display: grid; justify-items: start; gap: var(--gm-space-2); min-width: 0; }
+.gm-job-page-head h1 { min-width: 0; font-size: var(--gm-font-size-mobile-h2); overflow-wrap: anywhere; }
+.gm-job-page-badges { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gm-space-2); min-width: 0; }
+.gm-job-page-badges .gm-badge { white-space: normal; }
+.gm-page-number { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--gm-space-3); overflow-wrap: anywhere; }
+.gm-text-button { min-height: var(--gm-touch-min); padding: 0; color: rgb(var(--gm-brand-fg)); text-decoration: underline; text-underline-offset: 4px; background: none; border: 0; cursor: pointer; }
+.gm-job-page [role="status"]:empty, .gm-job-page [role="alert"]:empty { display: none; }
+.gm-job-now li { font-size: var(--gm-font-size-body); border-radius: var(--gm-radius-control); }
+.gm-job-columns, .gm-job-column { display: grid; align-content: start; gap: var(--gm-space-4); min-width: 0; }
+.gm-job-section { display: grid; gap: var(--gm-space-3); min-width: 0; overflow-wrap: anywhere; }
+.gm-job-section h2 { font-size: var(--gm-font-size-h3); }
+.gm-job-section[data-tone="ask"] { background: rgb(var(--gm-brand-soft)); border-color: rgb(var(--gm-brand-solid)); }
+.gm-job-text { white-space: pre-line; }
+.gm-job-quote { padding-left: var(--gm-space-3); white-space: pre-line; border-left: 3px solid rgb(var(--gm-border)); }
+.gm-job-when { color: rgb(var(--gm-text-muted)); font-size: var(--gm-font-size-caption); }
+.gm-job-waiting { color: rgb(var(--gm-warning-fg)); font-size: var(--gm-font-size-caption); font-weight: var(--gm-font-weight-semibold); }
+.gm-job-facts { display: grid; gap: var(--gm-space-2); min-width: 0; margin: 0; }
+.gm-job-facts:empty { display: none; }
+.gm-job-facts > div { display: grid; grid-template-columns: 7rem minmax(0, 1fr); gap: var(--gm-space-2); }
+.gm-job-facts dt { color: rgb(var(--gm-text-muted)); }
+.gm-job-facts dd { min-width: 0; margin: 0; font-weight: var(--gm-font-weight-medium); white-space: pre-line; }
+.gm-job-sla { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gm-space-2); }
+.gm-job-list { display: grid; min-width: 0; margin: 0; padding: 0; list-style: none; }
+.gm-job-list > li { display: grid; gap: var(--gm-space-1); min-width: 0; padding-block: var(--gm-space-3); border-top: 1px solid rgb(var(--gm-border)); }
+.gm-job-list > li:first-child { padding-top: 0; border-top: 0; }
+.gm-job-list > li:last-child { padding-bottom: 0; }
+.gm-job-notices { display: grid; gap: var(--gm-space-1); margin: 0; padding: 0; font-size: var(--gm-font-size-caption); list-style: none; }
+.gm-job-notices li { display: flex; align-items: flex-start; gap: var(--gm-space-1); }
+.gm-job-notices li > span { min-width: 0; }
+.gm-job-notices svg.gm-icon { width: 16px; height: 16px; flex: 0 0 16px; margin-top: 2px; }
+.gm-job-notices [data-state="failed"], .gm-job-notices [data-state="unknown"] { color: rgb(var(--gm-danger-fg)); font-weight: var(--gm-font-weight-semibold); }
+.gm-job-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gm-space-2); }
+/* The next step, cancelling, and one left alone in its row take the whole width. */
+.gm-job-actions .gm-btn:first-child, .gm-job-actions [data-command="cancel"], .gm-job-actions .gm-btn:nth-last-child(2):nth-child(even) { grid-column: 1 / -1; }
+.gm-job-actions [data-command="cancel"] { color: rgb(var(--gm-danger-fg)); border-color: rgb(var(--gm-danger-fg)); }
+.gm-job-send { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gm-space-3); }
+@media (min-width: 1024px) {
+  .gm-job-page-head h1 { font-size: var(--gm-font-size-h1); }
+  .gm-job-columns { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); align-items: start; }
+}

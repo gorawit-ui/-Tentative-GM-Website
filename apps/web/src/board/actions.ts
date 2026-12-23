@@ -5,9 +5,28 @@ import { ApiCallError } from '../api-error';
 import { STATUS_LABELS } from '../labels';
 import type { CardAction } from './CardMenu';
 import type { GmCard } from './gm-card';
+import type { CommandAnswer } from './send-command';
 import { REPAIR_TOPIC, ownerIds, type RequestStatus } from '@gm/domain';
 
-export type CardCommand = 'accept' | 'take_over' | 'complete' | 'wait' | 'hold' | 'release' | 'resume' | 'followed_up' | 'assign' | 'repair_details';
+export type CardCommand =
+  | 'accept'
+  | 'take_over'
+  | 'complete'
+  | 'wait'
+  | 'hold'
+  | 'release'
+  | 'resume'
+  | 'followed_up'
+  | 'assign'
+  | 'repair_details'
+  // U06: only on the job's own page.
+  | 'hold_reason'
+  | 'remind'
+  | 'change_party'
+  | 'coordinate'
+  | 'labels'
+  | 'cancel'
+  | 'reopen';
 
 const ACCEPT: CardAction = { key: 'accept', label: 'รับงาน' };
 const TAKE_OVER: CardAction = { key: 'take_over', label: 'รับแทน' };
@@ -39,11 +58,43 @@ function statusActions(card: GmCard, me: string): readonly CardAction[] {
   return BY_STATUS[card.status] ?? NONE;
 }
 
+/** U06 (design v3 A4) — the same commands on the job's own page, with the ones that need more thought. The first is the usual next step. */
+export function pageActions(card: GmCard, me: string, job: { readonly coordinated: boolean; readonly canRemind: boolean }): readonly CardAction[] {
+  if (card.revision === undefined) return NONE;
+  const coordinate: readonly CardAction[] = job.coordinated ? [] : [{ key: 'coordinate', label: 'ประสานงานแล้ว' }];
+  const hold: CardAction = { key: 'hold_reason', label: 'พักไว้ (Hold)' };
+  const more: readonly CardAction[] = [
+    { key: 'assign', label: card.assigneeId === undefined ? 'มอบหมาย' : 'เปลี่ยนผู้รับผิดชอบ' },
+    { key: 'labels', label: 'เปลี่ยนหัวข้อ / Priority' },
+    ...(card.topic === REPAIR_TOPIC ? [{ key: 'repair_details', label: 'รายละเอียดช่าง' }] : []),
+    { key: 'cancel', label: 'ยกเลิกงาน' },
+  ];
+  switch (card.status) {
+    case 'queued':
+      return [statusActions(card, me)[0]!, hold, ...more];
+    case 'in_progress':
+      return [{ key: 'complete', label: 'เสร็จแล้ว' }, { key: 'wait', label: 'รอผู้อื่น' }, ...coordinate, hold, ...more];
+    case 'waiting':
+      return [{ key: 'resume', label: 'กลับมาทำ' }, { key: 'followed_up', label: 'ติดตามแล้ว' }, ...(job.canRemind && !card.partyResponded ? [{ key: 'remind', label: 'ส่งเตือนอีกครั้ง' }] : []), { key: 'change_party', label: 'เปลี่ยนฝ่ายที่รอ' }, ...coordinate, ...more];
+    case 'on_hold':
+      return [{ key: 'release', label: 'ทำต่อ' }, ...coordinate, ...more];
+    default:
+      return [{ key: 'reopen', label: 'เปิดงานกลับ' }];
+  }
+}
+
+/** What became of “ส่งเตือนอีกครั้ง”: one a business day per job (C3). */
+const REMINDED: Readonly<Record<string, string>> = {
+  send_now: 'กำลังส่งเตือนทาง Slack',
+  next_business_day: 'วันนี้เป็นวันหยุด ระบบจะส่งเตือนเช้าวันทำการถัดไป',
+  quota_used: 'วันนี้ส่งเตือนไปแล้ว จึงบันทึกว่าติดตามแล้วอย่างเดียว',
+};
+
 /** Commands sent at once, without a sheet: the menu and the command are the two taps (Part 3 §9). */
 export interface DirectCommand {
   readonly type: string;
   readonly payload: Readonly<Record<string, unknown>>;
-  readonly done: string;
+  readonly done: string | ((answer: CommandAnswer) => string);
 }
 
 export function directCommand(key: string, card: GmCard): DirectCommand | undefined {
@@ -59,6 +110,8 @@ export function directCommand(key: string, card: GmCard): DirectCommand | undefi
       return { type: 'resume_work', payload, done: `งาน ${card.number} กลับมาทำต่อแล้ว` };
     case 'followed_up':
       return { type: 'follow_up', payload, done: `บันทึกว่าติดตามงาน ${card.number} แล้ว ไม่ได้ส่งข้อความเตือน` };
+    case 'remind':
+      return { type: 'follow_up', payload: { ...payload, remind: true }, done: ({ reminder }) => `งาน ${card.number}: ${REMINDED[reminder?.status ?? ''] ?? 'บันทึกว่าติดตามแล้ว'}` };
     default:
       return undefined;
   }
@@ -72,6 +125,12 @@ const SHEET_STATUSES = {
   take_over: [],
   assign: ['queued', 'in_progress', 'waiting', 'on_hold'],
   repair_details: ['queued', 'in_progress', 'waiting', 'on_hold'],
+  hold_reason: ['queued', 'in_progress'],
+  change_party: ['waiting'],
+  coordinate: ['in_progress', 'waiting', 'on_hold'],
+  labels: ['queued', 'in_progress', 'waiting', 'on_hold'],
+  cancel: ['queued', 'in_progress', 'waiting', 'on_hold'],
+  reopen: ['completed', 'cancelled'],
 } as const satisfies Readonly<Record<string, readonly RequestStatus[]>>;
 export type SheetKind = keyof typeof SHEET_STATUSES;
 export const isSheetKind = (key: string): key is SheetKind => Object.hasOwn(SHEET_STATUSES, key);
@@ -96,6 +155,17 @@ export const COMMAND_WORDS: Readonly<Record<string, string>> = {
   CONFIDENTIAL_GRANT_REQUIRED: 'งานลับ: ต้องยืนยันให้สิทธิ์อ่านก่อน หรือปิดการแจ้ง',
   NOT_A_REPAIR_JOB: 'งานนี้ไม่ได้อยู่ในหัวข้อ #ซ่อมบำรุง แล้ว',
   REPAIR_DETAILS_UNCHANGED: 'ข้อมูลเหมือนที่บันทึกไว้แล้ว',
+  ALREADY_COORDINATED: 'งานนี้บันทึกว่าประสานงานแล้ว',
+  LABELS_UNCHANGED: 'หัวข้อและ Priority เหมือนเดิมอยู่แล้ว',
+  TOPIC_CATEGORY_MISMATCH: 'หัวข้อนี้อยู่คนละหมวดกับงาน',
+  REMINDER_NO_RECIPIENTS: 'ไม่มีใครได้รับแจ้งในช่วงรอนี้ จึงไม่มีใครให้เตือน',
+  // Answers of the requester and the waited party (U06).
+  ALREADY_RESPONDED: 'มีคนในฝ่ายเดียวกันตอบไปแล้ว',
+  STALE_WAITING_INTERVAL: 'GM ไม่ได้รอเรื่องนี้อยู่แล้ว',
+  NOT_CURRENT_RECIPIENT: 'GM ไม่ได้รอคุณอยู่แล้ว',
+  STALE_COMPLETION_CYCLE: 'งานนี้ถูกเปิดกลับหรือปิดรอบใหม่แล้ว',
+  NOT_AWAITING_CONFIRMATION: 'งานนี้ไม่ได้รอคำยืนยันแล้ว',
+  ALREADY_CLOSED: 'งานนี้ปิดแล้ว',
   LOCATION_UNAVAILABLE: 'สถานที่นี้ปิดใช้แล้ว เลือกสถานที่อื่น',
   TECHNICIAN_UNAVAILABLE: 'ช่างคนนี้ถูกปิดใช้หรือลบออกจากทะเบียนแล้ว เลือกคนอื่น',
   REQUEST_NOT_FOUND: 'ไม่พบงานนี้แล้ว',

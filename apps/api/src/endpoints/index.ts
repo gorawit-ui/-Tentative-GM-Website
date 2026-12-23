@@ -10,5 +10,6 @@ export { previewRelated, previewWaiting } from './previews';
 export { storageUrlSigner } from './url-signer';
 export { MAX_PUBLIC_CONTACTS, PUBLIC_CONTACT_TTL_MS, publicContactSource, publicContactsOf, type PublicContactSource } from './public-contact';
 export { readViewerCounts, type ViewerCounts } from './viewer';
+export { markGmSeen, readGmSeen, readJobPage } from './job-page';
 export { readGmMembers, type GmMemberView } from './gm-members';
 export { readWorkCalendar, type WorkCalendarView } from './work-calendar';

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { REQUEST_STATUSES } from '@gm/domain';
 import { parseCommand } from '@gm/contracts';
 import { ApiCallError } from '../api-error';
-import { cardActions, directCommand, failureOf, isSheetKind } from './actions';
+import { cardActions, directCommand, failureOf, isSheetKind, pageActions } from './actions';
 import { gmCardOf } from './gm-card';
 
 const base = { request_number: 'GM-0001', summary_title: 'ชื่องานลับห้ามอยู่ในข้อความ', status: 'queued', revision: 3, created_at: 1, last_updated_at: 1 };
@@ -53,6 +53,39 @@ describe('cardActions', () => {
     }
     // “ติดตามแล้ว” only writes it down: a reminder is asked for on the job's own page.
     expect(directCommand('followed_up', card())?.payload).not.toHaveProperty('remind');
+  });
+});
+
+describe('pageActions (U06)', () => {
+  const NEW = { coordinated: false, canRemind: false };
+  const on = (over: Record<string, unknown>, job = NEW) => pageActions(card(over), 'me', job).map((action) => action.label);
+
+  it('the usual next step first, cancelling last, and a way back from a finished job', () => {
+    expect(on({})).toEqual(['รับงาน', 'พักไว้ (Hold)', 'มอบหมาย', 'เปลี่ยนหัวข้อ / Priority', 'ยกเลิกงาน']);
+    expect(on({ assignee_id: 'other' })[0]).toBe('รับแทน');
+    expect(on({ status: 'in_progress', assignee_id: 'me' })).toEqual(['เสร็จแล้ว', 'รอผู้อื่น', 'ประสานงานแล้ว', 'พักไว้ (Hold)', 'เปลี่ยนผู้รับผิดชอบ', 'เปลี่ยนหัวข้อ / Priority', 'ยกเลิกงาน']);
+    expect(on({ status: 'on_hold' })[0]).toBe('ทำต่อ');
+    expect(on({ status: 'completed' })).toEqual(['เปิดงานกลับ']);
+    expect(on({ status: 'cancelled' })).toEqual(['เปิดงานกลับ']);
+    expect(on({ revision: undefined })).toEqual([]);
+  });
+  it('“ประสานงานแล้ว” once; a reminder only when someone was told and has not answered', () => {
+    expect(on({ status: 'in_progress' }, { ...NEW, coordinated: true })).not.toContain('ประสานงานแล้ว');
+    expect(on({ status: 'waiting' })).not.toContain('ส่งเตือนอีกครั้ง');
+    expect(on({ status: 'waiting' }, { ...NEW, canRemind: true })).toContain('ส่งเตือนอีกครั้ง');
+    expect(on({ status: 'waiting', waiting_party_responded: true }, { ...NEW, canRemind: true })).not.toContain('ส่งเตือนอีกครั้ง');
+  });
+  it('every one is sent at once or has a sheet', () => {
+    for (const status of REQUEST_STATUSES)
+      for (const { key } of pageActions(card({ status, topic: 'asset_maintenance' }), 'me', { coordinated: false, canRemind: true })) expect([directCommand(key, card()) !== undefined, isSheetKind(key)].filter(Boolean), key).toHaveLength(1);
+  });
+  it('a reminder says what became of it', () => {
+    const { payload, done } = directCommand('remind', card())!;
+    expect(payload).toMatchObject({ remind: true });
+    const said = done as (answer: { revision: number; reminder?: { status: string } }) => string;
+    expect(said({ revision: 4, reminder: { status: 'send_now' } })).toBe('งาน GM-0001: กำลังส่งเตือนทาง Slack');
+    expect(said({ revision: 4, reminder: { status: 'quota_used' } })).toContain('วันนี้ส่งเตือนไปแล้ว');
+    expect(said({ revision: 4 })).toBe('งาน GM-0001: บันทึกว่าติดตามแล้ว');
   });
 });
 

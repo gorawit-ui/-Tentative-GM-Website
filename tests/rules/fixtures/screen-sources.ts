@@ -26,7 +26,6 @@ export interface ScreenDataSources {
 }
 
 const RELATED: readonly SubjectKey[] = ['related_person', 'related_unconfirmed', 'viewer_related', 'viewer_unconfirmed'];
-const RELATED_GRANTED: readonly SubjectKey[] = ['related_person', 'viewer_related'];
 const NON_GM_ACTIVE: readonly SubjectKey[] = ACTIVE_SUBJECTS.filter((key) => !GM_SUBJECTS.includes(key));
 
 export const SCREEN_SOURCES: readonly ScreenDataSources[] = [
@@ -53,7 +52,7 @@ export const SCREEN_SOURCES: readonly ScreenDataSources[] = [
       { resource: 'gm_request_details', operations: ['get'], use: 'M05: รายละเอียดช่างของงาน #ซ่อมบำรุง อ่านเมื่อเปิด sheet เท่านั้น ไม่ใช่ listener (ชื่อ/เบอร์ช่างอยู่ที่นี่ที่เดียว)' },
       { resource: 'gm_request_summaries', operations: ['get'], use: 'M05: สถานที่ล่าสุดของงานใน sheet เดียวกัน' },
     ],
-    api: ['U03: ปฏิทินบริษัท (GET /api/gm/calendar) เพื่อแสดงวันทำการ', 'U04: รายชื่อ GM ที่ใช้งานอยู่และใครลา (GET /api/gm/members) ใน sheet มอบหมาย', 'U04: ดูก่อนยืนยันรอผู้อื่น (POST /api/requests/{id}/waiting-preview)', 'ทุก action (รับ/มอบหมาย/รอ/เสร็จ/ยกเลิก/เปิดกลับ/ติดธงลับ) เป็น command ผ่าน API'],
+    api: ['U03: ปฏิทินบริษัท (GET /api/gm/calendar) เพื่อแสดงวันทำการ', 'U04: รายชื่อ GM ที่ใช้งานอยู่และใครลา (GET /api/gm/members) ใน sheet มอบหมาย', 'U04: ดูก่อนยืนยันรอผู้อื่น (POST /api/requests/{id}/waiting-preview)', 'ทุก action (รับ/มอบหมาย/รอ/เสร็จ/ยกเลิก/เปิดกลับ/ติดธงลับ) เป็น command ผ่าน API', 'U06: อ่านแต่ละงานถึงไหนแล้ว (GET /api/gm/seen) สำหรับ “มีอัปเดตใหม่”'],
     questions: [],
   },
   {
@@ -145,54 +144,41 @@ export const SCREEN_SOURCES: readonly ScreenDataSources[] = [
     questions: [],
   },
   {
-    screen: 'รายละเอียด — ผู้ขอ (UI-07)',
-    audience: ['requester'],
-    audienceLabel: 'ผู้ขอของงาน',
+    screen: 'รายละเอียดงาน /requests/{id} — ทีม GM (UI-07, U06)',
+    audience: GM_SUBJECTS,
+    audienceLabel: 'GM Staff / GM Admin',
     firestore: [
-      { resource: 'requests.general', operations: ['get'], use: 'รายละเอียดงาน พร้อมชื่อผู้สร้าง ผู้ขอ ผู้รับผิดชอบ และ related เป็นคู่ person_id + display_name (D-S10-1, D-S11-1)' },
-      { resource: 'requests.confidential', operations: ['get'], use: 'รายละเอียดงานลับของตัวเอง' },
-      { resource: 'locations', operations: ['get'], use: 'ชื่อสถานที่' },
-      { resource: 'areas', operations: ['get'], use: 'ชื่อบริเวณ' },
-    ],
-    api: ['คอมเมนต์, history, ช่วงรอ, ลิงก์รูป (signed URL) — API ตรวจ parent ACL', 'ยืนยัน / ยังไม่เรียบร้อย / คอมเมนต์ / แนบรูป เป็น command'],
-    questions: [],
-  },
-  {
-    screen: 'รายละเอียด — related (UI-07)',
-    audience: RELATED,
-    audienceLabel: 'related person ทุก role',
-    firestore: [
-      { resource: 'requests.general', operations: ['get'], use: 'รายละเอียดงานไม่ลับ พร้อมชื่อคนในงาน (D-S10-1; เห็นอีเมล related คนอื่นในงานเดียวกันได้, D-ACL-1)' },
-      { resource: 'requests.confidential', operations: ['get'], use: 'งานลับ: เฉพาะคนใน confidential_grant_ids (D-ACL-2)', audience: RELATED_GRANTED },
-      { resource: 'locations', operations: ['get'], use: 'ชื่อสถานที่' },
-      { resource: 'areas', operations: ['get'], use: 'ชื่อบริเวณ' },
-    ],
-    api: ['คอมเมนต์, history, ช่วงรอ, ลิงก์รูป — API ตรวจ parent ACL', 'คอมเมนต์ เป็น command'],
-    questions: [],
-  },
-  {
-    screen: 'รายละเอียด — ฝ่ายที่ถูกรอ (UI-07)',
-    audience: ['waiting_party'],
-    audienceLabel: 'ผู้รับแจ้งของช่วงรอปัจจุบัน (เป็น related และได้รับการยืนยันในงานลับ)',
-    firestore: [
-      { resource: 'requests.general', operations: ['get'], use: 'รายละเอียดงานและ waiting_on' },
-      { resource: 'requests.confidential', operations: ['get'], use: 'งานลับที่ได้รับการยืนยัน' },
-    ],
-    api: ['ฉันเป็น recipient ของช่วงปัจจุบันหรือไม่ (recipients อยู่ใน waiting_intervals ที่ client อ่านตรงไม่ได้)', '“ฝั่งฉันเรียบร้อยแล้ว” เป็น command'],
-    questions: [],
-  },
-  {
-    screen: 'รายละเอียด — watcher (UI-07 มุมมอง summary-only)',
-    audience: ['watcher'],
-    audienceLabel: 'ผู้แจ้งเพิ่ม (watcher)',
-    firestore: [
-      { resource: 'locations', operations: ['get'], use: 'ชื่อสถานที่' },
-      { resource: 'areas', operations: ['get'], use: 'ชื่อบริเวณ' },
+      { resource: 'gm_request_summaries', operations: ['get'], use: 'listener ของงานเดียวที่เปิดอยู่: สถานะ ผู้รับผิดชอบ SLA และ revision ที่คำสั่งใช้' },
+      { resource: 'gm_request_details', operations: ['get'], use: 'รายละเอียดช่างของงาน #ซ่อมบำรุง (รวมงานที่จบแล้ว) อ่านเมื่อเปิดหน้าและเมื่องานเปลี่ยน ไม่ใช่ listener' },
+      { resource: 'technicians', operations: ['get'], use: 'ช่างในทะเบียนที่งานนี้เลือกไว้ คนเดียว' },
+      { resource: 'locations', operations: ['list'], use: 'ชื่อสถานที่ใน sheet มอบหมาย' },
+      { resource: 'people_picker', operations: ['list'], use: 'ช่องเลือกคนใน sheet รอผู้อื่น/เปลี่ยนฝ่ายที่รอ' },
     ],
     api: [
-      'มุมมองสรุปเท่านั้น (งานกลายเป็นลับ → ไม่มีสรุป) — TP04: request_summaries เป็นของ GM แล้ว ต้องมี endpoint สรุปของงานที่ติดตาม (FU-63; หลังสวิตช์ฟอร์มแจ้งซ่อม)',
-      'หมายเหตุ/รูปที่ตัวเองแจ้งเพิ่ม (contribution ใน gm_history) — API คืนเฉพาะของตัวเอง',
+      'ทั้งหน้า (GET /api/requests/{id}/page): รายละเอียด คอมเมนต์ ประวัติรวม gm_history ช่วงรอ ช่วงพัก ผลการแจ้ง Slack',
+      'อ่านถึงไหนแล้ว (POST /api/requests/{id}/gm-seen, GET /api/gm/seen) สำหรับ “มีอัปเดตใหม่” บนบอร์ด',
+      'ทุกคำสั่งและคอมเมนต์ผ่าน /api/commands',
     ],
+    questions: [],
+  },
+  {
+    screen: 'รายละเอียดงาน /requests/{id} — ผู้ขอ ผู้เกี่ยวข้อง และฝ่ายที่ถูกรอ (UI-07, U06)',
+    audience: ['requester', ...RELATED, 'waiting_party'],
+    audienceLabel: 'ผู้ขอของงาน / related ทุก role / ผู้รับแจ้งของช่วงรอปัจจุบัน',
+    firestore: [],
+    api: [
+      'ทั้งหน้า (GET /api/requests/{id}/page) — API ตรวจ parent ACL ทุกครั้ง งานลับเฉพาะคนที่ GM ยืนยัน (D-ACL-2); ไม่มีข้อมูลเฉพาะทีม GM และไม่มี ID ของคน',
+      'อ่านถึงไหนแล้ว (POST /api/requests/{id}/seen)',
+      'คอมเมนต์ / ฝั่งฉันเรียบร้อยแล้ว / ยืนยัน / ยังไม่เรียบร้อย เป็น command',
+    ],
+    questions: [],
+  },
+  {
+    screen: 'รายละเอียดงาน /requests/{id} — คนอื่น (UI-07 มุมมอง summary-only, U06)',
+    audience: NON_GM_ACTIVE,
+    audienceLabel: 'ทุกบัญชีที่ใช้งานได้ นอกทีม GM ที่ไม่มีสิทธิ์อ่านรายละเอียด',
+    firestore: [],
+    api: ['GET /api/requests/{id}/page: เฉพาะงานที่เปิดชื่อได้ (viewer_jobs, D-TP-35) ได้ข้อมูลสรุป; งานอื่นตอบเหมือนไม่มีงานนั้น', 'watcher ของงานที่ไม่เปิดชื่อ: ยังไม่มีมุมมองสรุป (FU-63; หลังสวิตช์ฟอร์มแจ้งซ่อม)'],
     questions: [],
   },
   {

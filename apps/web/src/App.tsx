@@ -16,6 +16,7 @@ import { UsersPage } from './admin/UsersPage';
 import { BoardPage } from './board/BoardPage';
 import { HistoryPage } from './board/HistoryPage';
 import { CreateTaskSheet } from './create/CreateTaskSheet';
+import { JobPage } from './job/JobPage';
 import { MaintenancePage } from './maintenance/MaintenancePage';
 import { TechniciansPage } from './maintenance/TechniciansPage';
 import { ViewerMaintenancePage } from './maintenance/ViewerMaintenancePage';
@@ -67,7 +68,8 @@ function Page({ route, role, name }: { readonly route: AppRoute; readonly role: 
     case 'gm_on_behalf':
       return <FormPage title={AREA_LABELS.gm_on_behalf} what="ฟอร์มแจ้งซ่อมพร้อมเลือกผู้ขอจากรายชื่อหรือพิมพ์ชื่อ" />;
     case 'request_detail':
-      return <PlaceholderPage title={AREA_LABELS.request_detail} what="สรุปหรือรายละเอียดงานตามสิทธิ์ของบัญชีนี้ ประวัติ และสิ่งที่ทำได้ตามบทบาท" />;
+      // U06: what is on it is decided by the API for this person; another job is another page.
+      return <JobPage key={route.requestId} requestId={route.requestId} gm={isGm(role)} />;
     case 'board':
       return 'history' in route ? <HistoryPage key={route.history} status={route.history} /> : <BoardPage />;
     case 'jobs':

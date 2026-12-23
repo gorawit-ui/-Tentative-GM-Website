@@ -6,7 +6,8 @@ import type { BoardSectionKey } from '@gm/contracts';
 import type { GmCategory } from '@gm/domain';
 import type { CalendarSnapshot, Instant } from '@gm/time';
 import { BoardFeed, type BoardFeedState } from './board-feed';
-import { listenToBoard, readCompanyCalendar, readPlaces, type Cursor, type Place } from './firestore-source';
+import { listenToBoard, readCompanyCalendar, readGmSeen, readPlaces, type Cursor, type Place } from './firestore-source';
+import type { GmCard } from './gm-card';
 
 const TICK_MS = 60_000;
 const EMPTY: BoardFeedState = { cards: [], ready: false, live: false, failed: false, more: [], loadingMore: false };
@@ -63,6 +64,24 @@ export function useBoardNames(): { readonly places: readonly Place[]; readonly c
     };
   }, []);
   return { places, calendar };
+}
+
+/**
+ * U06 / FU-50 — whether someone outside the GM team wrote on a job since this GM last opened it. Asked for once per
+ * visit, and only when some job has such a step at all; not known = nothing is said.
+ */
+export function useUnread(cards: readonly GmCard[]): (card: GmCard) => boolean {
+  const [seen, setSeen] = useState<Readonly<Record<string, number>>>();
+  const any = cards.some((card) => card.gmActivitySeq > 0);
+  useEffect(() => {
+    if (!any) return undefined;
+    let open = true;
+    readGmSeen().then((found) => open && setSeen(found), () => undefined);
+    return () => {
+      open = false;
+    };
+  }, [any]);
+  return useCallback((card) => seen !== undefined && card.gmActivitySeq > (seen[card.requestId] ?? 0), [seen]);
 }
 
 /** True once `value` has stayed true for `ms`: a moment of reconnecting is not worth a warning. */

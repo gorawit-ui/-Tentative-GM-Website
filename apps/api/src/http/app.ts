@@ -47,6 +47,7 @@ import {
   verifyCompanySignIn,
 } from '../endpoints/index';
 import { readGmMembers } from '../endpoints/gm-members';
+import { markGmSeen, readGmSeen, readJobPage } from '../endpoints/job-page';
 import { readViewerCounts } from '../endpoints/viewer';
 import { readWorkCalendar } from '../endpoints/work-calendar';
 import { route as healthRoute } from '../routes';
@@ -382,6 +383,30 @@ function routes(deps: HttpDeps): readonly Route[] {
       method: 'GET',
       pattern: new RegExp(`^/api/requests/${SEGMENT}$`),
       handle: async ({ token, params }) => ({ status: 200, body: await getRequestDetail(api, token, params[0]!) }),
+    },
+    {
+      // U06: the page of one job, cut for the person asking; `?all=1` reaches further back.
+      name: 'requests.page',
+      method: 'GET',
+      pattern: new RegExp(`^/api/requests/${SEGMENT}/page$`),
+      handle: async ({ token, params, query }) => ({ status: 200, body: await readJobPage(api, token, params[0]!, { all: query.get('all') === '1' }) }),
+    },
+    {
+      // U06 / FU-50: a GM opened the job and saw what people outside the team wrote up to this step.
+      name: 'requests.gm_seen',
+      method: 'POST',
+      pattern: new RegExp(`^/api/requests/${SEGMENT}/gm-seen$`),
+      async handle({ token, body, params }) {
+        const input = await body();
+        if (Object.keys(input).join() !== 'gm_activity_seq' || typeof input.gm_activity_seq !== 'number') throw new ApiError(400, 'BODY_INVALID');
+        return { status: 200, body: await markGmSeen(api, token, params[0]!, input.gm_activity_seq) };
+      },
+    },
+    {
+      name: 'gm.seen',
+      method: 'GET',
+      pattern: /^\/api\/gm\/seen$/,
+      handle: async ({ token }) => ({ status: 200, body: await readGmSeen(api, token) }),
     },
     {
       name: 'requests.history',

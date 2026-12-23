@@ -11,6 +11,7 @@ import { ownerNames } from './gm-card';
 import { readGmMembers, readPeople, type GmMember, type PickerPerson } from './firestore-source';
 import { PersonPicker } from './PersonPicker';
 import { RepairDetailsSheet } from './RepairDetailsSheet';
+import { JOB_SHEETS } from './JobSheets';
 import { Buttons, NotSaved, ReadFailed, Sheet, useRead, useSheetCommand, type SheetProps } from './sheet-parts';
 import { WAITING_KINDS, waitingAnswer, waitingPayload, type WaitingDraft, type WaitingPreview } from './waiting-draft';
 
@@ -270,9 +271,10 @@ function useWaitingPreview(requestId: string, body: string | undefined) {
   return { data: current?.data, failed: current !== undefined && current.data === undefined, retry: () => setTurn((value) => value + 1) };
 }
 
-function WaitSheet(props: SheetProps) {
+/** U06 / FU-35: `change` replaces who is waited on; the old wait ends and the time starts again. */
+function WaitSheet({ change: changing = false, ...props }: SheetProps & { readonly change?: boolean }) {
   const { card, live, onClose } = props;
-  const command = useSheetCommand('wait', props);
+  const command = useSheetCommand(changing ? 'change_party' : 'wait', props);
   const people = useRead(readPeople);
   const [draft, setDraft] = useState<WaitingDraft>({ chosen: [], text: '', notify: true, note: '' });
   const [granted, setGranted] = useState<string>();
@@ -303,17 +305,18 @@ function WaitSheet(props: SheetProps) {
       requestAnimationFrame(() => form.current?.querySelector<HTMLElement>('[aria-invalid="true"], [data-invalid="true"] input')?.focus());
       return;
     }
-    void command.send('enter_waiting', waitingPayload(answer, draft.note, needsGrant), () => `งาน ${card.number} รอผู้อื่นแล้ว${told ? ` และกำลังแจ้ง ${names((preview.data?.recipients ?? []).map((recipient) => recipient.person_id))}` : ''}`);
+    void command.send(changing ? 'change_waiting_party' : 'enter_waiting', waitingPayload(answer, draft.note, needsGrant), () => `งาน ${card.number} ${changing ? 'เปลี่ยนฝ่ายที่รอแล้ว' : 'รอผู้อื่นแล้ว'}${told ? ` และกำลังแจ้ง ${names((preview.data?.recipients ?? []).map((recipient) => recipient.person_id))}` : ''}`);
   };
 
   const kind = WAITING_KINDS.find((entry) => entry.kind === draft.kind);
   const picks = draft.kind === 'person' || draft.kind === 'team';
   const textError = missing === 'text';
   return (
-    <Sheet title="รอผู้อื่น" card={card} busy={command.busy} onClose={onClose}>
+    <Sheet title={changing ? 'เปลี่ยนฝ่ายที่รอ' : 'รอผู้อื่น'} card={card} busy={command.busy} onClose={onClose}>
       <form ref={form} className="gm-action-form" noValidate onSubmit={submit}>
+        {changing && <p>ตอนนี้รอ {(live ?? card).waitingOnLabel ?? 'ผู้อื่น'} บันทึกแล้วเริ่มนับเวลารอใหม่ และช่วงเดิมอยู่ในประวัติ</p>}
         <fieldset className="gm-kinds" data-invalid={missing === 'kind' || undefined} disabled={command.busy}>
-          <legend>รอใครอยู่</legend>
+          <legend>{changing ? 'เปลี่ยนไปรอใคร' : 'รอใครอยู่'}</legend>
           {WAITING_KINDS.map((entry) => (
             <label key={entry.kind} className="gm-check">
               <input type="radio" name={`${id}-kind`} value={entry.kind} checked={draft.kind === entry.kind} aria-describedby={missing === 'kind' ? `${id}-kind-error` : undefined} onChange={() => change({ kind: entry.kind, chosen: [], text: '' })} />
@@ -408,7 +411,9 @@ function WaitSheet(props: SheetProps) {
   );
 }
 
-const SHEETS = { complete: CompleteSheet, wait: WaitSheet, take_over: TakeOverSheet, assign: AssignSheet, repair_details: RepairDetailsSheet } as const satisfies Readonly<Record<SheetKind, (props: SheetProps) => ReactNode>>;
+const ChangePartySheet = (props: SheetProps) => <WaitSheet {...props} change />;
+
+const SHEETS = { complete: CompleteSheet, wait: WaitSheet, take_over: TakeOverSheet, assign: AssignSheet, repair_details: RepairDetailsSheet, change_party: ChangePartySheet, ...JOB_SHEETS } as const satisfies Readonly<Record<SheetKind, (props: SheetProps) => ReactNode>>;
 
 export function ActionSheet({ kind, ...props }: SheetProps & { readonly kind: SheetKind }) {
   const Shown = SHEETS[kind];

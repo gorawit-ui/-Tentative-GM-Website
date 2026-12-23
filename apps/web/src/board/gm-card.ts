@@ -21,6 +21,8 @@ export interface GmCard extends BoardCard {
   readonly hasRepairDetails: boolean;
   /** “แอร์”, or what the GM typed. */
   readonly repairType?: string | undefined;
+  /** U06 / FU-50: steps written by people outside the GM team; a GM who opened fewer has something new to read. */
+  readonly gmActivitySeq: number;
   /** M01; absent = “ยังไม่กำหนด SLA”. */
   readonly sla?: Pick<SlaStanding, 'clock' | 'nearAt' | 'dueAt' | 'overdueAt' | 'breachedAt'> | undefined;
 }
@@ -99,6 +101,7 @@ export function gmCardOf(requestId: string, data: Readonly<Record<string, unknow
     requesterNotNotified: typeof data.requester_not_notified === 'object' && data.requester_not_notified !== null,
     hasRepairDetails: data.has_repair_details === true,
     repairType: text(data.repair_type_label),
+    gmActivitySeq: Number.isSafeInteger(data.gm_activity_seq) ? (data.gm_activity_seq as number) : 0,
     sla: slaOf(data.sla),
   };
 }
@@ -111,7 +114,7 @@ export function ownerNames(card: Pick<GmCard, 'assigneeId' | 'assigneeLabel' | '
 }
 
 export interface CardSignal {
-  readonly kind: 'not_notified' | 'party_responded' | 'stale' | 'waiting' | 'held' | 'awaiting' | 'ended' | 'repair_details';
+  readonly kind: 'update' | 'not_notified' | 'party_responded' | 'stale' | 'waiting' | 'held' | 'awaiting' | 'ended' | 'repair_details';
   readonly icon: IconName;
   readonly text: string;
 }
@@ -126,8 +129,9 @@ function staleText(card: GmCard, now: Instant, calendar: CalendarSnapshot | unde
 }
 
 /** What needs an eye first comes first: requester not told, party answered, stale; then where the job stands. */
-export function cardSignals(card: GmCard, now: Instant, calendar: CalendarSnapshot | undefined): readonly CardSignal[] {
+export function cardSignals(card: GmCard, now: Instant, calendar: CalendarSnapshot | undefined, unread = false): readonly CardSignal[] {
   const signals: CardSignal[] = [];
+  if (unread) signals.push({ kind: 'update', icon: 'pulse', text: 'มีอัปเดตใหม่' });
   if (card.requesterNotNotified) signals.push({ kind: 'not_notified', icon: 'bell', text: 'ผู้ขอยังไม่ได้รับแจ้ง' });
   if (card.status === 'waiting' && card.partyResponded) signals.push({ kind: 'party_responded', icon: 'circle-check', text: 'ฝ่ายที่รอตอบแล้ว' });
   if (isStaleNow(card, now)) signals.push({ kind: 'stale', icon: 'triangle-alert', text: staleText(card, now, calendar) });

@@ -115,6 +115,8 @@ export interface RequestChange {
   readonly next: RequestRecord;
   /** The history event, stored at `history/r{revision}`. Absent (M05): a change only GM may know of — nobody's unread clock moves. */
   readonly history?: Readonly<Record<string, unknown>>;
+  /** U06: a comment — no history event and the same revision, but people with access have something new to read. */
+  readonly commented?: true;
   readonly notices: readonly OutboxEntry[];
   /** Other documents of the same change (auto-close job, waiting intervals). */
   readonly extraWrites?: readonly { readonly path: string; readonly data: object }[];
@@ -151,7 +153,7 @@ export async function persistChange(
   const counter = counterDelta === 0 ? undefined : await transaction.get(BOARD_COUNTER_PATH);
   const visibilityChanged = next.is_confidential !== record.is_confidential;
   const visibility = visibilityChanged ? await transaction.get(PUBLIC_VISIBILITY_PATH) : undefined;
-  const viewers = change.history === undefined ? [] : activityViewers(next, context.actorId, next.status !== record.status);
+  const viewers = change.history === undefined && change.commented !== true ? [] : activityViewers(next, context.actorId, next.status !== record.status);
   const viewerStates = new Map<string, StoredData | undefined>();
   for (const personId of viewers) viewerStates.set(personId, await transaction.get(`user_state/${personId}/requests/${requestId}`));
   // The actor acted on the latest revision, so they have seen everything up to this step (D-A03-5).
@@ -207,11 +209,13 @@ export async function persistChange(
       transaction.set(path, { type: 'related', activity_seq: next.activity_seq, last_seen_activity_seq: 0, created_at: now, last_activity_at: now });
     }
   }
+  // A comment names no revision: it says nothing about steps its writer had not opened yet.
+  const actorCaughtUp = change.commented !== true || (actorState?.last_seen_activity_seq ?? 0) === (record.activity_seq ?? 0);
   if (actorState !== undefined) {
     transaction.set(`user_state/${context.actorId}/requests/${requestId}`, {
       ...actorState,
       activity_seq: next.activity_seq,
-      last_seen_activity_seq: next.activity_seq,
+      ...(actorCaughtUp ? { last_seen_activity_seq: next.activity_seq } : {}),
       last_activity_at: now,
     });
   }

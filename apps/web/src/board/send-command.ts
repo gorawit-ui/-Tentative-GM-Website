@@ -16,6 +16,8 @@ export interface CommandAnswer {
   readonly request_id?: string;
   readonly request_number?: string;
   readonly assignee_label?: string;
+  /** U06: what became of a reminder. */
+  readonly reminder?: { readonly status: string };
 }
 
 export type PostCommand = (body: unknown) => Promise<{ readonly result?: CommandAnswer }>;

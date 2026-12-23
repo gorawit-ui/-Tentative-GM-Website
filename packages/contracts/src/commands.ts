@@ -47,6 +47,7 @@ export const COMMAND_TYPES = [
   'create_on_behalf',
   'create_gm_task',
   'watch_request',
+  'add_comment',
   'accept_request',
   'assign_request',
   'delegate_request',
@@ -175,6 +176,12 @@ export interface WatchRequestPayload {
   readonly note?: string;
 }
 
+/** U06: a comment changes nothing anyone else decided on, so it names no revision and never loses to a newer one. */
+export interface AddCommentPayload {
+  readonly request_id: string;
+  readonly text: string;
+}
+
 /** A03: every lifecycle command names the request and the revision the user acted on. */
 export interface RevisionedPayload {
   readonly request_id: string;
@@ -295,6 +302,7 @@ export type CommandEnvelope =
   | Envelope<'create_on_behalf', CreateOnBehalfPayload>
   | Envelope<'create_gm_task', CreateGmTaskPayload>
   | Envelope<'watch_request', WatchRequestPayload>
+  | Envelope<'add_comment', AddCommentPayload>
   | Envelope<'accept_request', AcceptRequestPayload>
   | Envelope<'assign_request', AssignRequestPayload>
   | Envelope<'delegate_request', DelegateRequestPayload>
@@ -463,6 +471,10 @@ function payloadOf(type: CommandType, value: unknown): CommandEnvelope['payload'
     case 'watch_request': {
       const payload = strictObject(value, path, ['request_id', 'note']);
       return { request_id: idField(payload, path, 'request_id'), ...optional('note', optionalString(payload, path, 'note')) };
+    }
+    case 'add_comment': {
+      const payload = strictObject(value, path, ['request_id', 'text']);
+      return { request_id: idField(payload, path, 'request_id'), text: stringField(payload, path, 'text') };
     }
     case 'accept_request': {
       const payload = strictObject(value, path, ['request_id', 'expected_revision', 'take_over']);

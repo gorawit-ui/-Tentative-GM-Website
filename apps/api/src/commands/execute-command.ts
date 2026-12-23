@@ -57,6 +57,7 @@ import {
 } from '@gm/domain';
 import type { CalendarSnapshot, Instant } from '@gm/time';
 import { runLifecycleCommand } from './lifecycle';
+import { runAddComment } from './comments';
 import { runWaitingCommand } from './waiting';
 import { givenOutbox, newRequestOutbox, relatedAddedOutbox } from './outbox';
 import { gmHistoryPath } from './request-change';
@@ -210,7 +211,9 @@ export async function executeCommand(
         ? await runLifecycleCommand(transaction, command, context)
         : isWaitingCommand(command)
           ? await runWaitingCommand(transaction, command, context)
-          : { result: await watch(transaction, command.payload, context), outboxIds: [] };
+          : command.type === 'add_comment'
+            ? await runAddComment(transaction, command.payload, context)
+            : { result: await watch(transaction, command.payload, context), outboxIds: [] };
     transaction.set(commandPath, {
       type: command.type,
       actor_id: context.actor.personId,

@@ -3,9 +3,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { postCommand } from '../api-client';
 import type { ToastMessage } from '../components/Toast';
-import { directCommand, failureOf, isSheetKind, type SheetKind } from './actions';
+import { directCommand, failureOf, isSheetKind, type DirectCommand, type SheetKind } from './actions';
 import type { GmCard } from './gm-card';
-import { CommandSender, type CommandToSend } from './send-command';
+import { CommandSender } from './send-command';
 
 /** The live board normally shows a saved change at once; when it is offline the card stops waiting. */
 const SHOWN_WITHIN_MS = 5_000;
@@ -67,7 +67,7 @@ export function useCardCommands(cards: readonly GmCard[]): CardCommands {
   );
 
   const send = useCallback(
-    async (card: GmCard, command: CommandToSend, done: string) => {
+    async (card: GmCard, command: DirectCommand) => {
       if (waitingFor.current.has(card.requestId)) return;
       const sender = senders.current.get(card.requestId) ?? new CommandSender(postCommand);
       senders.current.set(card.requestId, sender);
@@ -75,11 +75,11 @@ export function useCardCommands(cards: readonly GmCard[]): CardCommands {
       setToast(undefined);
       try {
         const answer = await sender.send(command);
-        saved(card, answer.revision, done);
+        saved(card, answer.revision, typeof command.done === 'string' ? command.done : command.done(answer));
       } catch (error) {
         mark(card.requestId, undefined);
         const failure = failureOf(error, card);
-        say('error', failure.text, failure.retry ? () => void send(card, command, done) : undefined);
+        say('error', failure.text, failure.retry ? () => void send(card, command) : undefined);
       }
     },
     [mark, saved, say],
@@ -89,7 +89,7 @@ export function useCardCommands(cards: readonly GmCard[]): CardCommands {
     (key: string, card: GmCard) => {
       if (waitingFor.current.has(card.requestId)) return;
       const direct = directCommand(key, card);
-      if (direct !== undefined) void send(card, direct, direct.done);
+      if (direct !== undefined) void send(card, direct);
       else if (isSheetKind(key)) {
         setToast(undefined);
         setSheet({ kind: key, card });

@@ -52,6 +52,7 @@ export {
   type MaintenanceSelection,
   type OnBehalfRequesterPayload,
   type WatchRequestPayload,
+  type AddCommentPayload,
   type AddRelatedPersonsPayload,
   type FollowUpPayload,
   type MarkConfidentialPayload,
@@ -183,4 +184,20 @@ export {
   type StoppedIntervalDocument,
 } from './sla';
 export { holdIntervalsForSla, type HoldIntervalDocument } from './hold-intervals';
+export {
+  jobComments,
+  jobEvents,
+  jobHold,
+  jobNotice,
+  jobWait,
+  waitedPartyName,
+  type JobCommentView,
+  type JobDetailView,
+  type JobEventView,
+  type JobHoldView,
+  type JobNames,
+  type JobNoticeView,
+  type JobPageView,
+  type JobWaitView,
+} from './job-page';
 export { VIEWER_JOB_FIELDS, toViewerJobDocument, viewerDisclosureOf, type ViewerJobDocument } from './viewer-jobs';

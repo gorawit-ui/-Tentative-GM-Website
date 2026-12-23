@@ -25,6 +25,8 @@ export interface JobCardProps {
   readonly actions?: readonly CardAction[] | undefined;
   readonly onAction?: ((key: string, card: GmCard) => void) | undefined;
   readonly saving?: boolean;
+  /** U06 / FU-50: someone outside the GM team wrote on it since this GM last opened it. */
+  readonly unread?: boolean;
   /** Short facts a page adds (M03: age, SLA time). */
   readonly facts?: readonly string[] | undefined;
 }
@@ -54,8 +56,8 @@ export function Owners({ card }: { readonly card: GmCard }) {
   );
 }
 
-export const JobCard = memo(function JobCard({ card, placeName, now, calendar, showStatus = false, sla, actions = [], onAction, saving = false, facts = [] }: JobCardProps) {
-  const signals = cardSignals(card, now, calendar);
+export const JobCard = memo(function JobCard({ card, placeName, now, calendar, showStatus = false, sla, actions = [], onAction, saving = false, unread = false, facts = [] }: JobCardProps) {
+  const signals = cardSignals(card, now, calendar, unread);
   const topic = [card.topic === undefined ? undefined : TOPICS[card.topic]?.trelloName, card.repairType].filter((part) => part !== undefined).join(' · ');
   const place = placeOnCard(card, placeName);
   const slaShown = sla !== undefined && sla !== 'unset';
