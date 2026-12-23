@@ -1,6 +1,7 @@
 // U03 (UI-08, design v3 A3, D-TP-48) — the GM team's board: every open job, awaiting confirmation, and
 // what closed or was cancelled in the last 7 days, live. Grouped by status (list or columns), by person or
-// by place; one filter for all of them. Jobs are opened here, not changed (U04).
+// by place; one filter for all of them. The usual commands of a job are on its card (U04); the rest are on
+// its own page (U06).
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import {
@@ -20,15 +21,19 @@ import { formatThaiDateTime, type CalendarSnapshot, type Instant } from '@gm/tim
 import { StatusName } from '../components/Badges';
 import { Icon, type IconName } from '../components/Icon';
 import { PageState } from '../components/PageState';
+import { Toast } from '../components/Toast';
 import { useMinWidth } from '../components/use-min-width';
 import { STATUS_LABELS } from '../labels';
 import { GM_CREATE_PATH, boardHistoryPath } from '../routes';
 import { useSession } from '../session-context';
+import { ActionSheet } from './ActionSheets';
+import { cardActions } from './actions';
 import { FILTER_FIELDS, FILTER_LABELS, FilterSheet, filterOptions, withChoice, type FilterPerson } from './FilterSheet';
 import { JobCard } from './JobCard';
 import { loadBoardState, saveBoardState, type BoardView } from './board-state';
 import type { Place } from './firestore-source';
 import type { GmCard } from './gm-card';
+import { useCardCommands, type CardCommands } from './use-commands';
 import { useBoardFeed, useBoardNames, useLasting } from './use-board';
 
 /** A group shows this many jobs until “ดูงานทั้งหมด” (design v3): a long group never buries the next one. */
@@ -54,6 +59,9 @@ interface CardContext {
   readonly calendar: CalendarSnapshot | undefined;
   readonly placeNames: ReadonlyMap<string, string>;
   readonly showStatus: boolean;
+  readonly me: string;
+  readonly saving: CardCommands['saving'];
+  readonly run: CardCommands['run'];
 }
 
 function Jobs({ group, context, label }: { readonly group: BoardGroup; readonly context: CardContext; readonly label: string }) {
@@ -65,7 +73,16 @@ function Jobs({ group, context, label }: { readonly group: BoardGroup; readonly 
       <ul className="gm-jobs">
         {shown.map((card) => (
           <li key={card.requestId}>
-            <JobCard card={card} placeName={card.locationId === undefined ? 'ส่วนกลาง' : context.placeNames.get(card.locationId)} now={context.now} calendar={context.calendar} showStatus={context.showStatus} />
+            <JobCard
+              card={card}
+              placeName={card.locationId === undefined ? 'ส่วนกลาง' : context.placeNames.get(card.locationId)}
+              now={context.now}
+              calendar={context.calendar}
+              showStatus={context.showStatus}
+              actions={cardActions(card, context.me)}
+              saving={context.saving.has(card.requestId)}
+              onAction={context.run}
+            />
           </li>
         ))}
       </ul>
@@ -251,6 +268,8 @@ export function BoardPage() {
   useEffect(() => saveBoardState(sessionStorage, me, { view, filter }), [me, view, filter]);
 
   const { cards, now } = board;
+  const commands = useCardCommands(cards);
+  const { sheet } = commands;
   const shownView: BoardView = !wide && view === 'columns' ? 'status' : view;
   const placeNames = useMemo(() => new Map(places.map((place) => [place.id, place.label])), [places]);
   const people = useMemo(() => {
@@ -274,7 +293,7 @@ export function BoardPage() {
   const filtered = filter.quick !== 'all' || filter.text.trim() !== '' || activeFilterCount(filter) > 0;
   const nothing = groups.every((group) => group.cards.length === 0);
   const clearAll = () => setFilter(NO_BOARD_FILTER);
-  const context: CardContext = { now, calendar, placeNames, showStatus: shownView === 'person' || shownView === 'place' };
+  const context: CardContext = { now, calendar, placeNames, showStatus: shownView === 'person' || shownView === 'place', me, saving: commands.saving, run: commands.run };
 
   let body: ReactNode;
   if (!board.ready) {
@@ -455,6 +474,19 @@ export function BoardPage() {
         }}
         onClose={closeSheet}
       />
+      {sheet !== undefined && (
+        <ActionSheet
+          key={`${sheet.kind}:${sheet.card.requestId}`}
+          kind={sheet.kind}
+          card={sheet.card}
+          live={cards.find((card) => card.requestId === sheet.card.requestId)}
+          me={me}
+          placeNames={placeNames}
+          onSaved={commands.saved}
+          onClose={commands.closeSheet}
+        />
+      )}
+      <Toast message={commands.toast} onClose={commands.closeToast} />
     </div>
   );
 }

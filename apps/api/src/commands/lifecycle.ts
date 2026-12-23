@@ -11,11 +11,14 @@
 // TP02 (D-TP-8/17/38): hold / release on the same pipeline. A hold opens `hold_intervals/h{n}` (the
 // request keeps `hold_interval_seq`, `held_from_status`, `hold_started_at`); release or a cancel while
 // held closes it, read before any write. The GM's reason is GM-only (gm_history), no one is notified.
+// U04 / FU-04 (D-TP-50): assign on the same pipeline. The new GM and the one who had it are told (never the
+// actor); the requester is not (the status does not change). A pin of the GM who had it goes with it.
 // Auto-close is the same pipeline run by the worker's `auto_close` job (actor `system`): it rechecks
 // the latest state (§6.9), so it and the requester's answer close a request once.
 import { type CalendarSnapshotDocument, type HoldIntervalDocument, type LifecycleCommandEnvelope, type RequestRecord } from '@gm/contracts';
 import {
   acceptRequest,
+  assignRequest,
   autoCloseRequest,
   cancelRequest,
   canReadRequestDetail,
@@ -37,7 +40,7 @@ import {
 import type { Instant } from '@gm/time';
 import { fromCalendarSnapshotDocument, toCalendarSnapshotDocument } from '../calendar-snapshot';
 import { CommandRejected, REQUESTS_COLLECTION, type PeopleDirectory, type RoutingFacts } from './execute-command';
-import { lifecycleOutbox, unassignedOutbox, type LifecycleNoticeKind, type OutboxEntry } from './outbox';
+import { assignedOutbox, lifecycleOutbox, unassignedOutbox, type LifecycleNoticeKind, type OutboxEntry } from './outbox';
 import {
   advanced,
   currentState,
@@ -61,7 +64,7 @@ export function autoCloseJobId(requestId: string, completionCycleId: number): st
   return `auto_close-${requestId}-c${completionCycleId}`;
 }
 
-const GM_COMMANDS = new Set(['accept_request', 'complete_request', 'cancel_request', 'reopen_request', 'hold_request', 'release_hold']);
+const GM_COMMANDS = new Set(['accept_request', 'assign_request', 'complete_request', 'cancel_request', 'reopen_request', 'hold_request', 'release_hold']);
 
 export const HOLD_INTERVALS = 'hold_intervals';
 
@@ -125,6 +128,8 @@ function applyState(record: RequestRecord, state: LifecycleState, snapshot: Cale
 
 const NOTICE_KIND: Readonly<Record<LifecycleEvent['kind'], LifecycleNoticeKind | undefined>> = {
   accepted: 'request_accepted',
+  // D-TP-50: only the GMs concerned hear it (assignedOutbox); the status did not change.
+  assigned: undefined,
   completed: 'request_completed',
   not_resolved: 'request_not_resolved',
   cancelled: 'request_cancelled',
@@ -154,6 +159,7 @@ function historyDocument(event: LifecycleEvent, revision: number, autoCloseDueAt
     ...(event.reason === undefined || event.kind === 'held' ? {} : { reason: event.reason }),
     ...(event.heldFromStatus === undefined ? {} : { held_from_status: event.heldFromStatus }),
     ...(event.resolutionSummary === undefined ? {} : { resolution_summary: event.resolutionSummary }),
+    ...(event.assigneeId === undefined ? {} : { assignee_id: event.assigneeId }),
     ...(event.previousAssigneeId === undefined ? {} : { previous_assignee_id: event.previousAssigneeId }),
     ...(event.kind === 'completed' && autoCloseDueAt !== undefined ? { auto_close_due_at: autoCloseDueAt } : {}),
     // FU-26: cancelling while waiting ends the open interval; history keeps it.
@@ -300,6 +306,12 @@ export async function runLifecycleCommand(
   const holdInterval = holdId === undefined ? undefined : await transaction.get(holdIntervalPath(loaded.requestId, holdId));
   const state = toLifecycleState(record, interval);
   const routing = await context.routingDirectory.load(transaction);
+  if (command.type === 'assign_request') {
+    const assigneeId = command.payload.assignee_id;
+    // D-A10-1: who is an active GM, and on leave now, as the server reads it in this transaction.
+    const outcome = assignRequest(state, { actor, now, assignee: routing.members.find((member) => member.personId === assigneeId) });
+    return assign(transaction, loaded, outcome, { actorId: actor.personId, now, routing, peopleDirectory: context.peopleDirectory, interval, holdInterval });
+  }
   const outcome = (() => {
     switch (command.type) {
       case 'accept_request':
@@ -321,6 +333,40 @@ export async function runLifecycleCommand(
     }
   })();
   return persist(transaction, loaded, outcome, { actorId: actor.personId, now, routing, peopleDirectory: context.peopleDirectory, interval, holdInterval });
+}
+
+/** D-TP-50: the change, its two notices, the pin of the GM who had the request, and the leave to show. */
+async function assign(
+  transaction: RecordTransaction,
+  loaded: Loaded,
+  outcome: ReturnType<typeof assignRequest<LifecycleState>>,
+  context: Parameters<typeof persist>[3],
+): Promise<Persisted> {
+  const { requestId } = loaded;
+  const { event, state } = outcome;
+  // “กำลังทำตอนนี้” of the GM who had it: read before any write. (Any other status has no pin, D-S07-6.)
+  const profilePath = event.previousAssigneeId === undefined || state.status !== 'in_progress' ? undefined : `gm_profiles/${event.previousAssigneeId}`;
+  const profile = profilePath === undefined ? undefined : await transaction.get(profilePath);
+  const persisted = await persist(transaction, loaded, outcome, {
+    ...context,
+    extraNotices: (next) =>
+      assignedOutbox({
+        requestId,
+        requestNumber: next.request_number,
+        revision: next.revision,
+        activitySeq: next.activity_seq ?? next.revision,
+        actorId: context.actorId,
+        assigneeId: event.assigneeId!,
+        previousAssigneeId: event.previousAssigneeId,
+        isConfidential: next.is_confidential,
+        now: context.now,
+      }),
+  });
+  if (profilePath !== undefined && profile?.focus_request_id === requestId) {
+    const { focus_request_id: _released, ...rest } = profile;
+    transaction.set(profilePath, rest);
+  }
+  return { ...persisted, result: { ...persisted.result, assignee_on_leave: outcome.assigneeOnLeave } };
 }
 
 export type AutoCloseOutcome =

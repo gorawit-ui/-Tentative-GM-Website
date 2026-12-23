@@ -82,7 +82,7 @@ describe('what the card says', () => {
     expect(said).toContain('GM-10000 ลับ');
   });
   it('every warning, in order, before the category', () => {
-    const said = text(render({ status: 'waiting', waiting_on_label: 'ช่างไฟภายนอก', waiting_since: Date.parse('2026-12-21T10:00:00+07:00'), waiting_party_responded: true, requester_not_notified: true, stale: true, last_updated_at: Date.parse('2026-12-11T10:00:00+07:00') }));
+    const said = text(render({ status: 'waiting', waiting_on_label: 'ช่างไฟภายนอก', waiting_since: Date.parse('2026-12-21T10:00:00+07:00'), waiting_party_responded: true, requester_not_notified: {}, stale: true, last_updated_at: Date.parse('2026-12-11T10:00:00+07:00') }));
     const order = ['ผู้ขอยังไม่ได้รับแจ้ง', 'ฝ่ายที่รอตอบแล้ว', 'ไม่ขยับ 8 วันทำการ · ถึงเวลาติดตาม', 'รอ ช่างไฟภายนอก · 2 วันทำการ', 'ทรัพย์สิน & อาคาร'].map((words) => said.indexOf(words));
     expect(order).toEqual([...order].sort((a, b) => a - b));
     expect(order).not.toContain(-1);

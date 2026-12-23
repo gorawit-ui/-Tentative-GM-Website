@@ -91,3 +91,18 @@ a { color: rgb(var(--gm-info-fg)); text-underline-offset: 3px; }
 .gm-state-title { font-size: var(--gm-font-size-h3); line-height: var(--gm-line-height-heading); font-weight: var(--gm-font-weight-semibold); overflow-wrap: anywhere; }
 .gm-state-text { color: rgb(var(--gm-text-muted)); }
 .gm-state .gm-actions { justify-content: center; margin-top: var(--gm-space-1); }
+
+/* Toast (component spec 10, U04): one at a time, above the bottom menu on a phone, clear of the board's tools. */
+.gm-toasts { position: fixed; inset: auto var(--gm-space-4) calc(var(--gm-bottom-nav) + var(--gm-space-3) + env(safe-area-inset-bottom, 0px)); z-index: var(--gm-z-toast); display: grid; justify-items: center; pointer-events: none; }
+.gm-toasts > div { display: grid; justify-items: center; width: 100%; }
+.gm-toast { display: flex; align-items: center; gap: var(--gm-space-3); width: 100%; max-width: 560px; padding: var(--gm-space-2) var(--gm-space-2) var(--gm-space-2) var(--gm-space-4); color: rgb(var(--gm-text)); background: rgb(var(--gm-surface)); border: 1px solid rgb(var(--gm-border)); border-radius: 18px; box-shadow: var(--gm-shadow-dialog); pointer-events: auto; animation: gm-sheet-in var(--gm-duration-base) var(--gm-ease-out); }
+.gm-toast p { flex: 1; min-width: 0; margin: 0; overflow-wrap: anywhere; }
+.gm-toast > svg.gm-icon { flex-shrink: 0; width: 20px; height: 20px; color: rgb(var(--gm-sla-ok-fg)); }
+.gm-toast[data-kind="error"] { border-color: rgb(var(--gm-danger-fg)); }
+.gm-toast[data-kind="error"] > svg.gm-icon { color: rgb(var(--gm-danger-fg)); }
+.gm-toast .gm-btn { flex-shrink: 0; min-height: var(--gm-touch-min); white-space: nowrap; }
+.gm-toast-close { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 var(--gm-touch-min); width: var(--gm-touch-min); height: var(--gm-touch-min); padding: 0; color: inherit; background: transparent; border: 0; border-radius: var(--gm-radius-control); cursor: pointer; }
+.gm-toast-close:hover { background: rgb(var(--gm-surface-muted)); }
+/* A phone: “ลองใหม่” goes under the words, so that these keep the width. */
+@media (max-width: 599px) { .gm-toast { flex-wrap: wrap; } .gm-toast p { flex-basis: calc(100% - 100px); } .gm-toast .gm-btn { order: 1; width: 100%; } }
+@media (min-width: 1024px) { .gm-toasts { bottom: var(--gm-space-5); } }

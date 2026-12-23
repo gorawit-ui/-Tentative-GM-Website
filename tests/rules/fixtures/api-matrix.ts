@@ -29,7 +29,8 @@ export type ApiEndpointKind =
   | 'gm_history'
   | 'viewer_counts'
   | 'trello_registry'
-  | 'work_calendar';
+  | 'work_calendar'
+  | 'gm_members';
 
 export interface ApiEndpoint {
   readonly key: string;
@@ -77,6 +78,12 @@ export const API_ENDPOINTS: readonly ApiEndpoint[] = [
     key: 'work_calendar',
     kind: 'work_calendar',
     description: 'U03: ปฏิทินบริษัท (วันทำการ/วันหยุด ไม่มีชื่อวันหยุด) สำหรับบอร์ด GM (GET /api/gm/calendar) — GM เท่านั้น',
+    allow: GM_SUBJECTS,
+  },
+  {
+    key: 'gm_members',
+    kind: 'gm_members',
+    description: 'U04: GM ที่ใช้งานอยู่ (ชื่อ, สถานะที่อยู่/ลา ตอนนี้) สำหรับ sheet มอบหมาย (GET /api/gm/members) — GM เท่านั้น',
     allow: GM_SUBJECTS,
   },
   { key: 'awaiting_confirmation', kind: 'awaiting_confirmation', description: 'จำนวนงานรอฉันยืนยัน (D-S10-2)', allow: ACTIVE_SUBJECTS },

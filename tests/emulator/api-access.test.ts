@@ -29,6 +29,7 @@ import {
   previewRelated,
   previewWaiting,
   readViewerCounts,
+  readGmMembers,
   readWorkCalendar,
 } from '../../apps/api/src/endpoints/index';
 import { readTrelloRegistry } from '../../apps/api/src/admin/reads';
@@ -190,6 +191,8 @@ async function call(endpoint: ApiEndpoint, token: string | undefined): Promise<u
       return readViewerCounts(deps, token);
     case 'work_calendar':
       return readWorkCalendar(deps, token);
+    case 'gm_members':
+      return readGmMembers(deps, token);
     case 'trello_registry': {
       // The route's own guard (GM Admin only), then the read — the same two steps as GET /api/admin/trello.
       const caller = await authenticate(deps, token);
@@ -282,6 +285,10 @@ describe('every subject × every read/file endpoint matches the API matrix', () 
           case 'work_calendar':
             expect(result).toEqual({ timezone: 'Asia/Bangkok', open_weekdays: [1, 2, 3, 4, 5], holidays: ['2026-12-31'] });
             break;
+          case 'gm_members':
+            // GMs only, by name and presence; no address or role.
+            for (const item of result.items as Record<string, unknown>[]) expect(Object.keys(item).sort()).toEqual(['display_name', 'person_id', 'presence']);
+            break;
           case 'trello_registry':
             expect(result).toEqual({ boards: [expect.objectContaining({ name: 'GM Main', label_count: 1 })], member_bindings: [] });
             break;
@@ -315,7 +322,7 @@ describe('every subject × every read/file endpoint matches the API matrix', () 
   });
 
   it('covers every endpoint of the matrix', () => {
-    expect(new Set(API_ENDPOINTS.map((endpoint) => endpoint.kind)).size).toBe(16);
+    expect(new Set(API_ENDPOINTS.map((endpoint) => endpoint.kind)).size).toBe(17);
   });
 });
 

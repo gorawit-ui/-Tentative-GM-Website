@@ -2,6 +2,7 @@
 // per page for the closed-jobs list. GM only by the Rules, whatever the menu shows.
 import { Timestamp, collection, getDocsFromServer, limit, onSnapshot, orderBy, query, startAfter, where, type QueryConstraint, type QueryDocumentSnapshot } from 'firebase/firestore';
 import type { BoardQuery } from '@gm/contracts';
+import type { PresenceKind } from '@gm/domain';
 import { apiCall } from '../api-client';
 import { db } from '../firebase';
 import { snapshotCalendar, type CalendarSnapshot, type IsoWeekday } from '@gm/time';
@@ -48,6 +49,41 @@ export async function readBoardPage(boardQuery: BoardQuery, after?: Cursor): Pro
   const last = docs.length < boardQuery.limit ? undefined : docs.at(-1);
   return { cards: docs.map((document) => gmCardOf(document.id, document.data())), ...(last === undefined ? {} : { next: last }) };
 }
+
+export interface PickerPerson {
+  readonly id: string;
+  readonly name: string;
+  readonly teamLabel?: string;
+}
+
+const PICKER_PAGE = 200;
+const PICKER_PAGES = 10;
+
+/** The people a GM can choose (U04), by name, a bounded page at a time; `complete`: nobody was left out. */
+export async function readPeople(): Promise<{ readonly people: readonly PickerPerson[]; readonly complete: boolean }> {
+  const people: PickerPerson[] = [];
+  let after: Cursor | undefined;
+  for (let page = 0; page < PICKER_PAGES; page += 1) {
+    const { docs } = await getDocsFromServer(query(collection(db, 'people_picker'), orderBy('name'), ...(after === undefined ? [] : [startAfter(after)]), limit(PICKER_PAGE)));
+    for (const document of docs) {
+      const team: unknown = document.get('team_label');
+      people.push({ id: document.id, name: String(document.get('name')), ...(typeof team === 'string' && team !== '' ? { teamLabel: team } : {}) });
+    }
+    after = docs.at(-1);
+    if (docs.length < PICKER_PAGE) return { people, complete: true };
+  }
+  return { people, complete: false };
+}
+
+export interface GmMember {
+  readonly person_id: string;
+  readonly display_name: string;
+  readonly presence: PresenceKind;
+  readonly location_id?: string;
+  readonly leave_ends_on?: string;
+}
+
+export const readGmMembers = async (): Promise<readonly GmMember[]> => (await apiCall<{ readonly items: readonly GmMember[] }>('GET', '/api/gm/members')).items;
 
 export interface Place {
   readonly id: string;

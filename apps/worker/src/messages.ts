@@ -95,6 +95,11 @@ function headlineOf(notice: NoticeContent): string | undefined {
     case 'request_taken_over':
       // D-A03-4: to the previous assignee; D-A07-1: who took it.
       return name === undefined ? 'มี GM รับงานนี้ต่อจากคุณแล้ว' : `${name} รับงานนี้ต่อจากคุณแล้ว`;
+    case 'request_assigned':
+      // D-TP-50: another GM made this GM responsible.
+      return name === undefined ? 'คุณได้รับมอบหมายงานนี้' : `${name} (ทีม GM) มอบหมายงานนี้ให้คุณ`;
+    case 'request_reassigned':
+      return name === undefined ? 'งานนี้มอบหมายให้ GM คนอื่นแล้ว' : `${name} (ทีม GM) มอบหมายงานนี้ให้ GM คนอื่นแล้ว`;
     case 'request_waiting':
       return `กำลังรอ${oneLine(notice.waitingLabel, MAX_TITLE_CHARS) ?? 'ผู้อื่น'}ดำเนินการ`;
     case 'waiting_requested':

@@ -45,6 +45,8 @@ const CASES: readonly [string, Partial<NoticeContent>, string, readonly string[]
   ['cancelled', { eventKind: 'request_cancelled', audience: 'requester' }, 'งานถูกยกเลิก', []],
   ['reopened', { eventKind: 'request_reopened', audience: 'requester' }, 'งานถูกเปิดกลับมาดำเนินการอีกครั้ง', []],
   ['taken over, to the previous GM: who took it', { eventKind: 'request_taken_over', audience: 'gm', actorName: 'ป๊อป' }, 'ป๊อป รับงานนี้ต่อจากคุณแล้ว', []],
+  ['given to you by another GM', { eventKind: 'request_assigned', audience: 'gm', actorName: 'ป๊อป' }, 'ป๊อป (ทีม GM) มอบหมายงานนี้ให้คุณ', []],
+  ['given to someone else, to the GM who had it', { eventKind: 'request_reassigned', audience: 'gm', actorName: 'ป๊อป' }, 'ป๊อป (ทีม GM) มอบหมายงานนี้ให้ GM คนอื่นแล้ว', []],
   ['now waiting (requester / watcher)', { eventKind: 'request_waiting', audience: 'requester', waitingLabel: 'ทีมบัญชี' }, 'กำลังรอทีมบัญชีดำเนินการ', []],
   [
     'waiting on you: the GM who waits, the GM’s note, how to answer',
@@ -163,6 +165,8 @@ const CONFIDENTIAL: readonly [string, Partial<NoticeContent>, readonly string[]]
   ['cancelled', { eventKind: 'request_cancelled', audience: 'requester' }, ['งานถูกยกเลิก']],
   ['reopened', { eventKind: 'request_reopened', audience: 'requester' }, ['งานถูกเปิดกลับมาดำเนินการอีกครั้ง']],
   ['taken over: no name', { eventKind: 'request_taken_over', audience: 'gm', actorName: 'ป๊อป' }, ['มี GM รับงานนี้ต่อจากคุณแล้ว']],
+  ['given to you: no name', { eventKind: 'request_assigned', audience: 'gm', actorName: 'ป๊อป' }, ['คุณได้รับมอบหมายงานนี้']],
+  ['given to someone else: no name', { eventKind: 'request_reassigned', audience: 'gm', actorName: 'ป๊อป' }, ['งานนี้มอบหมายให้ GM คนอื่นแล้ว']],
   ['waiting: no outside party', { eventKind: 'request_waiting', audience: 'requester', waitingLabel: 'สำนักงานเขตบางนา' }, ['กำลังรอผู้อื่นดำเนินการ']],
   [
     'waiting on you: no name, no note, still how to answer',
@@ -184,7 +188,7 @@ describe('confidential (C3, D-A07-1): number + the neutral line of the kind + wh
   });
 
   it('every kind has a confidential line (none falls back to the general text)', () => {
-    expect(CONFIDENTIAL.map(([, change]) => `${change.eventKind ?? 'request_created'}/${change.audience ?? 'gm'}/${change.variant ?? ''}`)).toHaveLength(14);
+    expect(CONFIDENTIAL.map(([, change]) => `${change.eventKind ?? 'request_created'}/${change.audience ?? 'gm'}/${change.variant ?? ''}`)).toHaveLength(16);
   });
 });
 

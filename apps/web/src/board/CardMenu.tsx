@@ -1,5 +1,4 @@
-// Job Card Round 2 (D-TP-49) — the commands of one card behind a 44px button beside its link. Off in
-// Phase 1: the board passes no commands until U04. The menu is a native popover (top layer), so a column or
+// Job Card Round 2 (D-TP-49), U04 — the commands of one card behind a 44px button beside its link. The menu is a native popover (top layer), so a column or
 // a card never clips it; the browser closes it on Escape or a press outside and gives the focus back.
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { Icon } from '../components/Icon';

@@ -36,6 +36,8 @@ export interface ProjectionContext {
 export interface GmRequestSummaryDocument {
   readonly request_id: string;
   readonly request_number: string;
+  /** U04: the revision a GM acts on from the board (`expected_revision`); GM only. */
+  readonly revision: number;
   readonly summary_title: string;
   readonly type: RequestRecord['type'];
   readonly category: RequestRecord['category'];
@@ -52,6 +54,8 @@ export interface GmRequestSummaryDocument {
   readonly symptom_key?: string;
   readonly status: RequestRecord['status'];
   readonly awaiting_confirmation: boolean;
+  /** U04: completing it waits for a requester with an account (F06) — whether, never who. */
+  readonly requester_confirms: boolean;
   readonly is_confidential: boolean;
   readonly assignee_id?: string;
   readonly assignee_label?: string;
@@ -121,6 +125,7 @@ const OPEN: readonly RequestRecord['status'][] = OPEN_STATUSES;
 /** Copied as they are into the GM summary; private detail (text, photos, people, notes) is left behind. */
 const GM_COPIED_FIELDS = [
   'request_number',
+  'revision',
   'summary_title',
   'type',
   'category',
@@ -174,6 +179,7 @@ export function toGmRequestSummaryDocument(
     priority: request.priority ?? DEFAULT_PRIORITY,
     viewer_disclosure: viewerDisclosureOf(request),
     awaiting_confirmation: isAwaitingConfirmation(request),
+    requester_confirms: request.requester_id !== undefined,
     ...(assigneeLabel === undefined ? {} : { assignee_label: assigneeLabel }),
     ...(waitingOn === undefined ? {} : { waiting_on_kind: waitingOn.kind }),
     ...(waitingLabel === undefined ? {} : { waiting_on_label: waitingLabel }),

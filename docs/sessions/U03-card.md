@@ -1,6 +1,6 @@
 # U03 (เพิ่ม) — Job Card Round 2 “Hybrid Colorful Pastel” (23 ธ.ค. 2569)
 
-ที่มา: ชุดออกแบบที่ผู้ใช้อนุมัติ ([สเปก](../../reference/gm-job-card-round2/card-spec.md)), `D-TP-49` ใน [DECISIONS](../spec/DECISIONS.md); ต่อจาก [U03](U03.md). ขอบเขต: เฉพาะการ์ดงาน **ยังไม่ deploy รอผู้ใช้ review**
+ที่มา: ชุดออกแบบที่ผู้ใช้อนุมัติ ([สเปก](../../reference/gm-job-card-round2/card-spec.md)), `D-TP-49` ใน [DECISIONS](../spec/DECISIONS.md); ต่อจาก [U03](U03.md). ขอบเขต: เฉพาะการ์ดงาน **ยังไม่ deploy** ผู้ใช้ review แล้ว (“การ์ดใช้ได้” 23 ธ.ค. 2569)
 
 ## แก้อะไร
 
@@ -39,4 +39,4 @@
 
 ## งานถัดไป
 
-ผู้ใช้ review การ์ด แล้ว U04 (ต่อปุ่มบนการ์ดกับคำสั่งจริง)
+[U04](U04.md) (ต่อปุ่มบนการ์ดกับคำสั่งจริง) — ทำแล้ว

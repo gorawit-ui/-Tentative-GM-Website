@@ -163,6 +163,8 @@ export interface CommandResult {
   readonly waiting_interval_id?: number;
   /** A04 follow-up with “ส่งเตือนอีกครั้ง”: sent now, deferred to 09:00 of the next business day, or already used today. */
   readonly reminder?: { readonly status: 'send_now' | 'next_business_day' | 'quota_used'; readonly business_date: string; readonly send_at?: number };
+  /** U04 `assign_request`: the GM chosen is on leave now — allowed, but the screen says so (A3). */
+  readonly assignee_on_leave?: boolean;
   /** A14 create commands: whether a GM has it, and their name (UI-03 “รับเรื่อง GM-xxxx แล้ว”). */
   readonly is_assigned?: boolean;
   readonly assignee_label?: string;

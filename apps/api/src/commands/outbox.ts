@@ -109,7 +109,7 @@ export type WaitingNoticeKind = 'waiting_requested' | 'waiting_reminder' | 'wait
 /** A04: messages to the waited party — sent only while their interval is current and they have access (F05 §9.3). */
 export const WAITING_PARTY_NOTICE_KINDS: ReadonlySet<string> = new Set<string>(['waiting_requested', 'waiting_reminder']);
 /** D-A03-2 / D-A03-4: what a GM hears about a status change made by someone else. */
-export type GmLifecycleNoticeKind = 'request_not_resolved' | 'request_taken_over' | 'request_unassigned';
+export type GmLifecycleNoticeKind = 'request_not_resolved' | 'request_taken_over' | 'request_unassigned' | 'request_assigned' | 'request_reassigned';
 
 /** D-A03-7: status notices — an older one to the same person on the same request is superseded by a newer one. */
 export const STATUS_NOTICE_KINDS: ReadonlySet<string> = new Set<string>([
@@ -119,6 +119,9 @@ export const STATUS_NOTICE_KINDS: ReadonlySet<string> = new Set<string>([
   'request_cancelled',
   'request_reopened',
   'request_taken_over',
+  // D-TP-50: “given to you” is out of date once the request is given to someone else.
+  'request_assigned',
+  'request_reassigned',
   'request_waiting',
 ]);
 
@@ -207,6 +210,42 @@ export function unassignedOutbox(input: {
       notice_variant: 'unassigned',
     }),
   );
+}
+
+/**
+ * D-TP-50 (FU-04) — a GM made a GM responsible: the new one hears “given to you”; the one who had it hears
+ * who took it (`request_taken_over`, D-A03-4) or that it went to another GM. Never the actor (D-S08-2).
+ */
+export function assignedOutbox(input: {
+  readonly requestId: string;
+  readonly requestNumber: string;
+  readonly revision: number;
+  readonly activitySeq: number;
+  readonly actorId: string;
+  readonly assigneeId: string;
+  readonly previousAssigneeId?: string | undefined;
+  readonly isConfidential: boolean;
+  readonly now: Instant;
+}): readonly OutboxEntry[] {
+  const { actorId, assigneeId, previousAssigneeId } = input;
+  const told: (readonly [string, GmLifecycleNoticeKind])[] = [[assigneeId, 'request_assigned']];
+  if (previousAssigneeId !== undefined) told.push([previousAssigneeId, assigneeId === actorId ? 'request_taken_over' : 'request_reassigned']);
+  return told
+    .filter(([recipientId]) => recipientId !== actorId)
+    .map(([recipientId, eventKind]) =>
+      entry(`${input.requestId}:r${input.revision}`, recipientId, {
+        event_kind: eventKind,
+        request_id: input.requestId,
+        request_number: input.requestNumber,
+        audience: 'gm',
+        confidential: input.isConfidential,
+        next_attempt_at: input.now,
+        created_at: input.now,
+        revision: input.revision,
+        activity_seq: input.activitySeq,
+        actor_id: actorId,
+      }),
+    );
 }
 
 function entry(

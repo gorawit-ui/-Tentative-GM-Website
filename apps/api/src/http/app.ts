@@ -45,6 +45,7 @@ import {
   type UploadPurpose,
   verifyCompanySignIn,
 } from '../endpoints/index';
+import { readGmMembers } from '../endpoints/gm-members';
 import { readViewerCounts } from '../endpoints/viewer';
 import { readWorkCalendar } from '../endpoints/work-calendar';
 import { route as healthRoute } from '../routes';
@@ -438,6 +439,13 @@ function routes(deps: HttpDeps): readonly Route[] {
       method: 'GET',
       pattern: /^\/api\/gm\/calendar$/,
       handle: async ({ token }) => ({ status: 200, body: await readWorkCalendar(api, token) }),
+    },
+    {
+      // U04 (D-TP-50): the active GMs and who is on leave, for the “มอบหมาย” sheet.
+      name: 'gm.members',
+      method: 'GET',
+      pattern: /^\/api\/gm\/members$/,
+      handle: async ({ token }) => ({ status: 200, body: await readGmMembers(api, token) }),
     },
     {
       name: 'me.awaiting_confirmation',

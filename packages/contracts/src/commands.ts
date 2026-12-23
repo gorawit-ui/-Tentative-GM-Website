@@ -47,6 +47,7 @@ export const COMMAND_TYPES = [
   'create_gm_task',
   'watch_request',
   'accept_request',
+  'assign_request',
   'complete_request',
   'confirm_completion',
   'report_not_resolved',
@@ -69,6 +70,8 @@ export type CommandType = (typeof COMMAND_TYPES)[number];
 /** A03: the lifecycle commands (S05), each on an existing request at a known revision. */
 export const LIFECYCLE_COMMAND_TYPES = [
   'accept_request',
+  // U04 / FU-04 (D-TP-50): a GM gives the request to a GM.
+  'assign_request',
   'complete_request',
   'confirm_completion',
   'report_not_resolved',
@@ -166,6 +169,11 @@ export interface AcceptRequestPayload extends RevisionedPayload {
   readonly take_over?: boolean;
 }
 
+/** D-TP-50: the GM who becomes responsible (the server checks they are an active GM). */
+export interface AssignRequestPayload extends RevisionedPayload {
+  readonly assignee_id: string;
+}
+
 export interface CompleteRequestPayload extends RevisionedPayload {
   readonly resolution_summary: string;
 }
@@ -248,6 +256,7 @@ export type CommandEnvelope =
   | Envelope<'create_gm_task', CreateGmTaskPayload>
   | Envelope<'watch_request', WatchRequestPayload>
   | Envelope<'accept_request', AcceptRequestPayload>
+  | Envelope<'assign_request', AssignRequestPayload>
   | Envelope<'complete_request', CompleteRequestPayload>
   | Envelope<'confirm_completion', ConfirmCompletionPayload>
   | Envelope<'report_not_resolved', ReportNotResolvedPayload>
@@ -408,6 +417,10 @@ function payloadOf(type: CommandType, value: unknown): CommandEnvelope['payload'
     case 'accept_request': {
       const payload = strictObject(value, path, ['request_id', 'expected_revision', 'take_over']);
       return { ...revisioned(payload, path), ...optional('take_over', optionalBoolean(payload, path, 'take_over')) };
+    }
+    case 'assign_request': {
+      const payload = strictObject(value, path, ['request_id', 'expected_revision', 'assignee_id']);
+      return { ...revisioned(payload, path), assignee_id: personIdField(payload, path, 'assignee_id') };
     }
     case 'complete_request': {
       const payload = strictObject(value, path, ['request_id', 'expected_revision', 'resolution_summary']);

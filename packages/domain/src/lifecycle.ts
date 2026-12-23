@@ -1,7 +1,8 @@
 // Lifecycle commands (S05): accept, complete, confirm, not resolved, auto-close, cancel, reopen
 // (F04, F06, PRD §6.5, US-08/09, C2, C5, Part 6 §6.6/§6.9). Pure: callers pass `now` and the
 // calendar snapshot; persistence, revision checks and notifications are elsewhere.
-// Waiting / follow-up / waiting-party response belong to S06; assignment and leave to S07.
+// Waiting / follow-up / waiting-party response belong to S06; first assignment and leave to S07.
+// U04 / FU-04 (D-TP-50): `assignRequest` — a GM gives an open request to a GM.
 import { autoCloseDue, type CalendarSnapshot, type Instant } from '@gm/time';
 import {
   OPEN_STATUSES,
@@ -12,7 +13,9 @@ import {
   requireWritable,
   type RequestStatus,
 } from './command-guards';
+import { isOnLeave } from './presence';
 import type { Actor } from './request-creation';
+import type { GmMember } from './routing';
 import { endWaitingInterval, type EndedWaitingInterval } from './waiting';
 
 export { LifecycleRejected, OPEN_STATUSES, REQUEST_STATUSES, isOpenStatus, type OpenStatus, type RequestStatus } from './command-guards';
@@ -53,6 +56,8 @@ export interface EndedHoldInterval {
 
 export type LifecycleEventKind =
   | 'accepted'
+  /** D-TP-50: a GM made someone (or themself) responsible; the status does not change. */
+  | 'assigned'
   | 'completed'
   | 'closed'
   | 'not_resolved'
@@ -74,7 +79,9 @@ export interface LifecycleEvent {
   readonly closureKind?: ClosureKind;
   readonly reason?: string;
   readonly resolutionSummary?: string;
-  /** Accept that took the request over from another GM (D-S05-5). */
+  /** D-TP-50: who is responsible after `assigned`. */
+  readonly assigneeId?: string;
+  /** Who had the request before: a take-over (D-S05-5), `assigned` or `unassigned`. */
   readonly previousAssigneeId?: string;
   /** Cancel from waiting closes the open waiting interval (S06). */
   readonly endedWaitingInterval?: EndedWaitingInterval;
@@ -194,6 +201,39 @@ export function acceptRequest<S extends LifecycleState>(
       actorId: command.actor.personId,
       ...(takesOver ? { previousAssigneeId } : {}),
     },
+  };
+}
+
+/**
+ * D-TP-50 (FU-04, Part 6 §6.6 `assign`): one active GM becomes responsible for an open request. The
+ * status stays (a queued one still waits for them to accept it), and nothing else of the request
+ * changes. Someone on leave now may be chosen; the result says so for the screen to show (A3) — not
+ * for a GM taking it themself (D-S07-4). A GM action, so `last_updated_at` moves (D-S05-3).
+ */
+export function assignRequest<S extends LifecycleState>(
+  state: S,
+  command: ActorCommand & {
+    /** The chosen person among the GMs, as the server reads them now; `undefined` = not a GM. */
+    readonly assignee: GmMember | undefined;
+  },
+): LifecycleResult<S> & { readonly assigneeOnLeave: boolean } {
+  const { actor, now, assignee } = command;
+  requireWritable(state);
+  requireGmActor(actor);
+  requireStatus(state, OPEN_STATUSES, 'assign');
+  if (assignee === undefined || !assignee.active) reject('ASSIGNEE_NOT_AVAILABLE', 'Only an active GM can be responsible for a request');
+  const previousAssigneeId = state.assigneeId;
+  if (previousAssigneeId === assignee.personId) reject('ALREADY_ASSIGNED', 'This GM is already responsible for the request');
+  return {
+    state: { ...state, assigneeId: assignee.personId, lastUpdatedAt: now },
+    event: {
+      kind: 'assigned',
+      at: now,
+      actorId: actor.personId,
+      assigneeId: assignee.personId,
+      ...(previousAssigneeId === undefined ? {} : { previousAssigneeId }),
+    },
+    assigneeOnLeave: assignee.personId !== actor.personId && isOnLeave(assignee.profile, now),
   };
 }
 

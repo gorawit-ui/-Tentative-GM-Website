@@ -37,6 +37,7 @@ export {
   type OpenStatus,
   LifecycleRejected,
   acceptRequest,
+  assignRequest,
   autoCloseRequest,
   cancelRequest,
   completeRequest,

@@ -21,6 +21,11 @@ describe('gmCardOf', () => {
     expect(card.assigneeId).toBeUndefined();
     expect(card.topic).toBeUndefined();
   });
+  it('U04: the revision a command acts on; an older summary has none', () => {
+    expect(gmCardOf('r1', { ...base, revision: 4, requester_confirms: true })).toMatchObject({ revision: 4, requesterConfirms: true });
+    const old = gmCardOf('r1', base);
+    expect([old.revision, old.requesterConfirms]).toEqual([undefined, undefined]);
+  });
 });
 
 describe('cardSignals', () => {
@@ -40,7 +45,7 @@ describe('cardSignals', () => {
 
   it('the order: requester not told, party answered, stale, waiting', () => {
     expect(
-      signals({ status: 'waiting', waiting_on_label: 'ไอที', waiting_since: at('2026-12-15T10:00:00+07:00'), requester_not_notified: true, waiting_party_responded: true, stale: true, last_updated_at: at('2026-12-15T10:00:00+07:00') }),
+      signals({ status: 'waiting', waiting_on_label: 'ไอที', waiting_since: at('2026-12-15T10:00:00+07:00'), requester_not_notified: { reason: 'delivery_failed', at: NOW }, waiting_party_responded: true, stale: true, last_updated_at: at('2026-12-15T10:00:00+07:00') }),
     ).toEqual(['ผู้ขอยังไม่ได้รับแจ้ง', 'ฝ่ายที่รอตอบแล้ว', 'ไม่ขยับ 6 วันทำการ · ถึงเวลาติดตาม', 'รอ ไอที · 6 วันทำการ']);
   });
 

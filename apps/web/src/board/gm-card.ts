@@ -6,6 +6,10 @@ import { STALE_AFTER_MS, businessDuration, formatBusinessDuration, formatThaiDat
 import type { IconName } from '../components/Icon';
 
 export interface GmCard extends BoardCard {
+  /** What a command acts on (`expected_revision`); a summary written before U04 has none, so no commands. */
+  readonly revision?: number | undefined;
+  /** Completing it waits for a requester with an account; unknown on a summary written before U04. */
+  readonly requesterConfirms?: boolean | undefined;
   readonly waitingOnLabel?: string | undefined;
   readonly waitingSince?: Instant | undefined;
   readonly partyResponded: boolean;
@@ -29,6 +33,8 @@ export function gmCardOf(requestId: string, data: Readonly<Record<string, unknow
     requestId,
     number: text(data.request_number) ?? requestId,
     title: text(data.summary_title) ?? '',
+    revision: Number.isSafeInteger(data.revision) ? (data.revision as number) : undefined,
+    requesterConfirms: typeof data.requester_confirms === 'boolean' ? data.requester_confirms : undefined,
     category: data.category as GmCategory,
     topic: text(data.topic) as TopicCode | undefined,
     priority: PRIORITIES.find((priority) => priority === data.priority) ?? (DEFAULT_PRIORITY satisfies Priority),
@@ -50,7 +56,8 @@ export function gmCardOf(requestId: string, data: Readonly<Record<string, unknow
     holdStartedAt: instant(data.hold_started_at),
     awaitingConfirmation: data.awaiting_confirmation === true,
     autoCloseDueAt: instant(data.auto_close_due_at),
-    requesterNotNotified: data.requester_not_notified === true,
+    // Stored as why and since when (A06), present only while the requester has not been told.
+    requesterNotNotified: typeof data.requester_not_notified === 'object' && data.requester_not_notified !== null,
   };
 }
 

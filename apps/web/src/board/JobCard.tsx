@@ -19,10 +19,11 @@ export interface JobCardProps {
   readonly calendar: CalendarSnapshot | undefined;
   /** In the person and place views, where the group does not say it. */
   readonly showStatus?: boolean;
-  /** Off in Phase 1: the board passes none of these (SLA is M01, commands are U04). */
+  /** Off until M01: the board passes no SLA. */
   readonly sla?: SlaDisplay | undefined;
+  /** The commands of its menu (U04); none = no menu. */
   readonly actions?: readonly CardAction[] | undefined;
-  readonly onAction?: ((key: string) => void) | undefined;
+  readonly onAction?: ((key: string, card: GmCard) => void) | undefined;
   readonly saving?: boolean;
 }
 
@@ -65,7 +66,7 @@ export const JobCard = memo(function JobCard({ card, placeName, now, calendar, s
               {card.isConfidential && <ConfidentialBadge />}
             </p>
           </div>
-          {actions.length > 0 && <CardMenu number={card.number} actions={actions} busy={saving} onAction={onAction} />}
+          {actions.length > 0 && <CardMenu number={card.number} actions={actions} busy={saving} onAction={(key) => onAction?.(key, card)} />}
         </div>
       </div>
       {signals.length > 0 && (
