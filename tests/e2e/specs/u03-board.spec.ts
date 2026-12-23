@@ -312,7 +312,8 @@ test('every closed and cancelled job: 50 at a time, as of a time, not live; only
   await expect(card(page, old)).toContainText('ปิดเมื่อ');
   expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
   expect(await smallTargets(page)).toEqual([]);
-  expect(targets.size).toBe(0);
+  // One read: its target is closed just after the answer. A live listener would stay open.
+  await expect.poll(() => targets.size).toBe(0);
   await page.getByRole('link', { name: 'งานที่ยกเลิก' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'งานที่ยกเลิก' })).toBeVisible();
   await expect(card(page, old)).toHaveCount(0);
