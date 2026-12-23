@@ -11,6 +11,7 @@ import { HealthPage } from './admin/HealthPage';
 import { LocationDetailPage, LocationsPage } from './admin/LocationsPage';
 import { PeopleImportPage } from './admin/PeopleImportPage';
 import { QrPage, QrPrintPage } from './admin/QrPages';
+import { SlaPage } from './admin/SlaPage';
 import { UsersPage } from './admin/UsersPage';
 import { BoardPage } from './board/BoardPage';
 import { HistoryPage } from './board/HistoryPage';
@@ -81,7 +82,7 @@ function Page({ route, role, name }: { readonly route: AppRoute; readonly role: 
   }
 }
 
-/** A11 + A10: the Admin pages that exist; SLA (M02), Trello (U09) and content stay “ยังไม่เปิดใช้งาน”. */
+/** A11, A10, M02: the Admin pages that exist; Trello (U09) and content stay “ยังไม่เปิดใช้งาน”. */
 function AdminSectionPage({ route }: { readonly route: Extract<AppRoute, { area: 'admin' }> }) {
   // TP03 (D-TP-18): with the repair intake off there are no area or QR pages (places stay).
   if (!features.repairIntake && (route.section === 'qr' || (route.section === 'locations' && route.itemId !== undefined))) return <NotFoundPage />;
@@ -96,6 +97,8 @@ function AdminSectionPage({ route }: { readonly route: Extract<AppRoute, { area:
       return <HealthPage />;
     case 'users':
       return route.view === 'import' ? <PeopleImportPage /> : <UsersPage />;
+    case 'sla':
+      return <SlaPage />;
     default:
       return <AdminPage section={route.section} />;
   }

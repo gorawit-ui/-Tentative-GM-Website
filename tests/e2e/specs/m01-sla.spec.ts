@@ -1,5 +1,6 @@
 // M01 — the SLA badge on the GM board: a job made through the API under a policy the Admin saved, and
-// stored standings that turn near and over by the clock. The policy uses a topic no other spec uses.
+// stored standings that turn near and over by the clock. The policy uses a topic no other spec uses, and
+// each viewport project its own priority.
 // With M01_SCREENSHOTS_DIR set it also takes the pictures of docs/screenshots/M01.webp.
 import { randomUUID } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -51,6 +52,7 @@ test('each card says how its SLA stands; none is no badge and no guess', async (
 });
 
 test('a policy saved by the Admin gives the next job its SLA; a hold pauses it on the open board', async ({ page, browser }, testInfo) => {
+  const priority = { 'mobile-360x640': 'very_urgent', 'mobile-390x844': 'urgent', 'laptop-1366x768': 'important' }[testInfo.project.name] ?? 'not_urgent';
   const context = await browser.newContext({ baseURL: 'http://127.0.0.1:5173' });
   await keepLocal(context);
   const adminPage = await context.newPage();
@@ -58,14 +60,14 @@ test('a policy saved by the Admin gives the next job its SLA; a hold pauses it o
   const saved = await fetch('http://127.0.0.1:8787/api/admin/commands', {
     method: 'POST',
     headers: { authorization: `Bearer ${await idToken(adminPage)}`, 'content-type': 'application/json' },
-    body: JSON.stringify({ command_id: randomUUID(), type: 'set_sla_policies', payload: { policies: [{ topic: 'asset_lease', priority: 'important', ...TERMS, enabled: true }] } }),
+    body: JSON.stringify({ command_id: randomUUID(), type: 'set_sla_policies', payload: { policies: [{ topic: 'asset_lease', priority, ...TERMS, enabled: true }] } }),
   });
   expect(saved.status, await saved.text()).toBe(200);
   await context.close();
 
   await signInToShell(page, 'gm');
   const gm = await actor(page);
-  const job = await gm.gmTask(`ตรวจสัญญาเช่าห้อง ${testInfo.project.name}`, { topic: 'asset_lease', priority: 'important' });
+  const job = await gm.gmTask(`ตรวจสัญญาเช่าห้อง ${testInfo.project.name}`, { topic: 'asset_lease', priority });
   await page.goto('/board');
   await onlyMine(page, job.number);
   await expect(card(page, job)).toContainText('ตามกำหนด');

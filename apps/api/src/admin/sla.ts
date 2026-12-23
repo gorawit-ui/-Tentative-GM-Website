@@ -1,9 +1,11 @@
 // M01 — the SLA policies (D-TP-15/22/33): `sla_policies/{topic}--{priority}`, one per cell of the table, set
 // by the GM Admin. API-only (Rules: no client read). A job copies its terms, so a change here reaches only
-// jobs whose SLA starts to apply later (C8). Nothing is in force until the Admin has switched it on.
+// jobs whose SLA starts to apply later (C8). Nothing is in force until the Admin has switched it on. A policy
+// someone else changed since it was read is refused, with all the others of the same save (M02).
 import { slaTargetDocument, slaTargetOf, type AdminCommand, type AdminSlaView, type SlaPolicyDocument } from '@gm/contracts';
 import { PRIORITIES, TOPICS, planSlaPolicies, prefilledSlaTarget, slaPolicyKey, type TopicCode } from '@gm/domain';
 import type { Instant } from '@gm/time';
+import { CommandRejected } from '../commands/execute-command';
 import type { CommandTransaction } from '../commands/transaction-port';
 import { SLA_POLICIES_COLLECTION } from '../commands/sla';
 import type { ApiDeps } from '../endpoints/deps';
@@ -11,12 +13,16 @@ import { fromStored } from '../firestore/admin-store';
 
 const TOPIC_CODES = Object.keys(TOPICS) as TopicCode[];
 
-export function setSlaPolicies(
-  transaction: Pick<CommandTransaction, 'set'>,
+export async function setSlaPolicies(
+  transaction: Pick<CommandTransaction, 'get' | 'set'>,
   payload: Extract<AdminCommand, { type: 'set_sla_policies' }>['payload'],
   context: { readonly actorId: string; readonly now: Instant },
-): Readonly<Record<string, unknown>> {
+): Promise<Readonly<Record<string, unknown>>> {
   const planned = planSlaPolicies(payload.policies.map((policy) => ({ topic: policy.topic, priority: policy.priority, target: slaTargetOf(policy), enabled: policy.enabled })));
+  for (const [index, { key }] of planned.entries()) {
+    const stored = await transaction.get(`${SLA_POLICIES_COLLECTION}/${key}`);
+    if (stored?.updated_at !== payload.policies[index]?.expected_updated_at) throw new CommandRejected('SLA_POLICY_CHANGED', 'A policy changed since it was read');
+  }
   for (const { key, topic, priority, target, enabled } of planned) {
     const document: SlaPolicyDocument = { topic, priority, ...slaTargetDocument(target), enabled, updated_at: context.now, updated_by_id: context.actorId };
     transaction.set(`${SLA_POLICIES_COLLECTION}/${key}`, document);

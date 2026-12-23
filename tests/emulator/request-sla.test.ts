@@ -124,6 +124,18 @@ describe('policies', () => {
     expect(await board(await newTask({ priority: 'normal' }))).toBeUndefined();
   });
 
+  it('M02: a policy changed since it was read is refused, with the rest of that save; the latest one can be changed', async () => {
+    await policies([cell()]);
+    harness.setNow(h(1));
+    for (const seen of [{}, { expected_updated_at: NOW - 1 }]) {
+      const reply = await policies([cell({ priority: 'normal' }), cell({ amount: 2, ...seen })]);
+      expect(reply).toEqual({ status: 409, body: { error: 'SLA_POLICY_CHANGED' } });
+    }
+    expect((await readCollection(harness.db, 'sla_policies')).size).toBe(1);
+    expect(await policies([cell({ amount: 2, enabled: false, expected_updated_at: NOW })])).toMatchObject({ status: 200 });
+    expect((await table()).find((policy) => policy.state !== 'not_set')).toMatchObject({ state: 'off', target: { amount: 2 }, updated_at: h(1) });
+  });
+
   it.each([
     ['an unknown topic', [cell({ topic: 'nope' })], 400],
     ['a missing switch', [{ topic: 'asset_it', priority: 'urgent', ...ONE_DAY }], 400],
@@ -143,7 +155,7 @@ describe('the terms of a job', () => {
     expect(stored.sla_snapshot).toMatchObject({ policy_key: 'asset_maintenance--urgent', ...ONE_DAY, started_at: NOW, original_due_at: h(24), attached_at: NOW, calendar_snapshot: { open_weekdays: [1, 2, 3, 4, 5] } });
     expect(await board(id)).toEqual({ ...ONE_DAY, clock: 'running', elapsed_ms: 0, as_of: NOW, near_at: h(18), due_at: h(24), overdue_at: h(24) + 1 });
 
-    await policies([cell({ amount: 9 })]);
+    await policies([cell({ amount: 9, expected_updated_at: NOW })]);
     await harness.db.doc('calendars/company').set({ timezone: 'Asia/Bangkok', open_weekdays: [1, 2, 3, 4, 5], holidays: ['2027-01-12'] });
     await ok(h(1), id, 'accept_request');
     expect((await detail(id)).sla_snapshot).toEqual(stored.sla_snapshot);

@@ -91,6 +91,8 @@ export interface SlaPolicyPayload extends SlaTargetDocument {
   readonly topic: TopicCode;
   readonly priority: Priority;
   readonly enabled: boolean;
+  /** M02: `updated_at` of the policy as it was read; absent = it was not set. Changed since then = refused. */
+  readonly expected_updated_at?: number;
 }
 
 /** The cells saved at once: at most the whole table. */
@@ -104,7 +106,7 @@ function slaPoliciesField(object: JsonObject, path: string): readonly SlaPolicyP
   if (value.length > MAX_SLA_POLICIES) throw new ContractRejected('FIELD_INVALID', field, `${field} has too many policies`);
   return value.map((item, index) => {
     const at = `${field}[${index}]`;
-    const policy = strictObject(item, at, ['topic', 'priority', 'milestone_type', 'amount', 'amount_unit', 'unit', 'enabled']);
+    const policy = strictObject(item, at, ['topic', 'priority', 'milestone_type', 'amount', 'amount_unit', 'unit', 'enabled', 'expected_updated_at']);
     return {
       topic: enumField(policy, at, 'topic', TOPIC_CODES),
       priority: enumField(policy, at, 'priority', PRIORITIES),
@@ -113,6 +115,7 @@ function slaPoliciesField(object: JsonObject, path: string): readonly SlaPolicyP
       amount_unit: enumField(policy, at, 'amount_unit', SLA_AMOUNT_UNITS),
       unit: enumField(policy, at, 'unit', SLA_CLOCK_UNITS),
       enabled: booleanField(policy, at, 'enabled'),
+      ...(Object.hasOwn(policy, 'expected_updated_at') ? { expected_updated_at: positiveIntegerField(policy, at, 'expected_updated_at') } : {}),
     };
   });
 }

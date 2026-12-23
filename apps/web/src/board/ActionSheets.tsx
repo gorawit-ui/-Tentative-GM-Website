@@ -1,11 +1,12 @@
 // U04 (A20, D-TP-50) — the commands that need an answer first: done (what was the result), waiting (on whom),
 // taking over, and giving the job to another GM. Nothing is chosen for the GM. A sheet keeps what was
 // typed when the save fails, and when the job changed meanwhile it says what is true now before saving again.
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { PRESENCE_KIND_LABELS } from '@gm/domain';
 import { formatThaiDate } from '@gm/time';
 import { apiCall, postCommand } from '../api-client';
 import { Icon } from '../components/Icon';
+import { Sheet as BaseSheet } from '../components/Sheet';
 import { failureOf, type Failure, type SheetKind } from './actions';
 import { readGmMembers, readPeople, type GmMember, type PickerPerson } from './firestore-source';
 import type { GmCard } from './gm-card';
@@ -49,40 +50,14 @@ function useSheetCommand(kind: SheetKind, { card, onSaved }: SheetProps) {
   return { busy, failure, over, send };
 }
 
-function Sheet({ title, card, busy, onClose, children }: { readonly title: string; readonly card: GmCard; readonly busy: boolean; readonly onClose: () => void; readonly children: ReactNode }) {
-  const ref = useRef<HTMLDialogElement>(null);
-  const titleId = useId();
-  useLayoutEffect(() => {
-    const dialog = ref.current;
-    dialog?.showModal();
-    // Closing it here, before it is taken away, gives the focus back to the card.
-    return () => dialog?.close();
-  }, []);
+function Sheet({ card, children, ...sheet }: { readonly title: string; readonly card: GmCard; readonly busy: boolean; readonly onClose: () => void; readonly children: ReactNode }) {
   return (
-    <dialog
-      ref={ref}
-      className="gm-sheet gm-action-sheet"
-      aria-labelledby={titleId}
-      onCancel={(event) => {
-        if (busy) event.preventDefault();
-      }}
-      onClose={() => {
-        if (ref.current?.open === false) onClose();
-      }}
-    >
-      <div className="gm-sheet-head">
-        <h2 id={titleId}>{title}</h2>
-        <button type="button" className="gm-btn gm-btn--secondary" aria-label="ปิดโดยไม่บันทึก" disabled={busy} onClick={onClose}>
-          <Icon name="close" />
-        </button>
-      </div>
-      <div className="gm-sheet-body">
-        <p className="gm-action-job">
-          <strong>{card.number}</strong> {card.title}
-        </p>
-        {children}
-      </div>
-    </dialog>
+    <BaseSheet {...sheet}>
+      <p className="gm-action-job">
+        <strong>{card.number}</strong> {card.title}
+      </p>
+      {children}
+    </BaseSheet>
   );
 }
 

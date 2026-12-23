@@ -123,6 +123,7 @@ describe('TP05 — Trello registry commands', () => {
     command('set_board_owners', { board_id: BOARD, owner_person_ids: [] }),
     command('set_person_trello_member', { person_id: 'gm.one@tdfb.co', trello_member_id: 'mem000000000000000000001' }),
     command('set_sla_policies', { policies: [{ topic: 'asset_it', priority: 'urgent', milestone_type: 'completion', amount: 3, amount_unit: 'days', unit: 'business_days', enabled: true }] }),
+    command('set_sla_policies', { policies: [{ topic: 'asset_it', priority: 'urgent', milestone_type: 'completion', amount: 3, amount_unit: 'days', unit: 'business_days', enabled: false, expected_updated_at: 1_799_000_000_000 }] }),
     command('set_person_trello_member', { person_id: 'gm.one@tdfb.co' }),
   ])('%j parses', (body) => {
     expect(parseAdminCommand(JSON.parse(JSON.stringify(body)))).toEqual(body);
