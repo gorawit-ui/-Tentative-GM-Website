@@ -323,7 +323,24 @@ export {
   suggestRepairType,
   type RepairDetails,
   type RepairField,
+  typedTechnicianPurgeAt,
+  withoutTypedTechnician,
 } from './repair-details';
+export { requireGmActor } from './command-guards';
+export {
+  MAX_TECHNICIANS,
+  TECHNICIAN_FIELD_LIMITS,
+  cleanTechnician,
+  findTechnicians,
+  isWebLink,
+  planDeleteTechnician,
+  planSaveTechnician,
+  planTechnicianActive,
+  type StoredTechnician,
+  type TechnicianDetails,
+  type TechnicianFilter,
+  type TechnicianTextField,
+} from './technicians';
 export { MAINTENANCE_SYMPTOMS, OTHER_SYMPTOM_KEY, maintenanceSymptom, repairTitlePreview, type MaintenanceSymptom } from './maintenance-catalog';
 export {
   DEFAULT_PRIORITY,

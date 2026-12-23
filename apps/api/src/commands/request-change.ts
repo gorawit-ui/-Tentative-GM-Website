@@ -7,7 +7,8 @@
 //   visibility epoch when the flag changes (§6.4.1), user_state unread clocks (D-A03-5) and references
 //   of newly related people, focus release (D-S07-6), caller documents (auto-close job, waiting
 //   interval), the outbox, (D-A06-6) the latest status notice per recipient and (A05) the request's
-//   stale check (`scheduled_work/stale-{id}`), and (M01) how its SLA stands after the change (sla.ts).
+//   stale check (`scheduled_work/stale-{id}`), (M01) how its SLA stands after the change (sla.ts), and
+//   (M06) when what was typed about a technician goes (technician-purge.ts).
 import {
   buildRequestProjections,
   canonicalJson,
@@ -37,6 +38,7 @@ import {
 import { OUTBOX_HEADS_COLLECTION, outboxHeadAfter, type OutboxEntry } from './outbox';
 import { withSla, type LabelChange } from './sla';
 import { staleJobDocument, staleJobPath } from './stale-job';
+import { technicianPurgeJob, technicianPurgeJobPath } from './technician-purge';
 import type { CommandTransaction, StoredData } from './transaction-port';
 
 /** The part of a transaction the pipeline uses (the worker's transaction has the same three). */
@@ -219,6 +221,9 @@ export async function persistChange(
   }
   // A05: the stale check moves with every write (GM progress, revision, or no longer open).
   transaction.set(staleJobPath(requestId), staleJobDocument(requestId, next, routing.workCalendar, now));
+  // M06: a name and phone typed into a job that ended have a last day.
+  const purge = technicianPurgeJob(requestId, next, now);
+  if (purge !== undefined) transaction.set(technicianPurgeJobPath(requestId), purge);
   for (const write of change.extraWrites ?? []) transaction.set(write.path, write.data);
   for (const notice of notices) transaction.set(`${OUTBOX_COLLECTION}/${notice.id}`, outboxDocument(notice.data));
   if (head !== undefined) transaction.set(headPath, head);

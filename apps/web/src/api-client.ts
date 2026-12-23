@@ -7,7 +7,8 @@ export { ApiCallError };
 
 /** No answer in this time counts as none: the command may still have been saved. */
 const COMMAND_ANSWER_WITHIN_MS = 30_000;
-export const postCommand = <T>(body: unknown): Promise<{ readonly result?: T }> => apiCall('POST', '/api/commands', body, { timeoutMs: COMMAND_ANSWER_WITHIN_MS });
+export const postTo = <T>(path: string, body: unknown): Promise<{ readonly result?: T }> => apiCall('POST', path, body, { timeoutMs: COMMAND_ANSWER_WITHIN_MS });
+export const postCommand = <T>(body: unknown): Promise<{ readonly result?: T }> => postTo('/api/commands', body);
 
 export async function apiCall<T>(method: 'GET' | 'POST', path: string, body?: unknown, options: { readonly timeoutMs?: number } = {}): Promise<T> {
   const user = auth.currentUser;

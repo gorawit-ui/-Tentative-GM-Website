@@ -71,6 +71,14 @@ export const SCREEN_SOURCES: readonly ScreenDataSources[] = [
     questions: [],
   },
   {
+    screen: 'ทะเบียนช่าง /maintenance/technicians และช่องเลือกช่างใน sheet รายละเอียดช่าง — ทีม GM (M06)',
+    audience: GM_SUBJECTS,
+    audienceLabel: 'GM Staff / GM Admin',
+    firestore: [{ resource: 'technicians', operations: ['list'], use: 'ทั้งทะเบียน (ไม่เกิน 200) อ่านครั้งเดียวเมื่อเปิดหน้าหรือ sheet และหลังบันทึก ไม่ใช่ listener' }],
+    api: ['เพิ่ม/แก้/ปิดใช้/ลบ ผ่าน POST /api/gm/technicians'],
+    questions: [],
+  },
+  {
     screen: 'งานซ่อมบำรุง /maintenance — คนนอกทีม GM (M03)',
     audience: NON_GM_ACTIVE,
     audienceLabel: 'ทุกบัญชีที่ใช้งานได้ นอกทีม GM',

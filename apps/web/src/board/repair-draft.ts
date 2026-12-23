@@ -2,18 +2,22 @@
 // it, what is sent, and how it goes together with what another GM saved meanwhile.
 import { repairDetailsDocument } from '@gm/contracts';
 import { OTHER_SYMPTOM_KEY, REPAIR_FIELD_LIMITS, cleanRepairDetails, isPhoneText, type RepairDetails, type RepairField } from '@gm/domain';
+import { PHONE_HINT } from '../components/phone';
+import { mergeDraft } from './merge-draft';
 
 export type RepairDraftField = RepairField | 'locationId';
 /** Every field as text; '' = none. */
 export type RepairDraft = Readonly<Record<RepairDraftField, string>>;
 
-export const REPAIR_DRAFT_FIELDS: readonly RepairDraftField[] = ['type', 'typeText', 'symptom', 'spot', 'locationId', 'technicianName', 'technicianPhone'];
+export const REPAIR_DRAFT_FIELDS: readonly RepairDraftField[] = ['type', 'typeText', 'symptom', 'spot', 'locationId', 'technicianId', 'technicianName', 'technicianPhone'];
+const TECHNICIAN_FIELDS: readonly RepairDraftField[] = ['technicianId', 'technicianName', 'technicianPhone'];
 export const REPAIR_FIELD_LABELS: Readonly<Record<RepairDraftField, string>> = {
   type: 'ประเภทงานซ่อม',
   typeText: 'ระบุประเภท',
   symptom: 'อาการ',
   spot: 'จุดที่เสีย',
   locationId: 'สถานที่',
+  technicianId: 'ช่าง',
   technicianName: 'ชื่อช่าง',
   technicianPhone: 'เบอร์ช่าง',
 };
@@ -23,10 +27,10 @@ export function repairDraftOf(details: RepairDetails, locationId: string | undef
   return Object.fromEntries(REPAIR_DRAFT_FIELDS.map((field) => [field, all[field] ?? ''])) as Record<RepairDraftField, string>;
 }
 
-/** As it is compared and sent: trimmed; typed text only with “อื่นๆ”. */
+/** As it is compared and sent: trimmed; typed text only with “อื่นๆ”, a typed name and phone only without one of the register. */
 function cleaned(draft: RepairDraft): RepairDraft {
   const trimmed = Object.fromEntries(REPAIR_DRAFT_FIELDS.map((field) => [field, draft[field].trim()])) as Record<RepairDraftField, string>;
-  return trimmed.type === OTHER_SYMPTOM_KEY ? trimmed : { ...trimmed, typeText: '' };
+  return { ...trimmed, ...(trimmed.type === OTHER_SYMPTOM_KEY ? {} : { typeText: '' }), ...(trimmed.technicianId === '' ? {} : { technicianName: '', technicianPhone: '' }) };
 }
 
 export const sameDraft = (a: RepairDraft, b: RepairDraft): boolean => {
@@ -37,7 +41,7 @@ export const sameDraft = (a: RepairDraft, b: RepairDraft): boolean => {
 export function repairErrors(draft: RepairDraft): Readonly<Partial<Record<RepairDraftField, string>>> {
   const { locationId: _place, ...details } = cleaned(draft);
   const long = Object.entries(REPAIR_FIELD_LIMITS).flatMap(([field, limit]) => (details[field as RepairField].length > limit ? [[field, `ยาวเกิน ${limit} ตัวอักษร`]] : []));
-  const phone = details.technicianPhone !== '' && !isPhoneText(details.technicianPhone) ? { technicianPhone: 'ใส่เฉพาะเบอร์โทร เช่น 081-234-5678 หรือ 02-123-4567 ต่อ 12' } : {};
+  const phone = details.technicianPhone !== '' && !isPhoneText(details.technicianPhone) ? { technicianPhone: PHONE_HINT } : {};
   return { ...phone, ...Object.fromEntries(long) };
 }
 
@@ -47,15 +51,6 @@ export function repairPayload(draft: RepairDraft): Readonly<Record<string, unkno
   return { ...repairDetailsDocument(cleanRepairDetails(details)), ...(locationId === '' ? {} : { location_id: locationId }) };
 }
 
-/**
- * Another GM saved first: what I did not touch follows what is stored now; what we both changed stays as I
- * typed it and is named in `clashes`, so saving again is a choice and not an accident.
- */
-export function mergeRepairDraft(base: RepairDraft, mine: RepairDraft, latest: RepairDraft): { readonly draft: RepairDraft; readonly clashes: readonly RepairDraftField[] } {
-  const touched = (field: RepairDraftField) => mine[field].trim() !== base[field];
-  // The kind and its typed text are one answer.
-  const kind = touched('type') || touched('typeText');
-  const mineStays = (field: RepairDraftField) => (field === 'type' || field === 'typeText' ? kind : touched(field));
-  const draft = Object.fromEntries(REPAIR_DRAFT_FIELDS.map((field) => [field, mineStays(field) ? mine[field] : latest[field]])) as Record<RepairDraftField, string>;
-  return { draft, clashes: REPAIR_DRAFT_FIELDS.filter((field) => mineStays(field) && latest[field] !== base[field] && latest[field] !== mine[field].trim()) };
-}
+/** The kind and its typed text are one answer; so is the technician: one GM's name never goes with another's number. */
+export const mergeRepairDraft = (base: RepairDraft, mine: RepairDraft, latest: RepairDraft) =>
+  mergeDraft<RepairDraftField>({ base, mine, latest }, REPAIR_DRAFT_FIELDS, [['type', 'typeText'], TECHNICIAN_FIELDS]);

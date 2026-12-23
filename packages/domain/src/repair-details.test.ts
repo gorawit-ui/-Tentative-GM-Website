@@ -1,6 +1,6 @@
 // M05 — the details of a repair job: optional, checked, GM only, and the badge while nobody wrote any.
 import { describe, expect, it } from 'vitest';
-import { MAINTENANCE_SYMPTOMS, REPAIR_TYPES, awaitsRepairDetails, cleanRepairDetails, isPhoneText, repairTypeLabel, setRepairDetails, suggestRepairType, type RepairDetails } from './index';
+import { MAINTENANCE_SYMPTOMS, REPAIR_TYPES, awaitsRepairDetails, cleanRepairDetails, isPhoneText, repairTypeLabel, setRepairDetails, suggestRepairType, typedTechnicianPurgeAt, withoutTypedTechnician, type RepairDetails } from './index';
 
 const GM = { personId: 'gm@tdfb.co', role: 'gm_staff' } as const;
 const job = { source: 'web', status: 'in_progress', topic: 'asset_maintenance' } as const;
@@ -34,6 +34,8 @@ describe('cleanRepairDetails', () => {
     ['REPAIR_TYPE_UNKNOWN', { type: 'ice_machine' }],
     ['REPAIR_TYPE_TEXT_UNEXPECTED', { type: 'aircon', typeText: 'x' }],
     ['PHONE_INVALID', { technicianPhone: 'ช่างเอ' }],
+    ['TECHNICIAN_TWICE', { technicianId: 'tech-1', technicianName: 'ช่างเอ' }],
+    ['TECHNICIAN_TWICE', { technicianId: 'tech-1', technicianPhone: '0812345678' }],
     ['REPAIR_DETAIL_TOO_LONG', { spot: 'x'.repeat(201) }],
   ])('%s', (expected, details) => expect(code(() => cleanRepairDetails(details))).toBe(expected));
   it('phones as people write them', () => {
@@ -58,6 +60,21 @@ describe('setRepairDetails', () => {
     ['INVALID_TRANSITION', () => save({ type: 'aircon' }, { status: 'completed' })],
     ['GM_ONLY', () => save({ type: 'aircon' }, {}, { actor: { personId: 'a@tdfb.co', role: 'requester' } })],
   ])('%s', (expected, run) => expect(code(run)).toBe(expected));
+});
+
+describe('typed technician: when the name and phone go (Q-TP-17)', () => {
+  const DAY = 86_400_000;
+  const at = (over: Record<string, unknown>) => typedTechnicianPurgeAt({ status: 'completed', closedAt: 1_000, details: { technicianPhone: '0812345678' }, ...over });
+  it('90 days after the job was closed or cancelled', () => {
+    expect(at({})).toBe(1_000 + 90 * DAY);
+    expect(at({ status: 'cancelled', closedAt: undefined, cancelledAt: 5_000 })).toBe(5_000 + 90 * DAY);
+  });
+  it('never: still open, waiting to be confirmed, or nothing typed', () => {
+    expect([at({ status: 'in_progress', closedAt: undefined }), at({ closedAt: undefined }), at({ details: { technicianId: 'tech-1', symptom: 'x' } }), at({ details: undefined })]).toEqual([undefined, undefined, undefined, undefined]);
+  });
+  it('takes out the two and nothing else', () => {
+    expect(withoutTypedTechnician({ type: 'aircon', symptom: 'ไม่เย็น', spot: 'ชั้น 2', technicianName: 'ช่างเอ', technicianPhone: '1669' })).toEqual({ type: 'aircon', symptom: 'ไม่เย็น', spot: 'ชั้น 2' });
+  });
 });
 
 describe('awaitsRepairDetails', () => {

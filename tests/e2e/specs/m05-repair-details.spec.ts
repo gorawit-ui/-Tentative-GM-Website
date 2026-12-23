@@ -65,6 +65,9 @@ test('GM: the badge, the form, a wrong phone, saved, and read again', async ({ p
   await form.getByLabel('อาการ').fill('เปิดแล้วไม่เย็น มีน้ำหยด');
   await form.getByLabel('จุดที่เสีย').fill('เครื่องริมหน้าต่าง');
   await form.getByLabel('สถานที่').selectOption({ label: 'WH300' });
+  // M06: typed for this job alone, not one of the register.
+  await expect(form.getByLabel('ชื่อช่าง')).toHaveCount(0);
+  await form.getByLabel('ช่าง', { exact: true }).selectOption({ label: 'พิมพ์ชื่อและเบอร์เอง' });
   await form.getByLabel('ชื่อช่าง').fill('ช่างสมมติ');
   await form.getByLabel('เบอร์ช่าง').fill('ถามพี่เอ');
   await form.getByRole('button', { name: /^บันทึก/ }).click();
@@ -125,12 +128,12 @@ test('GM: details that cannot be read are not shown as an empty form', async ({ 
   await page.context().setOffline(true);
   await page.getByRole('menuitem', { name: 'รายละเอียดช่าง', exact: true }).click();
   await expect(sheet(page)).toContainText('โหลดรายละเอียดไม่สำเร็จ', { timeout: 30_000 });
-  await expect(sheet(page).getByLabel('ชื่อช่าง')).toHaveCount(0);
+  await expect(sheet(page).getByLabel('อาการ')).toHaveCount(0);
   await page.context().setOffline(false);
   await expect(async () => {
     const retry = sheet(page).getByRole('button', { name: /ลองอีกครั้ง|ลองใหม่|โหลดอีกครั้ง/ });
     if (await retry.isVisible()) await retry.click();
-    await expect(sheet(page).getByLabel('ชื่อช่าง')).toBeVisible({ timeout: 3_000 });
+    await expect(sheet(page).getByLabel('อาการ')).toBeVisible({ timeout: 3_000 });
   }).toPass({ timeout: 30_000 });
   problems = problems.filter((line) => !/ERR_INTERNET_DISCONNECTED|ERR_BLOCKED_BY_CLIENT|Could not reach Cloud Firestore/.test(line));
 });

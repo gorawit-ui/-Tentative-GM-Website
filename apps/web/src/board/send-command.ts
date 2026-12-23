@@ -10,6 +10,8 @@ export interface CommandToSend {
 export interface CommandAnswer {
   readonly revision: number;
   readonly assignee_on_leave?: boolean;
+  /** M06: the technician the command was about. */
+  readonly technician_id?: string;
 }
 
 export type PostCommand = (body: unknown) => Promise<{ readonly result?: CommandAnswer }>;

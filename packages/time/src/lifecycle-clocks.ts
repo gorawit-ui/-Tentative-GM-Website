@@ -1,10 +1,19 @@
 import { addBusinessDuration, businessDuration } from './business-time';
-import { BUSINESS_DAY_MS, type CalendarSnapshot, type Instant } from './calendar';
+import { BUSINESS_DAY_MS, HOUR_MS, type CalendarSnapshot, type Instant } from './calendar';
+import { addElapsed } from './elapsed';
 
 /** Stale once MORE than this has accumulated since last_updated_at (Part 6 §6.7: "เกิน 3 วันทำการ"). */
 export const STALE_AFTER_MS = 3 * BUSINESS_DAY_MS;
 /** Auto-close once AT LEAST this has accumulated since completed_at (C5, Part 6 §6.7: "ครบ 3 วันทำการ"). */
 export const AUTO_CLOSE_AFTER_MS = 3 * BUSINESS_DAY_MS;
+
+/** M06 (Q-TP-17): a name and phone typed into one job are kept 90 calendar days after it ended. */
+export const TYPED_CONTACT_KEPT_MS = 90 * 24 * HOUR_MS;
+
+/** When what was typed is to be taken out of a job closed or cancelled at `endedAt`. */
+export function typedContactPurgeAt(endedAt: Instant): Instant {
+  return addElapsed(endedAt, TYPED_CONTACT_KEPT_MS);
+}
 
 export interface StaleState {
   /** Raw business milliseconds since `lastUpdatedAt`; never rounded. */

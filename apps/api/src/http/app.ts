@@ -6,8 +6,8 @@
 // no-store; errors carry a code (and a field path for contract errors), never request data. The log
 // line per request has the route name, status and code only.
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { ContractRejected, adminCommandNeedsRepairIntake, commandNeedsRepairIntake, parseAdminCommand, parseCommand, parsePeopleImportBody } from '@gm/contracts';
-import { DEFAULT_FEATURES, LifecycleRejected, RequestRejected, requireGmAdmin, type DeploymentEnvironment, type FeatureFlags } from '@gm/domain';
+import { ContractRejected, adminCommandNeedsRepairIntake, commandNeedsRepairIntake, parseAdminCommand, parseCommand, parsePeopleImportBody, parseTechnicianCommand } from '@gm/contracts';
+import { DEFAULT_FEATURES, LifecycleRejected, RequestRejected, requireGmActor, requireGmAdmin, type DeploymentEnvironment, type FeatureFlags } from '@gm/domain';
 import { executeAdminCommand } from '../admin/commands';
 import { randomAreaId, randomQrId } from '../admin/ids';
 import { importPeople, linkAccount, previewPeople, readPeople, readUnlisted, runReleaseJob } from '../admin/people';
@@ -50,6 +50,7 @@ import { readGmMembers } from '../endpoints/gm-members';
 import { readViewerCounts } from '../endpoints/viewer';
 import { readWorkCalendar } from '../endpoints/work-calendar';
 import { route as healthRoute } from '../routes';
+import { executeTechnicianCommand } from '../technicians/commands';
 import { corsDecision } from './cors';
 
 /** Post-commit hand-off of new outbox entries to the worker (Cloud Tasks in production, A02). */
@@ -132,8 +133,12 @@ const CONFLICT_CODES = new Set([
   // A10: the last active GM Admin stays; a person already on the list.
   'LAST_GM_ADMIN',
   'PERSON_EXISTS',
+  // M06: the technician is there already, changed since it was read, or there is no room for another.
+  'TECHNICIAN_EXISTS',
+  'TECHNICIAN_CHANGED',
+  'TECHNICIANS_FULL',
 ]);
-const NOT_FOUND_CODES = new Set(['REQUEST_NOT_FOUND', 'LOCATION_NOT_FOUND', 'AREA_NOT_FOUND', 'QR_NOT_FOUND', 'HOLIDAY_NOT_FOUND', 'PERSON_NOT_FOUND']);
+const NOT_FOUND_CODES = new Set(['REQUEST_NOT_FOUND', 'LOCATION_NOT_FOUND', 'AREA_NOT_FOUND', 'QR_NOT_FOUND', 'HOLIDAY_NOT_FOUND', 'PERSON_NOT_FOUND', 'TECHNICIAN_NOT_FOUND']);
 const UNAVAILABLE_CODES = new Set(['ROUTING_NOT_CONFIGURED', 'CALENDAR_NOT_CONFIGURED', 'CATALOG_NOT_READY', 'PLACES_NOT_SET_UP']);
 
 function statusOfDomainCode(code: string): number {
@@ -458,6 +463,18 @@ function routes(deps: HttpDeps): readonly Route[] {
       method: 'GET',
       pattern: /^\/api\/gm\/members$/,
       handle: async ({ token }) => ({ status: 200, body: await readGmMembers(api, token) }),
+    },
+    {
+      // M06 (Q-TP-17): the register of technicians, changed by any GM; it is read through the Rules.
+      name: 'gm.technicians',
+      method: 'POST',
+      pattern: /^\/api\/gm\/technicians$/,
+      async handle({ token, body }) {
+        const actor = actorOf(await authenticate(api, token));
+        requireGmActor(actor);
+        const outcome = await executeTechnicianCommand(deps.commandStore, parseTechnicianCommand(await body()), { actor, now: api.now(), newId: randomAreaId });
+        return { status: 200, body: { replayed: outcome.replayed, result: outcome.result } };
+      },
     },
     {
       name: 'me.awaiting_confirmation',

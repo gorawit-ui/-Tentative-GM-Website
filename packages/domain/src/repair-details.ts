@@ -3,6 +3,7 @@
 // never leave the GM documents — no summary for others, message, Trello comment, history or log.
 // The kind is chosen from a list here, not from Trello labels; the SLA stays at the topic (D-TP-20).
 import { OPEN_STATUSES, reject, requireGmActor, requireStatus, requireWritable, type RequestStatus } from './command-guards';
+import { typedContactPurgeAt, type Instant } from '@gm/time';
 import type { Actor } from './request-creation';
 import { MAINTENANCE_SYMPTOMS, OTHER_SYMPTOM_KEY, type MaintenanceSymptom } from './maintenance-catalog';
 import type { TopicCode } from './trello-taxonomy';
@@ -25,12 +26,15 @@ export interface RepairDetails {
   readonly typeText?: string | undefined;
   readonly symptom?: string | undefined;
   readonly spot?: string | undefined;
+  /** M06: a technician of the register (`technicians/{id}`); their name and phone are only there. */
+  readonly technicianId?: string | undefined;
+  /** Typed for this job alone, never together with `technicianId`; taken out 90 days after the job ended. */
   readonly technicianName?: string | undefined;
   readonly technicianPhone?: string | undefined;
 }
 export type RepairField = keyof RepairDetails;
 
-export const REPAIR_FIELD_LIMITS = { type: 40, typeText: 60, symptom: 500, spot: 200, technicianName: 100, technicianPhone: 40 } as const satisfies Readonly<Record<RepairField, number>>;
+export const REPAIR_FIELD_LIMITS = { type: 40, typeText: 60, symptom: 500, spot: 200, technicianId: 128, technicianName: 100, technicianPhone: 40 } as const satisfies Readonly<Record<RepairField, number>>;
 const FIELDS = Object.keys(REPAIR_FIELD_LIMITS) as readonly RepairField[];
 
 /** “แอร์”, or what was typed for “อื่นๆ”. */
@@ -52,6 +56,19 @@ export function cleanRepairDetails(input: RepairDetails): RepairDetails {
   if (kept.type !== undefined && !REPAIR_TYPES.some(({ key }) => key === kept.type)) reject('REPAIR_TYPE_UNKNOWN', 'Not one of the kinds of repair');
   if (kept.typeText !== undefined && kept.type !== OTHER_SYMPTOM_KEY) reject('REPAIR_TYPE_TEXT_UNEXPECTED', 'A typed kind goes with “other” only');
   if (kept.technicianPhone !== undefined && !isPhoneText(kept.technicianPhone)) reject('PHONE_INVALID', 'This is not a phone number');
+  if (kept.technicianId !== undefined && (kept.technicianName ?? kept.technicianPhone) !== undefined) reject('TECHNICIAN_TWICE', 'A technician of the register is not typed as well');
+  return kept;
+}
+
+/** Q-TP-17: when the name and phone typed into this job go; undefined = none typed, or the job has not ended. */
+export function typedTechnicianPurgeAt(job: { readonly status: RequestStatus; readonly closedAt?: Instant | undefined; readonly cancelledAt?: Instant | undefined; readonly details?: RepairDetails | undefined }): Instant | undefined {
+  if ((job.details?.technicianName ?? job.details?.technicianPhone) === undefined) return undefined;
+  const endedAt = job.status === 'cancelled' ? job.cancelledAt : job.closedAt;
+  return endedAt === undefined ? undefined : typedContactPurgeAt(endedAt);
+}
+
+export function withoutTypedTechnician(details: RepairDetails): RepairDetails {
+  const { technicianName: _name, technicianPhone: _phone, ...kept } = details;
   return kept;
 }
 

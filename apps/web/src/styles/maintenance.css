@@ -34,7 +34,33 @@
 .gm-mt-site h2 { margin-bottom: var(--gm-space-2); font-size: var(--gm-font-size-h3); }
 .gm-mt-site ul { margin: 0; padding: 0; list-style: none; }
 .gm-mt-public { display: grid; justify-items: start; gap: var(--gm-space-1); padding-block: var(--gm-space-3); overflow-wrap: anywhere; border-top: 1px solid rgb(var(--gm-border)); }
+/* M06 — the register of technicians. */
+.gm-tech-back { justify-self: start; }
+.gm-tech-tools { display: grid; gap: var(--gm-space-3); min-width: 0; }
+.gm-tech-tools > .gm-check { justify-self: start; }
+.gm-tech-tools .gm-input { height: var(--gm-control-typical); }
+.gm-board > .gm-page-head > .gm-tech-add { width: auto; padding-inline: var(--gm-space-4); white-space: nowrap; }
+.gm-techs { display: grid; gap: var(--gm-space-3); margin: 0; padding: 0; list-style: none; }
+.gm-tech { display: grid; grid-template-rows: auto auto 1fr; align-content: start; gap: var(--gm-space-3); min-width: 0; padding: var(--gm-space-4); overflow-wrap: anywhere; background: rgb(var(--gm-surface)); border: 1px solid rgb(var(--gm-border)); border-radius: var(--gm-radius-card); }
+.gm-tech[data-active="false"] { background: rgb(var(--gm-surface-muted)); }
+.gm-tech-head { display: flex; align-items: start; justify-content: space-between; gap: var(--gm-space-2); min-width: 0; }
+.gm-tech-head h2 { min-width: 0; font-size: var(--gm-font-size-h3); }
+.gm-tech-types { display: flex; flex-wrap: wrap; gap: var(--gm-space-1); margin: 0; padding: 0; list-style: none; }
+.gm-tech-facts { display: grid; align-content: start; gap: var(--gm-space-1); min-width: 0; margin: 0; font-size: var(--gm-font-size-caption); }
+.gm-tech-facts > div { display: grid; grid-template-columns: 5rem minmax(0, 1fr); align-items: baseline; gap: var(--gm-space-2); }
+.gm-tech-facts dt { color: rgb(var(--gm-text-muted)); }
+.gm-tech-facts dd { min-width: 0; margin: 0; overflow-wrap: anywhere; white-space: pre-line; }
+.gm-tech-call { justify-self: stretch; align-self: end; color: rgb(var(--gm-brand-fg)); }
+.gm-tech-buttons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gm-space-2); }
+.gm-tech-kinds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.gm-tech-kinds legend { float: left; grid-column: 1 / -1; }
+.gm-tech-more > summary { min-height: var(--gm-touch-min); padding-block: var(--gm-space-2); font-weight: var(--gm-font-weight-medium); cursor: pointer; }
+.gm-tech-delete { justify-self: start; color: rgb(var(--gm-danger-fg)); background: none; border: 0; cursor: pointer; }
+.gm-tech-chosen { display: grid; gap: var(--gm-space-2); min-width: 0; padding: var(--gm-space-3); background: rgb(var(--gm-surface-muted)); border-radius: var(--gm-radius-control); overflow-wrap: anywhere; }
 @media (min-width: 1024px) {
   .gm-mt-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--gm-space-3); }
   .gm-mt-sites { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  .gm-tech-tools { grid-template-columns: minmax(0, 24rem) minmax(0, 16rem) auto; align-items: end; }
+  .gm-tech-tools > p { grid-column: 1 / -1; }
+  .gm-techs { grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr)); }
 }

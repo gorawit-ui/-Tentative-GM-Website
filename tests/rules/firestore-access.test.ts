@@ -279,6 +279,7 @@ describe('D-S10-4: every list query is bounded — no limit or a limit above 200
     ['gm_staff', 'gm_request_summaries'],
     ['gm_staff', 'requests'],
     ['gm_staff', 'people_picker'],
+    ['gm_staff', 'technicians'],
     ['gm_admin', 'renewal_items'],
   ];
 

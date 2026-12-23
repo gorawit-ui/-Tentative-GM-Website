@@ -8,6 +8,8 @@ export interface RepairDetailsDocument {
   readonly repair_type_text?: string;
   readonly symptom?: string;
   readonly spot?: string;
+  /** M06: of the register; never together with a typed name or phone. */
+  readonly technician_id?: string;
   readonly technician_name?: string;
   readonly technician_phone?: string;
 }
@@ -18,6 +20,7 @@ export const REPAIR_DETAIL_KEYS = {
   typeText: 'repair_type_text',
   symptom: 'symptom',
   spot: 'spot',
+  technicianId: 'technician_id',
   technicianName: 'technician_name',
   technicianPhone: 'technician_phone',
 } as const satisfies Readonly<Record<RepairField, keyof RepairDetailsDocument>>;

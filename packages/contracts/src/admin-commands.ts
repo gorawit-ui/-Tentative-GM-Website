@@ -7,6 +7,7 @@ import { isIsoDate, isLocalTimeOfDay } from '@gm/time';
 import { personIdField, personIdFromCsvEmail } from './person-id';
 import {
   ContractRejected,
+  booleanField,
   enumField,
   idField,
   isPlainObject,
@@ -144,13 +145,7 @@ function personIdsField(object: JsonObject, path: string, key: string): readonly
   return value.map((_, index) => personIdField({ item: value[index] }, join(path, key), 'item'));
 }
 
-const COMMAND_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
-
-function booleanField(object: JsonObject, path: string, key: string): boolean {
-  const value = requiredField(object, path, key);
-  if (typeof value !== 'boolean') throw new ContractRejected('FIELD_TYPE', join(path, key), `${join(path, key)} must be true or false`);
-  return value;
-}
+export const COMMAND_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
 function qrIdField(object: JsonObject, path: string, key: string): string {
   const value = stringField(object, path, key);

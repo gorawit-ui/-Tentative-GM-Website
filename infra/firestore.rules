@@ -121,6 +121,11 @@ service cloud.firestore {
       allow get: if corporateSignIn() && isGm(accessOf());
       allow list: if corporateSignIn() && boundedList() && isGm(accessOf());
     }
+    // M06 (Q-TP-17): technicians' names and phones; every write is the API's.
+    match /technicians/{technicianId} {
+      allow get: if corporateSignIn() && isGm(accessOf());
+      allow list: if corporateSignIn() && boundedList() && isGm(accessOf());
+    }
     match /renewal_items/{itemId} {
       allow get: if corporateSignIn() && isGm(accessOf());
       allow list: if corporateSignIn() && boundedList() && isGm(accessOf());

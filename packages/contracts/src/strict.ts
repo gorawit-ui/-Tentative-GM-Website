@@ -103,3 +103,9 @@ export function positiveIntegerField(object: JsonObject, path: string, key: stri
   }
   return value;
 }
+
+export function booleanField(object: JsonObject, path: string, key: string): boolean {
+  const value = requiredField(object, path, key);
+  if (typeof value !== 'boolean') throw new ContractRejected('FIELD_TYPE', join(path, key), `${join(path, key)} must be true or false`);
+  return value;
+}

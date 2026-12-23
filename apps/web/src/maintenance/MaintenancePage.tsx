@@ -34,7 +34,7 @@ import { PageState } from '../components/PageState';
 import { Toast } from '../components/Toast';
 import { useMinWidth } from '../components/use-min-width';
 import { STATUS_LABELS } from '../labels';
-import { GM_CREATE_PATH, requestPath } from '../routes';
+import { GM_CREATE_PATH, TECHNICIANS_PATH, requestPath } from '../routes';
 import { useSession } from '../session-context';
 
 const FIELDS: readonly BoardFilterField[] = ['topic', 'locationId', 'priority', 'assigneeId', 'status'];
@@ -268,6 +268,10 @@ export function MaintenancePage() {
           ตัวกรอง
           {activeFilterCount(filter) > 0 && <span className="gm-chip-count">{activeFilterCount(filter)}</span>}
         </button>
+        <Link to={TECHNICIANS_PATH} className="gm-btn gm-btn--secondary">
+          <Icon name="users" />
+          ทะเบียนช่าง
+        </Link>
         <ActiveFilters filter={filter} places={places} people={people} onChange={setFilter} />
       </div>
 

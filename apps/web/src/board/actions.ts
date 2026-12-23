@@ -97,6 +97,7 @@ const WORDS: Readonly<Record<string, string>> = {
   NOT_A_REPAIR_JOB: 'งานนี้ไม่ได้อยู่ในหัวข้อ #ซ่อมบำรุง แล้ว',
   REPAIR_DETAILS_UNCHANGED: 'ข้อมูลเหมือนที่บันทึกไว้แล้ว',
   LOCATION_UNAVAILABLE: 'สถานที่นี้ปิดใช้แล้ว เลือกสถานที่อื่น',
+  TECHNICIAN_UNAVAILABLE: 'ช่างคนนี้ถูกปิดใช้หรือลบออกจากทะเบียนแล้ว เลือกคนอื่น',
   REQUEST_NOT_FOUND: 'ไม่พบงานนี้แล้ว',
   GM_ONLY: 'บัญชีนี้ไม่มีสิทธิ์ GM แล้ว',
   ROUTING_NOT_CONFIGURED: 'ระบบยังไม่ได้ตั้งผู้รับผิดชอบเริ่มต้น แจ้ง GM Admin',

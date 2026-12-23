@@ -74,6 +74,7 @@ describe('ACL matrix — shape', () => {
       'gm_request_details',
       'people',
       'people_picker',
+      'technicians',
       'access',
       'gm_profiles',
       'gm_profile_summaries',

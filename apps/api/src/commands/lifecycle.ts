@@ -19,7 +19,7 @@
 // that changed and never their values (a technician's name and phone, D-TP-51). A new place is for everyone.
 // Auto-close is the same pipeline run by the worker's `auto_close` job (actor `system`): it rechecks
 // the latest state (§6.9), so it and the requester's answer close a request once.
-import { REPAIR_DETAIL_KEYS, repairDetailsDocument, repairDetailsOf, type CalendarSnapshotDocument, type HoldIntervalDocument, type LifecycleCommandEnvelope, type RequestRecord, type SetRepairDetailsPayload } from '@gm/contracts';
+import { REPAIR_DETAIL_KEYS, TECHNICIANS_COLLECTION, repairDetailsDocument, repairDetailsOf, type CalendarSnapshotDocument, type HoldIntervalDocument, type LifecycleCommandEnvelope, type RequestRecord, type SetRepairDetailsPayload } from '@gm/contracts';
 import {
   acceptRequest,
   assignRequest,
@@ -428,12 +428,18 @@ async function setDetails(
   const { requestId, record } = loaded;
   const { actor, now, routing, peopleDirectory } = context;
   const locationId = payload.location_id;
+  const before = repairDetailsOf(record.repair_details);
   const outcome = setRepairDetails(
-    { source: record.source, status: record.status, topic: record.topic, details: repairDetailsOf(record.repair_details), locationId: record.location_id },
+    { source: record.source, status: record.status, topic: record.topic, details: before, locationId: record.location_id },
     { actor, details: repairDetailsOf(payload), locationId },
   );
   if (outcome.locationChanged && locationId !== undefined && (await transaction.get(`locations/${locationId}`))?.active !== true) {
     throw new CommandRejected('LOCATION_UNAVAILABLE', 'No such place, or it is closed');
+  }
+  // M06: one of the register by ID; a job keeps the one it has when they are switched off or deleted.
+  const { technicianId } = outcome.details;
+  if (technicianId !== undefined && technicianId !== before.technicianId && (await transaction.get(`${TECHNICIANS_COLLECTION}/${technicianId}`))?.active !== true) {
+    throw new CommandRejected('TECHNICIAN_UNAVAILABLE', 'No such technician, or they are switched off');
   }
   const { repair_details: _before, ...rest } = record;
   const { location_id: from, area_id: _area, ...elsewhere } = rest;

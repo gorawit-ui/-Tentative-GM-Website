@@ -11,6 +11,8 @@ export type AppRoute =
   | { readonly area: 'repair'; readonly qrId: string }
   /** U03: every closed (or cancelled) job, a page at a time — “ดูทั้งหมด” of the board. */
   | { readonly area: 'board'; readonly history: BoardHistoryStatus }
+  /** M06: the register of technicians, for the GM team alone. */
+  | { readonly area: 'maintenance'; readonly view: 'technicians' }
   | { readonly area: 'admin'; readonly section: AdminSection; readonly itemId?: string; readonly view?: 'print' | 'import' }
   | { readonly area: 'not_found' };
 
@@ -25,6 +27,7 @@ export const requestPath = (requestId: string) => `/requests/${encodeURIComponen
 /** U02 (D-TP-47): the public job list (viewer_jobs) and the maintenance page. */
 export const JOBS_PATH = '/jobs';
 export const MAINTENANCE_PATH = '/maintenance';
+export const TECHNICIANS_PATH = '/maintenance/technicians';
 export const TEAM_PATH = '/team';
 export const adminPath = (section: AdminSection) => `/admin/${section}`;
 /** A11: one location's areas, and the print page of one QR code. */
@@ -77,6 +80,8 @@ export function routeOf(pathname: string, search: string): AppRoute {
       return { area: 'jobs' };
     case MAINTENANCE_PATH:
       return { area: 'maintenance' };
+    case TECHNICIANS_PATH:
+      return { area: 'maintenance', view: 'technicians' };
     case TEAM_PATH:
       return { area: 'team' };
     case '/requests/new': {

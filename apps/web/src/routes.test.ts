@@ -19,6 +19,7 @@ describe('routeOf', () => {
     // U02 (D-TP-47): the public job list, the maintenance page and the two new Admin pages.
     ['/jobs', '', { area: 'jobs' }],
     ['/maintenance', '', { area: 'maintenance' }],
+    ['/maintenance/technicians', '', { area: 'maintenance', view: 'technicians' }],
     ['/admin/sla', '', { area: 'admin', section: 'sla' }],
     ['/admin/trello', '', { area: 'admin', section: 'trello' }],
     ['/admin/locations', '', { area: 'admin', section: 'locations' }],

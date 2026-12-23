@@ -77,6 +77,19 @@ export {
   type RequestRecord,
   type WaitingOnDocument,
 } from './request-document';
+export {
+  TECHNICIANS_COLLECTION,
+  TECHNICIAN_COMMAND_TYPES,
+  TECHNICIAN_KEYS,
+  parseTechnicianCommand,
+  technicianDetailsOf,
+  technicianFields,
+  technicianOf,
+  type SaveTechnicianPayload,
+  type TechnicianCommand,
+  type TechnicianDocument,
+  type TechnicianFieldsDocument,
+} from './technicians';
 export { REPAIR_DETAIL_KEYS, gmRepairSummary, repairDetailsDocument, repairDetailsOf, type GmRepairSummary, type RepairDetailsDocument } from './repair-details';
 export {
   PRIVATE_REQUEST_FIELDS,
