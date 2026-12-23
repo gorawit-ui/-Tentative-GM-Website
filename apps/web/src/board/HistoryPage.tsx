@@ -6,7 +6,6 @@ import { boardHistoryQuery, type BoardHistoryStatus } from '@gm/contracts';
 import { formatThaiDateTime, type Instant } from '@gm/time';
 import { Icon } from '../components/Icon';
 import { PageState } from '../components/PageState';
-import { useMinWidth } from '../components/use-min-width';
 import { BOARD_PATH, boardHistoryPath } from '../routes';
 import { JobCard } from './JobCard';
 import { readBoardPage, type Cursor } from './firestore-source';
@@ -23,7 +22,6 @@ interface Loaded {
 
 export function HistoryPage({ status }: { readonly status: BoardHistoryStatus }) {
   const { places, calendar } = useBoardNames();
-  const wide = useMinWidth(1024);
   const [loaded, setLoaded] = useState<Loaded>();
   const [busy, setBusy] = useState(true);
   const [failed, setFailed] = useState(false);
@@ -92,7 +90,7 @@ export function HistoryPage({ status }: { readonly status: BoardHistoryStatus })
       )}
       {loaded !== undefined && cards.length === 0 && <PageState scene="no-jobs" title={`ยังไม่มี${TITLES[status]}`} />}
       {cards.length > 0 && (
-        <ul className={wide ? 'gm-jobs gm-jobs--rows' : 'gm-jobs'} data-testid="history-list">
+        <ul className="gm-jobs" data-testid="history-list">
           {cards.map((card) => (
             <li key={card.requestId}>
               <JobCard card={card} placeName={card.locationId === undefined ? 'ส่วนกลาง' : names.get(card.locationId)} now={asOf ?? 0} calendar={calendar} />

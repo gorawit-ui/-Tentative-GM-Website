@@ -14,6 +14,7 @@
     { "path": "./tests/rules" },
     { "path": "./tests/emulator" },
     { "path": "./tests/e2e" },
+    { "path": "./tests/e2e/card-lab" },
     { "path": "./tsconfig.tooling.json" }
   ]
 }

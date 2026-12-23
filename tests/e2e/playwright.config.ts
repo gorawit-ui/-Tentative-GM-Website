@@ -69,6 +69,15 @@ export default defineConfig({
       },
     },
     {
+      // Job Card Round 2 (D-TP-49): the card component alone, at the widths and with the optional parts the
+      // app does not turn on yet. Never part of the web build.
+      command: 'npx vite build tests/e2e/card-lab && npx vite preview tests/e2e/card-lab',
+      cwd: repoRoot,
+      url: 'http://127.0.0.1:4174',
+      reuseExistingServer: false,
+      timeout: 180_000,
+    },
+    {
       command: 'npm run build -w @gm/api && npm run start -w @gm/api',
       cwd: repoRoot,
       url: 'http://127.0.0.1:8787/healthz',

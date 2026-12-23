@@ -1,5 +1,5 @@
 // U03 — screenshots of the GM board as it ships, at the four sizes and at 1024 and 1536px, for
-// docs/screenshots/U03.webp. Runs only when U03_SCREENSHOTS_DIR is set. Motion is off; the jobs are made up.
+// docs/screenshots/U03.webp, and of the card alone (D-TP-49) for U03-card.webp. Runs only when U03_SCREENSHOTS_DIR is set. Motion is off; the jobs are made up.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
@@ -8,7 +8,7 @@ import { isMobileWidth, keepLocal, signInToShell } from '../support/app';
 import type { FixtureData } from '../support/emulator';
 
 const OUT = process.env.U03_SCREENSHOTS_DIR;
-test.use({ baseURL: 'http://127.0.0.1:5173' });
+test.use({ baseURL: 'http://127.0.0.1:5173', deviceScaleFactor: 2 });
 
 const ME = { assignee_id: 'a09.gm@tdfb.co', assignee_label: 'คุณจีเอ็ม ทดสอบ' };
 const PLOY = { assignee_id: 'u03.ploy@tdfb.co', assignee_label: 'คุณพลอย ทดสอบ' };
@@ -71,5 +71,32 @@ test.describe('@screenshots', () => {
     await page.goto('/board/history?status=completed');
     await expect(cards(page).first()).toBeVisible();
     await shot('08-history');
+  });
+});
+
+test.describe('@screenshots card', () => {
+  test.skip(OUT === undefined, 'set U03_SCREENSHOTS_DIR to take the screenshots');
+
+  test('the card at the six widths and in its states', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'desktop-1440x900', 'the lab has its own width');
+    const dir = join(OUT ?? '.', 'card');
+    mkdirSync(dir, { recursive: true });
+    for (const [name, query] of [
+      ['358', 'width=358&columns=2'],
+      ['328', 'width=328&columns=2'],
+      ['250', 'width=250&columns=3'],
+      ['228', 'width=228&columns=3'],
+      ['200', 'width=200&columns=3'],
+      ['1100', 'width=1100'],
+      ['358-all', 'width=358&columns=2&status&sla&actions'],
+      ['358-saving', 'width=358&columns=2&actions&saving'],
+      ['328-long', 'width=328&columns=2&jobs=long'],
+      ['1100-long', 'width=1100&jobs=long'],
+    ] as const) {
+      await page.goto(`http://127.0.0.1:4174/?${query}`);
+      await expect(cards(page).first()).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
+      await page.locator('main').screenshot({ path: join(dir, `${name}.png`), animations: 'disabled' });
+    }
   });
 });

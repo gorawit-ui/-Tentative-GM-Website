@@ -56,13 +56,13 @@ interface CardContext {
   readonly showStatus: boolean;
 }
 
-function Jobs({ group, context, layout, label }: { readonly group: BoardGroup; readonly context: CardContext; readonly layout: 'rows' | 'cards'; readonly label: string }) {
+function Jobs({ group, context, label }: { readonly group: BoardGroup; readonly context: CardContext; readonly label: string }) {
   const [all, setAll] = useState(false);
   const cards = cardsOf(group);
   const shown = all ? cards : cards.slice(0, GROUP_PREVIEW);
   return (
     <>
-      <ul className={layout === 'rows' ? 'gm-jobs gm-jobs--rows' : 'gm-jobs'}>
+      <ul className="gm-jobs">
         {shown.map((card) => (
           <li key={card.requestId}>
             <JobCard card={card} placeName={card.locationId === undefined ? 'ส่วนกลาง' : context.placeNames.get(card.locationId)} now={context.now} calendar={context.calendar} showStatus={context.showStatus} />
@@ -88,7 +88,6 @@ function Group({
   label,
   tone,
   context,
-  layout,
   startOpen,
   footer,
 }: {
@@ -97,7 +96,6 @@ function Group({
   readonly label: string;
   readonly tone?: string | undefined;
   readonly context: CardContext;
-  readonly layout: 'rows' | 'cards';
   readonly startOpen: boolean;
   readonly footer?: ReactNode;
 }) {
@@ -128,7 +126,7 @@ function Group({
         <div id={bodyId} className="gm-group-body" hidden={!open}>
           {open && (
             <>
-              <Jobs group={group} context={context} layout={layout} label={label} />
+              <Jobs group={group} context={context} label={label} />
               {footer}
             </>
           )}
@@ -163,7 +161,7 @@ function Columns({ groups, context }: { readonly groups: readonly BoardGroup[]; 
           <span className="gm-group-count">{group.cards.length} งาน</span>
           {awaiting > 0 && <span className="gm-group-awaiting">รอยืนยัน {awaiting}</span>}
         </h2>
-        {group.cards.length === 0 ? <p className="gm-lane-empty">ไม่มีงาน</p> : <Jobs group={group} context={context} layout="cards" label={STATUS_LABELS[status]} />}
+        {group.cards.length === 0 ? <p className="gm-lane-empty">ไม่มีงาน</p> : <Jobs group={group} context={context} label={STATUS_LABELS[status]} />}
         {isClosedKey(group.key) && closedFooter(group.key)}
       </section>
     );
@@ -321,16 +319,6 @@ export function BoardPage() {
     const byStatus = shownView === 'status';
     body = (
       <div className={byStatus ? 'gm-groups' : 'gm-groups gm-groups--lanes'} data-view={shownView}>
-        {byStatus && wide && (
-          <div className="gm-job-columns" aria-hidden="true">
-            <span>เลขงาน</span>
-            <span>ชื่องาน / หมวด / หัวข้อ</span>
-            <span>สถานที่</span>
-            <span>ผู้รับผิดชอบ</span>
-            <span>Priority</span>
-            <span>ความเคลื่อนไหว</span>
-          </div>
-        )}
         {groups.map((group) => {
           const status = group.key as RequestStatus;
           const closed = byStatus && isClosedKey(group.key);
@@ -351,7 +339,6 @@ export function BoardPage() {
               heading={byStatus ? <StatusName status={status} /> : name}
               tone={byStatus ? statusTone(group.key) : undefined}
               context={context}
-              layout={byStatus && wide ? 'rows' : 'cards'}
               startOpen={!closed || filter.status !== undefined}
               footer={closed && isClosedKey(group.key) ? closedFooter(group.key) : undefined}
             />

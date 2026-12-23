@@ -21,7 +21,7 @@ export {
   mergeIntervals, effectiveWaitingEnd, waitingElapsed, slaElapsed,
   type TimeInterval, type WaitingInterval, type HoldInterval, type SlaClock,
 } from './waiting-time';
-export { formatThaiDateTime } from './thai-date';
+export { formatThaiDateTime, formatThaiUpdated } from './thai-date';
 export {
   BUDDHIST_ERA_OFFSET,
   CALENDAR_CE_YEARS,

@@ -73,8 +73,8 @@ function staleText(card: GmCard, now: Instant, calendar: CalendarSnapshot | unde
 export function cardSignals(card: GmCard, now: Instant, calendar: CalendarSnapshot | undefined): readonly CardSignal[] {
   const signals: CardSignal[] = [];
   if (card.requesterNotNotified) signals.push({ kind: 'not_notified', icon: 'bell', text: 'ผู้ขอยังไม่ได้รับแจ้ง' });
-  if (card.status === 'waiting' && card.partyResponded) signals.push({ kind: 'party_responded', icon: 'check', text: 'ฝ่ายที่รอตอบแล้ว' });
-  if (isStaleNow(card, now)) signals.push({ kind: 'stale', icon: 'clock-alert', text: staleText(card, now, calendar) });
+  if (card.status === 'waiting' && card.partyResponded) signals.push({ kind: 'party_responded', icon: 'circle-check', text: 'ฝ่ายที่รอตอบแล้ว' });
+  if (isStaleNow(card, now)) signals.push({ kind: 'stale', icon: 'triangle-alert', text: staleText(card, now, calendar) });
   if (card.status === 'waiting') {
     const whom = card.waitingOnLabel === undefined ? 'รอผู้อื่น' : `รอ ${card.waitingOnLabel}`;
     const since = card.waitingSince === undefined || calendar === undefined ? '' : ` · ${formatBusinessDuration(elapsed(card.waitingSince, now, calendar), 'waiting')}`;

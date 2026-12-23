@@ -73,18 +73,23 @@ export function CategoryBadge({ category }: { readonly category: GmCategory }) {
   );
 }
 
+/** The master code of a stored category: the name of its colours. Nothing for a value that is not a category. */
+export function categoryCode(category: GmCategory): string | undefined {
+  return CATEGORIES.get(category)?.code;
+}
+
 export function categoryName(category: GmCategory): string {
   return CATEGORIES.get(category)?.trelloName ?? '';
 }
 
-/** U03: the category as plain text with its dot, for lists where a badge per job would shout. */
+/** U03: the category as plain text with its dot, for lists where a badge per job would shout. A value that is
+    not a category is said to have none (D-TP-5), never shown as one. */
 export function CategoryName({ category }: { readonly category: GmCategory }) {
   const label = CATEGORIES.get(category);
-  if (label === undefined) return null;
   return (
-    <span className="gm-category-name" data-tone={`category-${label.code.replaceAll('_', '-')}`}>
+    <span className="gm-category-name" data-tone={label === undefined ? undefined : `category-${label.code.replaceAll('_', '-')}`}>
       <span className="gm-badge-dot" aria-hidden="true" />
-      {label.trelloName}
+      {label?.trelloName ?? 'ยังไม่ระบุประเภท'}
     </span>
   );
 }
@@ -93,10 +98,12 @@ export function TopicBadge({ topic }: { readonly topic: TopicCode }) {
   return <Badge tone="badge-topic">{TOPICS[topic].trelloName}</Badge>;
 }
 
-export function SlaBadge({ state }: { readonly state: SlaDisplay }) {
+/** `named`: on a card, where nothing around the badge says that it is about the SLA. */
+export function SlaBadge({ state, named = false }: { readonly state: SlaDisplay; readonly named?: boolean }) {
+  const label = SLA_LABELS[state];
   return (
     <Badge tone={`sla-${state}`} icon={SLA_ICONS[state]}>
-      {SLA_LABELS[state]}
+      {named && !label.includes('SLA') ? `SLA · ${label}` : label}
     </Badge>
   );
 }

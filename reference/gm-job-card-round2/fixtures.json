@@ -1,0 +1,166 @@
+{
+  "asOf": "2026-12-23T10:00:00+07:00",
+  "jobs": [
+    {
+      "id": "GM-0427",
+      "title": "ซ่อมแอร์ห้องประชุม",
+      "p": "p1",
+      "topic": "#ซ่อมบำรุง",
+      "site": "FAC17",
+      "owner": null,
+      "status": "queued",
+      "date": "2026-12-23T09:20:00+07:00",
+      "updated": "วันนี้ 09:20",
+      "full": "23 ธ.ค. 2569 09:20 น.",
+      "alerts": [],
+      "priority": "P1 · Today",
+      "category": "ทรัพย์สิน & อาคาร",
+      "status_text": "รอรับงาน",
+      "categoryKey": "asset_building",
+      "demoSla": "near",
+      "alertData": []
+    },
+    {
+      "id": "GM-0431",
+      "title": "จัดซื้อวัสดุแพ็กสินค้าเดือนมกราคมและเปรียบเทียบราคาจากสามร้าน",
+      "p": "p4",
+      "topic": "#จัดซื้อ & วัสดุ",
+      "site": "ส่วนกลาง",
+      "owner": "คุณพลอย",
+      "status": "queued",
+      "date": "2026-12-22T15:05:00+07:00",
+      "updated": "เมื่อวาน 15:05",
+      "full": "22 ธ.ค. 2569 15:05 น.",
+      "alerts": [],
+      "priority": "7 days",
+      "category": "จัดซื้อ & บิล",
+      "status_text": "รอรับงาน",
+      "categoryKey": "purchasing_bills",
+      "demoSla": "on_track",
+      "alertData": []
+    },
+    {
+      "id": "GM-0398",
+      "title": "ต่อใบอนุญาต อย.",
+      "p": "p2",
+      "topic": "#อย.",
+      "site": "ส่วนกลาง",
+      "owner": "คุณพลอย",
+      "status": "in_progress",
+      "date": "2026-12-11T10:00:00+07:00",
+      "updated": "11 ธ.ค. 10:00",
+      "full": "11 ธ.ค. 2569 10:00 น.",
+      "alerts": [
+        [
+          "alert-triangle",
+          "ไม่ขยับ 8 วันทำการ · ถึงเวลาติดตาม",
+          "warning"
+        ]
+      ],
+      "priority": "P2 · 3 days",
+      "category": "ภาครัฐ & Compliance",
+      "status_text": "กำลังดำเนินการ",
+      "categoryKey": "gov_compliance",
+      "demoSla": "over",
+      "alertData": [
+        {
+          "icon": "alert-triangle",
+          "text": "ไม่ขยับ 8 วันทำการ · ถึงเวลาติดตาม",
+          "kind": "warning"
+        }
+      ]
+    },
+    {
+      "id": "GM-0405",
+      "title": "จัดแฟ้มเอกสารพนักงาน",
+      "p": "p3",
+      "topic": "#HR & Payroll",
+      "site": "ส่วนกลาง",
+      "owner": "คุณต้น",
+      "status": "in_progress",
+      "date": "2026-12-22T17:40:00+07:00",
+      "updated": "เมื่อวาน 17:40",
+      "full": "22 ธ.ค. 2569 17:40 น.",
+      "alerts": [],
+      "secret": true,
+      "priority": "P3 · 5 days",
+      "category": "เอกสาร & ธุรการ",
+      "status_text": "กำลังดำเนินการ",
+      "categoryKey": "admin_docs",
+      "demoSla": null,
+      "alertData": []
+    },
+    {
+      "id": "GM-0412",
+      "title": "เช็กระบบไฟฟ้า",
+      "p": "p4",
+      "topic": "",
+      "site": "FAC16",
+      "owner": "คุณต้น",
+      "status": "waiting",
+      "date": "2026-12-21T11:00:00+07:00",
+      "updated": "21 ธ.ค. 11:00",
+      "full": "21 ธ.ค. 2569 11:00 น.",
+      "alerts": [
+        [
+          "check-circle",
+          "ฝ่ายที่รอตอบแล้ว",
+          "response"
+        ],
+        [
+          "hourglass",
+          "รอ ช่างไฟภายนอก · 2 วันทำการ",
+          "neutral"
+        ]
+      ],
+      "priority": "7 days",
+      "category": "ทรัพย์สิน & อาคาร",
+      "status_text": "รอผู้อื่น",
+      "categoryKey": "asset_building",
+      "demoSla": "paused",
+      "alertData": [
+        {
+          "icon": "check-circle",
+          "text": "ฝ่ายที่รอตอบแล้ว",
+          "kind": "response"
+        },
+        {
+          "icon": "hourglass",
+          "text": "รอ ช่างไฟภายนอก · 2 วันทำการ",
+          "kind": "neutral"
+        }
+      ]
+    },
+    {
+      "id": "GM-0377",
+      "title": "ย้ายตู้เอกสารชั้น 2",
+      "p": "p5",
+      "topic": "",
+      "site": "Office 195",
+      "owner": null,
+      "status": "on_hold",
+      "date": "2026-12-21T14:30:00+07:00",
+      "updated": "21 ธ.ค. 14:30",
+      "full": "21 ธ.ค. 2569 14:30 น.",
+      "alerts": [
+        [
+          "pause-circle",
+          "พักตั้งแต่ 21 ธ.ค. 2569",
+          "neutral"
+        ]
+      ],
+      "priority": "P5 · No rush",
+      "category": "ทรัพย์สิน & อาคาร",
+      "status_text": "พักไว้ (Hold)",
+      "categoryKey": "asset_building",
+      "demoSla": "paused",
+      "alertData": [
+        {
+          "icon": "pause-circle",
+          "text": "พักตั้งแต่ 21 ธ.ค. 2569",
+          "kind": "neutral"
+        }
+      ]
+    }
+  ]
+}

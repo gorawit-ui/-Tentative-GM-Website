@@ -1,0 +1,191 @@
+{
+  "version": "job-card-round2-hybrid-colorful-pastel",
+  "scope": "GM internal job cards only; extends v3 surface tokens, does not change source of truth or ACL",
+  "canvas": "#F5F5F0",
+  "surface": "#FFFFFF",
+  "text": "#243443",
+  "muted": "#586574",
+  "border": "#DDE1E1",
+  "focus": "#0F4C81",
+  "brand_soft": "#E7F0F9",
+  "category": {
+    "asset_building": {
+      "label": "ทรัพย์สิน & อาคาร",
+      "base": "#ABDEE6",
+      "surface": "#C3E7ED",
+      "dot": "#2F6FDE",
+      "theme": "Sky",
+      "soft": "#E1F3F6"
+    },
+    "admin_docs": {
+      "label": "เอกสาร & ธุรการ",
+      "base": "#FED7C3",
+      "surface": "#FEE2D4",
+      "dot": "#2091BA",
+      "theme": "Peach",
+      "soft": "#FFF1E9"
+    },
+    "purchasing_bills": {
+      "label": "จัดซื้อ & บิล",
+      "base": "#CCE2CB",
+      "surface": "#DAEADA",
+      "dot": "#2E995A",
+      "theme": "Sage",
+      "soft": "#EDF5EC"
+    },
+    "gov_compliance": {
+      "label": "ภาครัฐ & Compliance",
+      "base": "#CBAACB",
+      "surface": "#DAC2DA",
+      "dot": "#7B4FC9",
+      "theme": "Lilac",
+      "soft": "#ECE0EC"
+    },
+    "project_system": {
+      "label": "Project & ระบบ",
+      "base": "#F6EAC2",
+      "surface": "#F9F0D3",
+      "dot": "#669412",
+      "theme": "Butter",
+      "soft": "#FCF7E9"
+    },
+    "employee_activity": {
+      "label": "กิจกรรมพนักงาน",
+      "base": "#F3B0C3",
+      "surface": "#F6C6D4",
+      "dot": "#D9559B",
+      "theme": "Rose",
+      "soft": "#FBE3E9"
+    },
+    "damage_scrap": {
+      "label": "Damage & Scrap",
+      "base": "#ECEAE4",
+      "surface": "#F1F0EC",
+      "dot": "#3B3F45",
+      "theme": "Sand",
+      "soft": "#F8F7F5"
+    }
+  },
+  "priority": {
+    "p1": {
+      "label": "P1 · Today",
+      "fg": "#C93028",
+      "bg": "#FCECEB",
+      "border": "#D93025"
+    },
+    "p2": {
+      "label": "P2 · 3 days",
+      "fg": "#94631E",
+      "bg": "#FEF4E8",
+      "border": "#C1760F"
+    },
+    "p3": {
+      "label": "P3 · 5 days",
+      "fg": "#786E28",
+      "bg": "#FEFAE8",
+      "border": "#9B861C"
+    },
+    "p4": {
+      "label": "7 days",
+      "fg": "#656D7B",
+      "bg": "#F2F2F4",
+      "border": "#6B7280"
+    },
+    "p5": {
+      "label": "P5 · No rush",
+      "fg": "#646F7C",
+      "bg": "#F6F7F8",
+      "border": "#7F8895"
+    }
+  },
+  "status": {
+    "queued": {
+      "label": "รอรับงาน",
+      "fg": "#666F7A",
+      "bg": "#F4F5F6",
+      "border": "#828891",
+      "icon": "circle-dashed"
+    },
+    "in_progress": {
+      "label": "กำลังดำเนินการ",
+      "fg": "#846A3E",
+      "bg": "#FCF6ED",
+      "border": "#AA803D",
+      "icon": "activity"
+    },
+    "waiting": {
+      "label": "รอผู้อื่น",
+      "fg": "#6A67A4",
+      "bg": "#F5F3FB",
+      "border": "#887DCD",
+      "icon": "hourglass"
+    },
+    "on_hold": {
+      "label": "พักไว้ (Hold)",
+      "fg": "#4C7189",
+      "bg": "#EFF3F5",
+      "border": "#527B94",
+      "icon": "pause-circle"
+    },
+    "closed": {
+      "label": "เสร็จแล้ว",
+      "fg": "#4A784B",
+      "bg": "#F1F6EF",
+      "border": "#5B954E",
+      "icon": "check-circle"
+    },
+    "cancelled": {
+      "label": "ยกเลิก",
+      "fg": "#8F6260",
+      "bg": "#FAF3F2",
+      "border": "#BA756C",
+      "icon": "x-circle"
+    }
+  },
+  "sla": {
+    "on_track": {
+      "label": "ตามกำหนด",
+      "fg": "#337757",
+      "bg": "#EDF4F0",
+      "border": "#36845B",
+      "icon": "check-circle"
+    },
+    "near": {
+      "label": "ใกล้ครบ",
+      "fg": "#866531",
+      "bg": "#FBF4EB",
+      "border": "#B57C27",
+      "icon": "clock"
+    },
+    "over": {
+      "label": "เกิน SLA",
+      "fg": "#C13935",
+      "bg": "#FAEDED",
+      "border": "#C83935",
+      "icon": "alert-triangle"
+    },
+    "paused": {
+      "label": "พัก SLA",
+      "fg": "#5D6A87",
+      "bg": "#F3F4F7",
+      "border": "#7883A7",
+      "icon": "pause-circle"
+    }
+  },
+  "defaultTone": "Colorful pastel",
+  "widths": [
+    200,
+    228,
+    250,
+    328,
+    358,
+    1100
+  ],
+  "radius": 14,
+  "badgeRadius": 12,
+  "titlePx": 16,
+  "bodyPx": 13,
+  "titleLineHeight": 24,
+  "bodyLineHeight": 20,
+  "touchTargetPx": 44
+}

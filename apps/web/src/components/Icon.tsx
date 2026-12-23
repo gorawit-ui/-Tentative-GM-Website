@@ -103,6 +103,15 @@ const PATHS = {
   ),
   'clock-alert': <path d="M12 7v5l3 2M21 11.5A9 9 0 1 0 16 20M20.5 15v3M20.5 21v.01" />,
   pause: <path d="M9 6v12M15 6v12" />,
+  // Job Card Round 2 (D-TP-49).
+  'triangle-alert': <path d="M10.3 4 2.6 17.5A2 2 0 0 0 4.3 20.5h15.4a2 2 0 0 0 1.7-3L13.7 4a2 2 0 0 0-3.4 0ZM12 9.5v4M12 17v.01" />,
+  user: (
+    <>
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4.5 21a7.5 7.5 0 0 1 15 0" />
+    </>
+  ),
+  more: <path d="M5 12h.01M12 12h.01M19 12h.01" />,
 } as const;
 
 export type IconName = keyof typeof PATHS;
