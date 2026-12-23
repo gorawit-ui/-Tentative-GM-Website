@@ -189,6 +189,17 @@ describe('S11: removing the confidential flag gives related persons their normal
   });
 });
 
+describe('U10: the second GM on a job (D-TP-59)', () => {
+  it('is in the two GM-only documents; nothing the others may read says there is one', async () => {
+    for (const path of [`gm_request_details/${VIEWER_TITLE_REQUEST_ID}`, `gm_request_summaries/${VIEWER_TITLE_REQUEST_ID}`]) {
+      expect((await assertSucceeds(db('gm_staff').doc(path).get())).get('handler_id')).toEqual(expect.any(String));
+      for (const key of ['employee', 'viewer', 'related_person', 'watcher'] as const) await assertFails(db(key).doc(path).get());
+    }
+    const read = [await assertSucceeds(db('viewer').doc(`viewer_jobs/${VIEWER_TITLE_REQUEST_ID}`).get()), await assertSucceeds(db('gm_staff').doc(`requests/${VIEWER_TITLE_REQUEST_ID}`).get()), await assertSucceeds(db('gm_staff').doc(`request_summaries/${VIEWER_TITLE_REQUEST_ID}`).get())];
+    for (const copy of read) expect(JSON.stringify(copy.data())).not.toContain('handler');
+  });
+});
+
 describe('M05: a technician’s name and phone (D-TP-51)', () => {
   it('are in the GM detail alone, which only GM can open — also for a job a viewer sees by title', async () => {
     const detail = await assertSucceeds(db('gm_staff').doc(`gm_request_details/${VIEWER_TITLE_REQUEST_ID}`).get());

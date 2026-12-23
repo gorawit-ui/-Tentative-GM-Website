@@ -122,6 +122,18 @@ describe('groupBoard by person and by place', () => {
     expect(groupBoard([], 'person', NO_BOARD_FILTER, { now: NOW, me: ME }).map((group) => group.key)).toEqual(['none']);
   });
 
+  it('U10: a job two people have is both people’s, but one job in the totals', () => {
+    const shared = card({ assigneeId: 'a@x', assigneeLabel: 'กานต์', handlerId: ME, handlerLabel: 'เอม' });
+    expect(['a@x', ME, 'b@x'].map((who) => matchesBoardFilter(shared, filter({ quick: 'mine' }), who))).toEqual([true, true, false]);
+    expect(['a@x', ME, 'b@x'].map((assigneeId) => matchesBoardFilter(shared, filter({ assigneeId }), ME))).toEqual([true, true, false]);
+    expect(boardTotals([shared, card()], NOW, ME)).toMatchObject({ open: 2, mine: 1, unassigned: 1 });
+    const groups = (chosen: BoardFilter) => groupBoard([shared], 'person', chosen, { now: NOW, me: ME }).map((group) => [group.key, group.label, group.cards.length]);
+    expect(groups(NO_BOARD_FILTER)).toEqual([[ME, 'เอม', 1], ['a@x', 'กานต์', 1], ['none', undefined, 0]]);
+    // Asked for one person: only that person's group.
+    expect(groups(filter({ quick: 'mine' }))).toEqual([[ME, 'เอม', 1], ['none', undefined, 0]]);
+    expect(groups(filter({ assigneeId: 'a@x' }))).toEqual([['a@x', 'กานต์', 1], ['none', undefined, 0]]);
+  });
+
   it('place: in the order given, a place that is not listed after them, ส่วนกลาง last', () => {
     const cards = [card(), card({ locationId: 'loc-b' }), card({ locationId: 'loc-gone' }), card({ locationId: 'loc-a' })];
     expect(groupBoard(cards, 'place', NO_BOARD_FILTER, { now: NOW, me: ME, places: ['loc-a', 'loc-b', 'loc-empty'] }).map((group) => group.key)).toEqual(['loc-a', 'loc-b', 'loc-gone', 'none']);

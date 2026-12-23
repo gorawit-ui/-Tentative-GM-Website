@@ -6,6 +6,7 @@ import type { Instant } from '@gm/time';
 import { boardSection, isOnLiveBoard } from './board';
 import type { RequestStatus } from './command-guards';
 import type { GmCategory } from './request-creation';
+import { ownerIds } from './lifecycle';
 import { PRIORITIES, type Priority, type TopicCode } from './trello-taxonomy';
 
 export interface BoardCard {
@@ -19,6 +20,9 @@ export interface BoardCard {
   readonly locationId?: string | undefined;
   readonly assigneeId?: string | undefined;
   readonly assigneeLabel?: string | undefined;
+  /** U10: the second person (“ผู้รับงานต่อ”); the job is theirs as much as the main owner's. */
+  readonly handlerId?: string | undefined;
+  readonly handlerLabel?: string | undefined;
   readonly isConfidential: boolean;
   readonly createdAt: Instant;
   readonly lastUpdatedAt: Instant;
@@ -59,13 +63,13 @@ export function activeFilterCount(filter: BoardFilter): number {
 const plain = (text: string) => text.normalize('NFC').trim().toLowerCase();
 
 export function matchesBoardFilter(card: BoardCard, filter: BoardFilter, me: string): boolean {
-  if (filter.quick === 'mine' && card.assigneeId !== me) return false;
+  if (filter.quick === 'mine' && !ownerIds(card).includes(me)) return false;
   if (filter.quick === 'unassigned' && card.assigneeId !== undefined) return false;
   if (filter.category !== undefined && card.category !== filter.category) return false;
   if (filter.topic !== undefined && card.topic !== filter.topic) return false;
   if (filter.priority !== undefined && card.priority !== filter.priority) return false;
   if (filter.locationId !== undefined && (card.locationId ?? BOARD_NONE) !== filter.locationId) return false;
-  if (filter.assigneeId !== undefined && card.assigneeId !== filter.assigneeId) return false;
+  if (filter.assigneeId !== undefined && !ownerIds(card).includes(filter.assigneeId)) return false;
   if (filter.status !== undefined && card.status !== filter.status) return false;
   if (filter.confidential !== undefined && card.isConfidential !== (filter.confidential === 'only')) return false;
   const text = plain(filter.text);
@@ -111,12 +115,14 @@ export function groupBoard(cards: readonly BoardCard[], by: BoardGrouping, filte
   }
   // Who has what now: closed jobs only when that status is asked for.
   const listed = filter.status === undefined ? shown.filter((card) => isOpen(card, now)) : shown;
+  const asked = [filter.quick === 'mine' ? me : undefined, filter.assigneeId].filter((id) => id !== undefined);
   const groups = new Map<string, BoardCard[]>(by === 'person' ? [[BOARD_NONE, []]] : []);
   for (const card of listed) {
-    const key = (by === 'person' ? card.assigneeId : card.locationId) ?? BOARD_NONE;
-    groups.set(key, [...(groups.get(key) ?? []), card]);
+    // U10: a job two people have is in both of their groups, or in that of the one person asked for.
+    const owners = by === 'person' ? ownerIds(card).filter((id) => asked.length === 0 || asked.includes(id)) : [card.locationId ?? BOARD_NONE];
+    for (const key of owners.length === 0 ? [BOARD_NONE] : owners) groups.set(key, [...(groups.get(key) ?? []), card]);
   }
-  const labelOf = (group: readonly BoardCard[]) => group.find((card) => card.assigneeLabel !== undefined)?.assigneeLabel;
+  const labelOf = (key: string, group: readonly BoardCard[]) => group.map((card) => (card.assigneeId === key ? card.assigneeLabel : card.handlerLabel)).find((label) => label !== undefined);
   const rank = (key: string) => {
     if (key === BOARD_NONE) return Infinity;
     if (by === 'person') return key === me ? 0 : 1;
@@ -124,7 +130,7 @@ export function groupBoard(cards: readonly BoardCard[], by: BoardGrouping, filte
     return place < 0 ? places.length : place;
   };
   return [...groups]
-    .map(([key, group]) => ({ key, ...(by === 'person' && key !== BOARD_NONE ? { label: labelOf(group) } : {}), cards: group.sort(compareCards) }))
+    .map(([key, group]) => ({ key, ...(by === 'person' && key !== BOARD_NONE ? { label: labelOf(key, group) } : {}), cards: group.sort(compareCards) }))
     .sort((a, b) => (rank(a.key) === rank(b.key) ? (a.label ?? a.key).localeCompare(b.label ?? b.key, 'th') : rank(a.key) - rank(b.key)));
 }
 
@@ -142,7 +148,7 @@ export function boardTotals(cards: readonly BoardCard[], now: Instant, me: strin
   const count = (test: (card: BoardCard) => boolean) => open.filter(test).length;
   return {
     open: open.length,
-    mine: count((card) => card.assigneeId === me),
+    mine: count((card) => ownerIds(card).includes(me)),
     unassigned: count((card) => card.assigneeId === undefined),
     waiting: count((card) => card.status === 'waiting'),
     onHold: count((card) => card.status === 'on_hold'),

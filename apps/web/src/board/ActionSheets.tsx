@@ -1,5 +1,5 @@
 // U04 (A20, D-TP-50) — the commands that need an answer first: done (what was the result), waiting (on whom),
-// taking over, and giving the job to another GM. Nothing is chosen for the GM. A sheet keeps what was
+// taking over, and giving the job to another GM: to do it next to the main owner (จ่ายงาน, U10) or to have it (โอนงาน). Nothing is chosen for the GM. A sheet keeps what was
 // typed when the save fails, and when the job changed meanwhile it says what is true now before saving again.
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { PRESENCE_KIND_LABELS } from '@gm/domain';
@@ -7,6 +7,7 @@ import { formatThaiDate } from '@gm/time';
 import { apiCall } from '../api-client';
 import { Icon } from '../components/Icon';
 import type { SheetKind } from './actions';
+import { ownerNames } from './gm-card';
 import { readGmMembers, readPeople, type GmMember, type PickerPerson } from './firestore-source';
 import { PersonPicker } from './PersonPicker';
 import { RepairDetailsSheet } from './RepairDetailsSheet';
@@ -55,6 +56,12 @@ function CompleteSheet(props: SheetProps) {
             {missing && 'ระบุว่าทำอะไรไปแล้ว'}
           </p>
           <p id={`${id}-hint`} className="gm-action-hint">
+            {card.handlerId !== undefined && (
+              <>
+                งานนี้มีผู้รับผิดชอบสองคน บันทึกครั้งเดียวจบทั้งงาน และระบบแจ้งอีกคนให้
+                <br />
+              </>
+            )}
             {card.requesterConfirms === false ? 'งานนี้ไม่มีผู้ขอที่ต้องยืนยัน บันทึกแล้วปิดงานทันที' : 'ผู้ขอและผู้เกี่ยวข้องเห็นข้อความนี้ ผู้ขอมีเวลายืนยัน 3 วันทำการ แล้วระบบปิดงานเอง'}
           </p>
         </div>
@@ -69,6 +76,7 @@ function TakeOverSheet(props: SheetProps) {
   const { card, live, onClose } = props;
   const command = useSheetCommand('take_over', props);
   const owner = card.assigneeLabel ?? 'GM อีกคน';
+  const [, handler] = ownerNames(card);
   return (
     <Sheet title="รับงานแทน" card={card} busy={command.busy} onClose={onClose}>
       <form
@@ -79,6 +87,7 @@ function TakeOverSheet(props: SheetProps) {
         }}
       >
         <p>งานนี้มอบหมายให้ {owner} อยู่ ถ้ารับแทน คุณจะเป็นผู้รับผิดชอบ และระบบจะแจ้ง {owner}</p>
+        {handler !== undefined && <p>{handler} ยังเป็นผู้รับงานต่อเหมือนเดิม</p>}
         <NotSaved failure={command.failure} live={live} />
         <Buttons command={command} label="รับแทน" onClose={onClose} />
       </form>
@@ -88,23 +97,44 @@ function TakeOverSheet(props: SheetProps) {
 
 const leaveText = (member: GmMember) => `ลาอยู่${member.leave_ends_on === undefined ? '' : ` ถึง ${formatThaiDate(member.leave_ends_on)}`}`;
 
+/** U10 (D-TP-54): จ่ายงาน keeps the main owner, โอนงาน replaces them; a job nobody has only gets its first owner. */
+type AssignMode = 'delegate' | 'transfer' | 'first';
+const ASSIGN_VERB: Readonly<Record<AssignMode, string>> = { delegate: 'จ่ายงาน', transfer: 'โอนงาน', first: 'มอบหมายงาน' };
+
 function AssignSheet(props: SheetProps) {
   const { card, live, me, placeNames, onClose } = props;
   const command = useSheetCommand('assign', props);
   const members = useRead(readGmMembers);
   const [asked, setAsked] = useState<GmMember>();
-  const [chosen, setChosen] = useState<GmMember>();
+  // What was sent last, for “ลองใหม่”: `null` = the second person taken out.
+  const [chosen, setChosen] = useState<GmMember | null>();
+  const [wanted, setWanted] = useState<Exclude<AssignMode, 'first'>>('delegate');
   const warning = useRef<HTMLHeadingElement>(null);
+  const id = useId();
   useEffect(() => warning.current?.focus(), [asked]);
-  const owner = (live ?? card).assigneeId;
+  const { assigneeId: owner, handlerId: handler, ...names } = live ?? card;
+  const [ownerName, handlerName] = ownerNames({ ...names, assigneeId: owner, handlerId: handler });
+  const mode: AssignMode = owner === undefined ? 'first' : wanted;
+  const verb = ASSIGN_VERB[mode];
   const assign = (member: GmMember, knowsLeave: boolean) => {
     setChosen(member);
-    void command.send('assign_request', { assignee_id: member.person_id }, (answer) => `มอบหมายงาน ${card.number} ให้ ${member.display_name} แล้ว${answer.assignee_on_leave === true && !knowsLeave ? ' · ตอนนี้ลาอยู่' : ''}`);
+    const saved = (answer: { readonly assignee_on_leave?: unknown }) => `${verb} ${card.number} ให้ ${member.display_name} ${mode === 'delegate' ? 'ทำต่อแล้ว' : 'แล้ว'}${answer.assignee_on_leave === true && !knowsLeave ? ' · ตอนนี้ลาอยู่' : ''}`;
+    if (mode === 'delegate') void command.send('delegate_request', { handler_id: member.person_id }, saved);
+    else void command.send('assign_request', { assignee_id: member.person_id }, saved);
+  };
+  const takeOut = () => {
+    setChosen(null);
+    void command.send('delegate_request', {}, () => `งาน ${card.number} เหลือ ${ownerName} คนเดียวแล้ว`);
   };
   const about = (member: GmMember): string => {
     if (member.presence === 'on_leave') return leaveText(member);
     if (member.presence === 'at_location') return `อยู่ ${(member.location_id === undefined ? undefined : placeNames.get(member.location_id)) ?? 'ไม่ทราบสถานที่'}`;
     return member.presence === 'off_site' ? PRESENCE_KIND_LABELS.off_site : 'ยังไม่ระบุว่าอยู่ที่ไหน';
+  };
+  /** Why this GM cannot be chosen: they already are what this would make them. */
+  const already = (member: GmMember): string | undefined => {
+    if (member.person_id === owner) return 'เจ้าของหลักอยู่แล้ว';
+    return mode === 'delegate' && member.person_id === handler ? 'รับงานต่ออยู่แล้ว' : undefined;
   };
   return (
     <Sheet title="มอบหมายงาน" card={card} busy={command.busy} onClose={onClose}>
@@ -112,8 +142,10 @@ function AssignSheet(props: SheetProps) {
         className="gm-action-form"
         onSubmit={(event) => {
           event.preventDefault();
+          if (command.over) return;
           const member = asked ?? chosen;
-          if (member !== undefined && !command.over) assign(member, asked !== undefined);
+          if (member === null) takeOut();
+          else if (member !== undefined) assign(member, asked !== undefined);
         }}
       >
         <NotSaved failure={command.failure} live={live} />
@@ -123,7 +155,7 @@ function AssignSheet(props: SheetProps) {
               <h3 ref={warning} tabIndex={-1}>
                 {asked.display_name} {leaveText(asked)}
               </h3>
-              <p>ยังมอบหมายได้ แต่งานอาจไม่มีคนเริ่มจนกว่าจะกลับมา</p>
+              <p>ยัง{verb.replace(/งาน$/, '')}ได้ แต่งานอาจไม่มีคนเริ่มจนกว่าจะกลับมา</p>
             </div>
             <div className="gm-action-buttons">
               <button type="button" className="gm-btn gm-btn--secondary" disabled={command.busy} onClick={() => setAsked(undefined)}>
@@ -131,27 +163,56 @@ function AssignSheet(props: SheetProps) {
               </button>
               {!command.over && (
                 <button type="submit" className="gm-btn gm-btn--primary" aria-disabled={command.busy || undefined}>
-                  {command.busy ? 'กำลังบันทึก…' : 'มอบหมายทั้งที่ลา'}
+                  {command.busy ? 'กำลังบันทึก…' : `${verb}ทั้งที่ลา`}
                 </button>
               )}
             </div>
           </>
         ) : (
           <>
+            {!command.over && mode !== 'first' && (
+              <fieldset className="gm-kinds" disabled={command.busy}>
+                <legend>ให้คนอื่นทำแบบไหน</legend>
+                {(['delegate', 'transfer'] as const).map((kind) => (
+                  <label key={kind} className="gm-check">
+                    <input
+                      type="radio"
+                      name={`${id}-mode`}
+                      checked={mode === kind}
+                      aria-describedby={`${id}-mode-hint`}
+                      onChange={() => {
+                        setWanted(kind);
+                        setChosen(undefined);
+                      }}
+                    />
+                    <span className="gm-check-box gm-check-box--radio" aria-hidden="true" />
+                    {ASSIGN_VERB[kind]}
+                  </label>
+                ))}
+                <p id={`${id}-mode-hint`} className="gm-action-hint">
+                  {mode === 'delegate' ? `${ownerName} ยังเป็นเจ้าของหลัก คนที่เลือกเป็นผู้รับงานต่อ ทั้งสองคนเห็นงานใน “ของฉัน” และใครปิดก็ปิดทั้งงาน` : `คนที่เลือกเป็นเจ้าของหลักแทน ${ownerName}${handlerName === undefined ? '' : ` ถ้าเลือก ${handlerName} จะเหลือ ${handlerName} คนเดียว`}`}
+                </p>
+              </fieldset>
+            )}
             {!command.over && members.data === undefined && !members.failed && <p role="status">กำลังโหลดรายชื่อ GM</p>}
             {members.failed && <ReadFailed onRetry={members.retry}>โหลดรายชื่อ GM ไม่สำเร็จ</ReadFailed>}
+            {!command.over && mode === 'delegate' && handlerName !== undefined && (
+              <button type="button" className="gm-btn gm-btn--secondary" aria-disabled={command.busy || undefined} onClick={takeOut}>
+                ให้ {ownerName} ทำคนเดียว
+              </button>
+            )}
             {!command.over && members.data !== undefined && (
               <>
-                <p>เลือกผู้รับผิดชอบคนใหม่ บันทึกทันทีที่เลือก และระบบจะแจ้งคนนั้น</p>
+                <p>{mode === 'delegate' ? 'เลือกผู้รับงานต่อ' : 'เลือกผู้รับผิดชอบคนใหม่'} บันทึกทันทีที่เลือก และระบบจะแจ้งคนนั้น</p>
                 <ul className="gm-choices">
                   {members.data.map((member) => {
-                    const has = member.person_id === owner;
+                    const has = already(member);
                     return (
                       <li key={member.person_id}>
                         <button
                           type="button"
                           className="gm-choice"
-                          disabled={has}
+                          disabled={has !== undefined}
                           aria-disabled={command.busy || undefined}
                           onClick={() => {
                             if (command.busy) return;
@@ -164,7 +225,7 @@ function AssignSheet(props: SheetProps) {
                             {member.display_name}
                             {member.person_id === me && ' (ฉัน)'}
                           </strong>
-                          <span data-leave={member.presence === 'on_leave' || undefined}>{has ? 'รับผิดชอบอยู่แล้ว' : command.busy && chosen === member ? 'กำลังบันทึก…' : about(member)}</span>
+                          <span data-leave={member.presence === 'on_leave' || undefined}>{has ?? (command.busy && chosen === member ? 'กำลังบันทึก…' : `${member.person_id === handler ? 'รับงานต่ออยู่ · ' : ''}${about(member)}`)}</span>
                         </button>
                       </li>
                     );
@@ -176,7 +237,7 @@ function AssignSheet(props: SheetProps) {
               <button type="button" className="gm-btn gm-btn--secondary" disabled={command.busy} onClick={onClose}>
                 {command.over ? 'ปิด' : 'ยกเลิก'}
               </button>
-              {command.failure?.retry === true && (
+              {command.failure?.retry === true && chosen !== undefined && (
                 <button type="submit" className="gm-btn gm-btn--primary">
                   ลองใหม่
                 </button>

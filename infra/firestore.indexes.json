@@ -57,6 +57,20 @@
       ]
     },
     {
+      "collectionGroup": "gm_request_summaries",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "handler_id",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
       "collectionGroup": "request_summaries",
       "queryScope": "COLLECTION",
       "fields": [

@@ -28,7 +28,10 @@ export interface LifecycleState {
   readonly status: RequestStatus;
   /** Present only for a real requester account; decides whether completion needs confirmation (F06). */
   readonly requesterId?: string;
+  /** The GM responsible (“เจ้าของหลัก”). */
   readonly assigneeId?: string;
+  /** U10 (D-TP-52): the GM it was handed to (“ผู้รับงานต่อ”) — never without a main owner, never the same person. */
+  readonly handlerId?: string;
   /** GM progress clock used for stale (Part 6 §6.4.1). */
   readonly lastUpdatedAt: Instant;
   /** Completion round (`completion_cycle_id`); 0 before the first completion, never reset. */
@@ -60,6 +63,8 @@ export type LifecycleEventKind =
   | 'accepted'
   /** D-TP-50: a GM made someone (or themself) responsible; the status does not change. */
   | 'assigned'
+  /** U10 (D-TP-59): “จ่ายงาน” — a second GM was added, changed or taken out; GM only, the status does not change. */
+  | 'delegated'
   | 'completed'
   | 'closed'
   | 'not_resolved'
@@ -87,6 +92,9 @@ export interface LifecycleEvent {
   readonly assigneeId?: string;
   /** Who had the request before: a take-over (D-S05-5), `assigned` or `unassigned`. */
   readonly previousAssigneeId?: string;
+  /** U10: the second person after `delegated` (none = taken out), and who was before. */
+  readonly handlerId?: string;
+  readonly previousHandlerId?: string;
   /** Cancel from waiting closes the open waiting interval (S06). */
   readonly endedWaitingInterval?: EndedWaitingInterval;
   /** D-TP-8: where a hold started from. */
@@ -157,6 +165,11 @@ function requireOpenConfirmation(state: LifecycleState, actor: Actor, completion
   }
 }
 
+/** U10: the GMs who have a request — the main owner, then the second person. */
+export function ownerIds(request: { readonly assigneeId?: string | undefined; readonly handlerId?: string | undefined }): readonly string[] {
+  return [request.assigneeId, request.handlerId].filter((id) => id !== undefined);
+}
+
 /** D-A10-2: statuses whose assignee is still working on the request (completed waits for the requester). */
 const RELEASED_STATUSES: readonly RequestStatus[] = OPEN_STATUSES;
 
@@ -167,20 +180,25 @@ const RELEASED_STATUSES: readonly RequestStatus[] = OPEN_STATUSES;
  * (undefined) when the request is someone else's, already unassigned or past the work (Trello cards
  * included, D-TP-2) —
  * so running it again is harmless.
+ * U10 (D-TP-59): with a second person, they become the main owner and the work goes on as it was; a
+ * second person switched off is only taken out.
  */
 export function releaseAssignment<S extends LifecycleState>(
   state: S,
   command: { readonly personId: string; readonly now: Instant },
 ): LifecycleResult<S> | undefined {
-  if (state.assigneeId !== command.personId || !RELEASED_STATUSES.includes(state.status)) return undefined;
-  const { assigneeId: previousAssigneeId, ...rest } = state;
+  if (!ownerIds(state).includes(command.personId) || !RELEASED_STATUSES.includes(state.status)) return undefined;
+  const { assigneeId: previousAssigneeId, handlerId, ...rest } = state;
+  const event = { at: command.now, actorId: 'system', reason: 'ASSIGNEE_INACTIVE' };
+  if (handlerId === command.personId) return { state: { ...rest, assigneeId: previousAssigneeId } as S, event: { kind: 'delegated', ...event, previousHandlerId: handlerId } };
+  if (handlerId !== undefined) return { state: { ...rest, assigneeId: handlerId } as S, event: { kind: 'assigned', ...event, assigneeId: handlerId, previousAssigneeId: command.personId } };
   return {
     state: {
       ...rest,
       status: state.status === 'in_progress' ? 'queued' : state.status,
       ...(state.heldFromStatus === undefined ? {} : { heldFromStatus: 'queued' }),
     } as S,
-    event: { kind: 'unassigned', at: command.now, actorId: 'system', previousAssigneeId, reason: 'ASSIGNEE_INACTIVE' },
+    event: { kind: 'unassigned', ...event, previousAssigneeId: command.personId },
   };
 }
 
@@ -195,16 +213,18 @@ export function acceptRequest<S extends LifecycleState>(
   requireGmActor(command.actor);
   requireStatus(state, ['queued'], 'accept');
   const previousAssigneeId = state.assigneeId;
-  const takesOver = previousAssigneeId !== undefined && previousAssigneeId !== command.actor.personId;
+  const { personId } = command.actor;
+  // U10: the second person accepts for both; the main owner stays.
+  const takesOver = previousAssigneeId !== undefined && !ownerIds(state).includes(personId);
   if (takesOver && command.takeOver !== true) {
     reject('TAKEOVER_CONFIRMATION_REQUIRED', 'The request is assigned to another GM; confirm the take-over explicitly');
   }
   return {
-    state: { ...state, status: 'in_progress', assigneeId: command.actor.personId, lastUpdatedAt: command.now },
+    state: { ...state, status: 'in_progress', assigneeId: state.handlerId === personId ? previousAssigneeId : personId, lastUpdatedAt: command.now },
     event: {
       kind: 'accepted',
       at: command.now,
-      actorId: command.actor.personId,
+      actorId: personId,
       ...(takesOver ? { previousAssigneeId } : {}),
     },
   };
@@ -215,6 +235,7 @@ export function acceptRequest<S extends LifecycleState>(
  * status stays (a queued one still waits for them to accept it), and nothing else of the request
  * changes. Someone on leave now may be chosen; the result says so for the screen to show (A3) — not
  * for a GM taking it themself (D-S07-4). A GM action, so `last_updated_at` moves (D-S05-3).
+ * U10 (“โอนงาน”): only the main owner changes; when the second person gets it, one person has it again.
  */
 export function assignRequest<S extends LifecycleState>(
   state: S,
@@ -230,8 +251,9 @@ export function assignRequest<S extends LifecycleState>(
   if (assignee === undefined || !assignee.active) reject('ASSIGNEE_NOT_AVAILABLE', 'Only an active GM can be responsible for a request');
   const previousAssigneeId = state.assigneeId;
   if (previousAssigneeId === assignee.personId) reject('ALREADY_ASSIGNED', 'This GM is already responsible for the request');
+  const { handlerId, ...rest } = state;
   return {
-    state: { ...state, assigneeId: assignee.personId, lastUpdatedAt: now },
+    state: { ...rest, ...(handlerId === undefined || handlerId === assignee.personId ? {} : { handlerId }), assigneeId: assignee.personId, lastUpdatedAt: now } as S,
     event: {
       kind: 'assigned',
       at: now,
@@ -240,6 +262,43 @@ export function assignRequest<S extends LifecycleState>(
       ...(previousAssigneeId === undefined ? {} : { previousAssigneeId }),
     },
     assigneeOnLeave: assignee.personId !== actor.personId && isOnLeave(assignee.profile, now),
+  };
+}
+
+/**
+ * U10 (D-TP-52/54, “จ่ายงาน”): the main owner stays and one more active GM does the work; without
+ * `handlerId` the second person is taken out. Nothing else changes, not even the SLA. The same rules as
+ * `assignRequest` for who may be chosen and for leave.
+ */
+export function delegateRequest<S extends LifecycleState>(
+  state: S,
+  command: ActorCommand & {
+    readonly handlerId: string | undefined;
+    /** That person among the GMs, as the server reads them now; `undefined` = not a GM. */
+    readonly handler: GmMember | undefined;
+  },
+): LifecycleResult<S> & { readonly handlerOnLeave: boolean } {
+  const { actor, now, handlerId, handler } = command;
+  requireWritable(state);
+  requireGmActor(actor);
+  requireStatus(state, OPEN_STATUSES, 'delegate');
+  if (state.assigneeId === undefined) reject('NO_MAIN_OWNER', 'Choose who is responsible before handing the request on');
+  const { handlerId: previousHandlerId, ...rest } = state;
+  if (handlerId === undefined && previousHandlerId === undefined) reject('NOT_DELEGATED', 'Nobody else has this request');
+  if (handlerId !== undefined) {
+    if (handler === undefined || !handler.active) reject('ASSIGNEE_NOT_AVAILABLE', 'Only an active GM can be given a request');
+    if (ownerIds(state).includes(handlerId)) reject('ALREADY_ASSIGNED', 'This GM already has the request');
+  }
+  return {
+    state: { ...rest, ...(handlerId === undefined ? {} : { handlerId }), lastUpdatedAt: now } as S,
+    event: {
+      kind: 'delegated',
+      at: now,
+      actorId: actor.personId,
+      ...(handlerId === undefined ? {} : { handlerId }),
+      ...(previousHandlerId === undefined ? {} : { previousHandlerId }),
+    },
+    handlerOnLeave: handlerId !== undefined && handlerId !== actor.personId && isOnLeave(handler?.profile, now),
   };
 }
 

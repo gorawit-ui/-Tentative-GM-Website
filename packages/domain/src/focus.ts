@@ -4,6 +4,7 @@
 import type { Instant } from '@gm/time';
 import type { RequestStatus } from './command-guards';
 import { reject, requireWritable } from './command-guards';
+import { ownerIds } from './lifecycle';
 import { requireProfileOwner, type GmProfile } from './presence';
 import type { Actor } from './request-creation';
 
@@ -22,6 +23,8 @@ export interface CurrentWorkCandidate extends FocusRequest {
   readonly summaryTitle: string;
   readonly isConfidential: boolean;
   readonly assigneeId?: string;
+  /** U10: the second person has it too. */
+  readonly handlerId?: string;
   readonly lastUpdatedAt: Instant;
 }
 
@@ -106,7 +109,7 @@ export function currentWork(
 ): CurrentWork {
   const pinned = context.requests.find((request) => request.id === profile.focusRequestId && isInProgress(request));
   const latest = context.requests
-    .filter((request) => isInProgress(request) && request.assigneeId === profile.personId)
+    .filter((request) => isInProgress(request) && ownerIds(request).includes(profile.personId))
     .sort((a, b) => b.lastUpdatedAt - a.lastUpdatedAt || a.id.localeCompare(b.id))[0];
   const shown = pinned ?? latest;
   if (shown === undefined) return { kind: 'none', label: NO_CURRENT_WORK_LABEL };

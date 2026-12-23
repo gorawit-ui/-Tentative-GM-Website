@@ -2,12 +2,12 @@
 // Choices are a draft: “แสดงผล” applies them, closing leaves the board as it was. Trello board and SLA
 // join when they have data (Y-tasks, M01).
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { activeFilterCount, BOARD_NONE, BOARD_STATUS_ORDER, GM_CATEGORY_KEYS, PRIORITIES, TOPICS, priorityLabel, type BoardFilter, type BoardFilterField, type GmCategory, type TopicCode } from '@gm/domain';
+import { activeFilterCount, BOARD_NONE, BOARD_STATUS_ORDER, GM_CATEGORY_KEYS, PRIORITIES, TOPICS, ownerIds, priorityLabel, type BoardFilter, type BoardFilterField, type GmCategory, type TopicCode } from '@gm/domain';
 import { categoryName } from '../components/Badges';
 import { Icon } from '../components/Icon';
 import { STATUS_LABELS } from '../labels';
 import type { Place } from './firestore-source';
-import type { GmCard } from './gm-card';
+import { ownerNames, type GmCard } from './gm-card';
 
 export interface FilterPerson {
   readonly id: string;
@@ -17,7 +17,10 @@ export interface FilterPerson {
 /** Whoever has one of these jobs, by name. */
 export function peopleOn(cards: readonly GmCard[]): readonly FilterPerson[] {
   const known = new Map<string, string>();
-  for (const card of cards) if (card.assigneeId !== undefined) known.set(card.assigneeId, card.assigneeLabel ?? 'ไม่ทราบชื่อ');
+  for (const card of cards) {
+    const names = ownerNames(card);
+    ownerIds(card).forEach((id, index) => known.set(id, names[index] ?? 'ไม่ทราบชื่อ'));
+  }
   return [...known].map(([id, label]): FilterPerson => ({ id, label })).sort((a, b) => a.label.localeCompare(b.label, 'th'));
 }
 

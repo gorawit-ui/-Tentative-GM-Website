@@ -44,6 +44,8 @@ export interface RequestRecord {
   readonly attachment_ids?: readonly string[];
   /** Absent = “ยังไม่มอบหมาย”. */
   readonly assignee_id?: string;
+  /** U10 (D-TP-59): the second GM (“ผู้รับงานต่อ”), GM only; only with an `assignee_id`. */
+  readonly handler_id?: string;
   readonly is_confidential: boolean;
   readonly sensitivity_reason?: SensitivityReason;
   readonly sensitivity_note?: string;
@@ -125,6 +127,7 @@ export const GM_ONLY_REQUEST_FIELDS = [
   'coordinate_at',
   'stopped_intervals',
   'repair_details',
+  'handler_id',
 ] as const satisfies readonly (keyof RequestRecord)[];
 export type GmOnlyRequestField = (typeof GM_ONLY_REQUEST_FIELDS)[number];
 

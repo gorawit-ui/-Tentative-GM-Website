@@ -61,6 +61,9 @@ export interface GmRequestSummaryDocument extends Partial<GmRepairSummary> {
   readonly is_confidential: boolean;
   readonly assignee_id?: string;
   readonly assignee_label?: string;
+  /** U10: the second GM; never in what a requester or viewer reads (D-TP-59). */
+  readonly handler_id?: string;
+  readonly handler_label?: string;
   readonly waiting_on_kind?: WaitingOnDocument['kind'];
   readonly waiting_on_label?: string;
   readonly waiting_since?: number;
@@ -142,6 +145,7 @@ const GM_COPIED_FIELDS = [
   'status',
   'is_confidential',
   'assignee_id',
+  'handler_id',
   'waiting_since',
   'waiting_party_responded',
   'held_from_status',
@@ -173,6 +177,7 @@ export function toGmRequestSummaryDocument(
   context: ProjectionContext,
 ): GmRequestSummaryDocument {
   const assigneeLabel = request.assignee_id === undefined ? undefined : context.personLabel(request.assignee_id);
+  const handlerLabel = request.handler_id === undefined ? undefined : context.personLabel(request.handler_id);
   const waitingOn = request.status === 'waiting' ? request.waiting_on : undefined;
   const waitingLabel = waitingOn === undefined ? undefined : waitingOnLabel(waitingOn, context);
   const open = OPEN.includes(request.status);
@@ -186,6 +191,7 @@ export function toGmRequestSummaryDocument(
     awaiting_confirmation: isAwaitingConfirmation(request),
     requester_confirms: request.requester_id !== undefined,
     ...(assigneeLabel === undefined ? {} : { assignee_label: assigneeLabel }),
+    ...(handlerLabel === undefined ? {} : { handler_label: handlerLabel }),
     ...(waitingOn === undefined ? {} : { waiting_on_kind: waitingOn.kind }),
     ...(waitingLabel === undefined ? {} : { waiting_on_label: waitingLabel }),
     watcher_count: watcherCount(request),

@@ -228,6 +228,7 @@ export const SAMPLE_REQUESTS: Readonly<Record<string, RequestRecord>> = {
     revision: 2,
     last_updated_at: T0,
     completion_cycle_id: 0,
+    handler_id: personOf('gm_admin'),
     repair_details: { repair_type: 'light_bulb', technician_name: 'ช่างตัวอย่าง', technician_phone: '000-000-0000' },
   },
 };

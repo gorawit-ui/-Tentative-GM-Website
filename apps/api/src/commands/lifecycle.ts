@@ -30,10 +30,12 @@ import {
   completeRequest,
   confirmCompletion,
   coordinateRequest,
+  delegateRequest,
   DEFAULT_PRIORITY,
   holdRequest,
   releaseHold,
   isGm,
+  ownerIds,
   allGmNoticeRecipients,
   releaseAssignment,
   reopenRequest,
@@ -51,7 +53,7 @@ import type { Instant } from '@gm/time';
 import { fromCalendarSnapshotDocument, toCalendarSnapshotDocument } from '../calendar-snapshot';
 import { CommandRejected, type PeopleDirectory, type RoutingFacts } from './execute-command';
 import { holdIntervalPath } from './hold-paths';
-import { assignedOutbox, lifecycleOutbox, unassignedOutbox, type LifecycleNoticeKind, type OutboxEntry } from './outbox';
+import { assignedOutbox, delegatedOutbox, inheritedOutbox, lifecycleOutbox, unassignedOutbox, type LifecycleNoticeKind, type OutboxEntry } from './outbox';
 import {
   advanced,
   currentState,
@@ -76,7 +78,7 @@ export function autoCloseJobId(requestId: string, completionCycleId: number): st
   return `auto_close-${requestId}-c${completionCycleId}`;
 }
 
-const GM_COMMANDS = new Set(['accept_request', 'assign_request', 'complete_request', 'cancel_request', 'reopen_request', 'hold_request', 'release_hold', 'coordinate_request', 'set_request_labels', 'set_repair_details']);
+const GM_COMMANDS = new Set(['accept_request', 'assign_request', 'delegate_request', 'complete_request', 'cancel_request', 'reopen_request', 'hold_request', 'release_hold', 'coordinate_request', 'set_request_labels', 'set_repair_details']);
 
 /** The hold interval open on this request, if it is on hold. */
 function currentHoldIntervalId(record: RequestRecord): number | undefined {
@@ -101,6 +103,7 @@ function toLifecycleState(record: RequestRecord, interval: StoredData | undefine
 function applyState(record: RequestRecord, state: LifecycleState, snapshot: CalendarSnapshotDocument | undefined, now: Instant): RequestRecord {
   const dropped = new Set<string>([
     'assignee_id',
+    'handler_id',
     'completed_at',
     'auto_close_due_at',
     'closed_at',
@@ -118,6 +121,7 @@ function applyState(record: RequestRecord, state: LifecycleState, snapshot: Cale
     ...kept,
     status: state.status,
     ...optional('assignee_id', state.assigneeId),
+    ...optional('handler_id', state.handlerId),
     last_updated_at: state.lastUpdatedAt,
     completion_cycle_id: state.completionCycleId,
     ...optional('completed_at', state.completedAt),
@@ -137,6 +141,8 @@ const NOTICE_KIND: Readonly<Record<LifecycleEvent['kind'], LifecycleNoticeKind |
   accepted: 'request_accepted',
   // D-TP-50: only the GMs concerned hear it (assignedOutbox); the status did not change.
   assigned: undefined,
+  // U10: only the GMs concerned (delegatedOutbox).
+  delegated: undefined,
   completed: 'request_completed',
   not_resolved: 'request_not_resolved',
   cancelled: 'request_cancelled',
@@ -170,6 +176,8 @@ function historyDocument(event: LifecycleEvent, revision: number, autoCloseDueAt
     ...(event.resolutionSummary === undefined ? {} : { resolution_summary: event.resolutionSummary }),
     ...(event.assigneeId === undefined ? {} : { assignee_id: event.assigneeId }),
     ...(event.previousAssigneeId === undefined ? {} : { previous_assignee_id: event.previousAssigneeId }),
+    ...(event.handlerId === undefined ? {} : { handler_id: event.handlerId }),
+    ...(event.previousHandlerId === undefined ? {} : { previous_handler_id: event.previousHandlerId }),
     ...(event.kind === 'completed' && autoCloseDueAt !== undefined ? { auto_close_due_at: autoCloseDueAt } : {}),
     // FU-26: cancelling while waiting ends the open interval; history keeps it.
     ...(event.endedWaitingInterval === undefined ? {} : { ended_waiting_interval: endedIntervalDocument(event.endedWaitingInterval) }),
@@ -177,9 +185,16 @@ function historyDocument(event: LifecycleEvent, revision: number, autoCloseDueAt
   };
 }
 
-/** D-A03-2: the assignee hears “not resolved”; D-A03-4: the previous assignee hears of a take-over. */
-function gmNotices(event: LifecycleEvent, next: RequestRecord): readonly { readonly personId: string; readonly eventKind: 'request_not_resolved' | 'request_taken_over' }[] {
-  if (event.kind === 'not_resolved' && next.assignee_id !== undefined) return [{ personId: next.assignee_id, eventKind: 'request_not_resolved' }];
+/**
+ * D-A03-2: the assignee hears “not resolved”; D-A03-4: the previous assignee hears of a take-over. U10: of two
+ * people who have it, both hear “not resolved”, and the other one that it was finished or cancelled.
+ */
+function gmNotices(event: LifecycleEvent, next: RequestRecord): NonNullable<Parameters<typeof lifecycleOutbox>[0]['gmRecipients']> {
+  const owners = ownerIds({ assigneeId: next.assignee_id, handlerId: next.handler_id });
+  const all = (eventKind: 'request_not_resolved' | 'request_completed' | 'request_cancelled') => owners.map((personId) => ({ personId, eventKind }));
+  if (event.kind === 'not_resolved') return all('request_not_resolved');
+  if (owners.length === 2 && event.kind === 'completed') return all('request_completed');
+  if (owners.length === 2 && event.kind === 'cancelled') return all('request_cancelled');
   if (event.kind === 'accepted' && event.previousAssigneeId !== undefined) return [{ personId: event.previousAssigneeId, eventKind: 'request_taken_over' }];
   return [];
 }
@@ -210,7 +225,13 @@ function persist(
       : record.confirmation_calendar_snapshot;
   const openHoldId = currentHoldIntervalId(record);
   const newHoldId = event.kind === 'held' ? (record.hold_interval_seq ?? 0) + 1 : undefined;
-  const next = { ...applyState(record, state, snapshot, now), ...(newHoldId === undefined ? {} : { hold_interval_seq: newHoldId }) };
+  // U10 (D-TP-59): who else works on it is the GM team's own — no history or unread step for anyone else.
+  const gmOnly = event.kind === 'delegated';
+  const next = {
+    ...applyState(record, state, snapshot, now),
+    ...(gmOnly ? { activity_seq: record.activity_seq, last_activity_at: record.last_activity_at } : {}),
+    ...(newHoldId === undefined ? {} : { hold_interval_seq: newHoldId }),
+  };
   const noticeKind = NOTICE_KIND[event.kind];
   const notices =
     noticeKind === undefined
@@ -256,6 +277,9 @@ function persist(
       extraWrites.push({ path: gmHistoryPath(requestId, next.revision), data: { kind: 'held', at: event.at, actor_id: event.actorId, revision: next.revision, reason: event.reason } });
     }
   }
+  if (gmOnly) {
+    extraWrites.push({ path: gmHistoryPath(requestId, next.revision), data: historyDocument(event, next.revision, undefined, undefined) });
+  }
   if (event.note !== undefined) {
     extraWrites.push({ path: gmHistoryPath(requestId, next.revision), data: { kind: event.kind, at: event.at, actor_id: event.actorId, revision: next.revision, note: event.note } });
   }
@@ -270,13 +294,13 @@ function persist(
       },
     });
   }
-  return persistChange(transaction, loaded, { next, history: historyDocument(event, next.revision, next.auto_close_due_at, openHoldId), notices: allNotices, extraWrites }, context);
+  return persistChange(transaction, loaded, { next, ...(gmOnly ? {} : { history: historyDocument(event, next.revision, next.auto_close_due_at, openHoldId) }), notices: allNotices, extraWrites }, context);
 }
 
 function conflict(loaded: Loaded, command: LifecycleCommandEnvelope, actor: Actor): never {
   const { record, stored } = loaded;
   const current = currentState(record);
-  if (command.type === 'accept_request' && record.status !== 'queued' && record.assignee_id !== undefined && record.assignee_id !== actor.personId) {
+  if (command.type === 'accept_request' && record.status !== 'queued' && record.assignee_id !== undefined && ![record.assignee_id, record.handler_id].includes(actor.personId)) {
     // “มีคนรับไปแล้ว”: who took it (a GM sees GM names).
     throw new CommandRejected('ALREADY_ACCEPTED', 'Another GM accepted this request first', {
       ...current,
@@ -322,7 +346,12 @@ export async function runLifecycleCommand(
     const assigneeId = command.payload.assignee_id;
     // D-A10-1: who is an active GM, and on leave now, as the server reads it in this transaction.
     const outcome = assignRequest(state, { actor, now, assignee: routing.members.find((member) => member.personId === assigneeId) });
-    return assign(transaction, loaded, outcome, { actorId: actor.personId, now, routing, peopleDirectory: context.peopleDirectory, interval, holdInterval });
+    return handOver(transaction, loaded, { ...outcome, onLeave: outcome.assigneeOnLeave }, { actorId: actor.personId, now, routing, peopleDirectory: context.peopleDirectory, interval, holdInterval });
+  }
+  if (command.type === 'delegate_request') {
+    const handlerId = command.payload.handler_id;
+    const outcome = delegateRequest(state, { actor, now, handlerId, handler: routing.members.find((member) => member.personId === handlerId) });
+    return handOver(transaction, loaded, { ...outcome, onLeave: outcome.handlerOnLeave }, { actorId: actor.personId, now, routing, peopleDirectory: context.peopleDirectory, interval, holdInterval });
   }
   if (command.type === 'set_request_labels') return setLabels(transaction, loaded, command.payload, { actor, now, routing, peopleDirectory: context.peopleDirectory });
   if (command.type === 'set_repair_details') return setDetails(transaction, loaded, command.payload, { actor, now, routing, peopleDirectory: context.peopleDirectory });
@@ -433,39 +462,44 @@ async function setDetails(
   );
 }
 
-/** D-TP-50: the change, its two notices, the pin of the GM who had the request, and the leave to show. */
-async function assign(
+/** “กำลังทำตอนนี้” of a GM who no longer has the request: read before any write; the result clears it. */
+async function pinOf(transaction: RecordTransaction, requestId: string, personId: string | undefined): Promise<() => void> {
+  const path = `gm_profiles/${personId}`;
+  const profile = personId === undefined ? undefined : await transaction.get(path);
+  if (profile?.focus_request_id !== requestId) return () => undefined;
+  const { focus_request_id: _released, ...rest } = profile;
+  return () => transaction.set(path, rest);
+}
+
+/** D-TP-50 “โอนงาน” / U10 “จ่ายงาน”: the change, its notices, the pin of who had it, and the leave to show. */
+async function handOver(
   transaction: RecordTransaction,
   loaded: Loaded,
-  outcome: ReturnType<typeof assignRequest<LifecycleState>>,
+  outcome: { readonly state: LifecycleState; readonly event: LifecycleEvent; readonly onLeave: boolean },
   context: Parameters<typeof persist>[3],
 ): Promise<Persisted> {
-  const { requestId } = loaded;
   const { event, state } = outcome;
-  // “กำลังทำตอนนี้” of the GM who had it: read before any write. (Any other status has no pin, D-S07-6.)
-  const profilePath = event.previousAssigneeId === undefined || state.status !== 'in_progress' ? undefined : `gm_profiles/${event.previousAssigneeId}`;
-  const profile = profilePath === undefined ? undefined : await transaction.get(profilePath);
+  // Any other status has no pin (D-S07-6).
+  const unpin = await pinOf(transaction, loaded.requestId, state.status === 'in_progress' ? (event.previousAssigneeId ?? event.previousHandlerId) : undefined);
   const persisted = await persist(transaction, loaded, outcome, {
     ...context,
-    extraNotices: (next) =>
-      assignedOutbox({
-        requestId,
-        requestNumber: next.request_number,
-        revision: next.revision,
-        activitySeq: next.activity_seq ?? next.revision,
-        actorId: context.actorId,
-        assigneeId: event.assigneeId!,
-        previousAssigneeId: event.previousAssigneeId,
-        isConfidential: next.is_confidential,
-        now: context.now,
-      }),
+    extraNotices: (next) => {
+      const common = { ...noticeFacts(loaded.requestId, next, context.now), actorId: context.actorId, assigneeId: next.assignee_id! };
+      return event.kind === 'assigned' ? assignedOutbox({ ...common, previousAssigneeId: event.previousAssigneeId }) : delegatedOutbox({ ...common, handlerId: event.handlerId, previousHandlerId: event.previousHandlerId });
+    },
   });
-  if (profilePath !== undefined && profile?.focus_request_id === requestId) {
-    const { focus_request_id: _released, ...rest } = profile;
-    transaction.set(profilePath, rest);
-  }
-  return { ...persisted, result: { ...persisted.result, assignee_on_leave: outcome.assigneeOnLeave } };
+  unpin();
+  return { ...persisted, result: { ...persisted.result, assignee_on_leave: outcome.onLeave } };
 }
+
+const noticeFacts = (requestId: string, next: RequestRecord, now: Instant) => ({
+  requestId,
+  requestNumber: next.request_number,
+  revision: next.revision,
+  activitySeq: next.activity_seq ?? next.revision,
+  isConfidential: next.is_confidential,
+  now,
+});
 
 export type AutoCloseOutcome =
   | { readonly kind: 'closed' }
@@ -499,6 +533,7 @@ export async function autoCloseInTransaction(
  * D-A10-2: the Admin switched off `personId`, a GM: if this request is still theirs and open, it becomes
  * “ยังไม่มอบหมาย” (actor `system`) and every available GM hears it. Rechecks the latest request, so a
  * request already released or taken by someone else is left alone (returns false) — safe to repeat.
+ * U10 (D-TP-59): with two people, the other one keeps it as the main owner, and only they hear.
  */
 export async function releaseAssignmentOf(
   transaction: RecordTransaction,
@@ -514,28 +549,22 @@ export async function releaseAssignmentOf(
   const routing = await directories.routingDirectory.load(transaction);
   // D-A12-2: a GM demoted to a role that is not a GM is no longer among the routing members, so
   // their pin on this request is released here (read before any write).
-  const profilePath = `gm_profiles/${input.personId}`;
-  const profile = await transaction.get(profilePath);
+  const unpin = await pinOf(transaction, loaded.requestId, input.personId);
   await persist(transaction, loaded, outcome, {
     actorId: 'system',
     now: input.now,
     routing,
     peopleDirectory: directories.peopleDirectory,
     interval,
-    extraNotices: (next) =>
-      unassignedOutbox({
-        requestId: loaded.requestId,
-        requestNumber: next.request_number,
-        revision: next.revision,
-        activitySeq: next.activity_seq ?? next.revision,
-        gmRecipientIds: allGmNoticeRecipients(routing.members, input.now, input.personId),
-        isConfidential: next.is_confidential,
-        now: input.now,
-      }),
+    extraNotices: (next) => {
+      const { event } = outcome;
+      const facts = noticeFacts(loaded.requestId, next, input.now);
+      // U10: with a second person nobody else has to take it over.
+      if (event.kind === 'assigned') return inheritedOutbox({ ...facts, assigneeId: next.assignee_id! });
+      if (event.kind === 'delegated') return delegatedOutbox({ ...facts, actorId: 'system', assigneeId: next.assignee_id! });
+      return unassignedOutbox({ ...facts, gmRecipientIds: allGmNoticeRecipients(routing.members, input.now, input.personId) });
+    },
   });
-  if (profile?.focus_request_id === loaded.requestId) {
-    const { focus_request_id: _released, ...rest } = profile;
-    transaction.set(profilePath, rest);
-  }
+  unpin();
   return true;
 }

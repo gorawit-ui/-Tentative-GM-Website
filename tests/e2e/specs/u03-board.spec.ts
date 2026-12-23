@@ -1,7 +1,7 @@
 // U03 (UI-08, A18–A19, D-TP-48) — the GM team's board: what it shows, how it fits each screen, the filter,
 // that it is live while open and stops listening when closed, and the list of closed jobs.
 import { expect, test, type Page } from '@playwright/test';
-import { DAY, HOUR, ago, card, cards, onlyMine, searchBox, seedJob, type Job } from '../support/board';
+import { DAY, HOUR, ago, card, cards, onlyMine, searchBox, seedJob, seedJobs, type Job } from '../support/board';
 import { box, horizontalOverflow, isMobileWidth, keepLocal, logout, signInToShell, smallTargets, watchErrors } from '../support/app';
 
 test.use({ baseURL: 'http://127.0.0.1:5173' });
@@ -303,7 +303,7 @@ test('every closed and cancelled job: 50 at a time, as of a time, not live; only
   const prefix = prefixFor('HIS');
   const old = await seedJob(prefix, 1, 'งานที่ปิดเดือนก่อน', { status: 'completed', completed_at: ago(33 * DAY), closed_at: ago(30 * DAY) });
   const paging = test.info().project.name === 'desktop-1440x900';
-  if (paging) for (let start = 100; start < 153; start += 10) await Promise.all(Array.from({ length: Math.min(10, 153 - start) }, (_, index) => seedJob(prefix, start + index, `งานยกเลิกเก่า ${start + index}`, { status: 'cancelled', cancelled_at: ago(60 * DAY + (start + index) * HOUR) })));
+  if (paging) await seedJobs(Array.from({ length: 53 }, (_, index) => 100 + index).map((serial) => [prefix, serial, `งานยกเลิกเก่า ${serial}`, { status: 'cancelled', cancelled_at: ago(60 * DAY + serial * HOUR) }]));
   const targets = boardTargets(page);
   await signInToShell(page, 'gm');
   await page.goto('/board/history?status=completed');

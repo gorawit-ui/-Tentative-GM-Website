@@ -10,7 +10,7 @@ import { CategoryName, ConfidentialBadge, PriorityBadge, SlaBadge, StatusBadge, 
 import { Icon } from '../components/Icon';
 import { requestPath } from '../routes';
 import { CardMenu, type CardAction } from './CardMenu';
-import { cardSignals, type GmCard } from './gm-card';
+import { cardSignals, ownerNames, type GmCard } from './gm-card';
 
 export interface JobCardProps {
   readonly card: GmCard;
@@ -42,12 +42,24 @@ export function ownerInitial(name: string): string | undefined {
     .toUpperCase();
 }
 
+/** “ก → ข”: the main owner, and who it was handed to (U10). */
+export function Owners({ card }: { readonly card: GmCard }) {
+  const [owner = 'ยังไม่มอบหมาย', handler] = ownerNames(card);
+  if (handler === undefined) return owner;
+  return (
+    <>
+      {owner} <span aria-hidden="true">→</span>
+      <span className="gm-sr-only">ผู้รับงานต่อ</span> {handler}
+    </>
+  );
+}
+
 export const JobCard = memo(function JobCard({ card, placeName, now, calendar, showStatus = false, sla, actions = [], onAction, saving = false, facts = [] }: JobCardProps) {
   const signals = cardSignals(card, now, calendar);
   const topic = [card.topic === undefined ? undefined : TOPICS[card.topic]?.trelloName, card.repairType].filter((part) => part !== undefined).join(' · ');
   const place = placeOnCard(card, placeName);
   const slaShown = sla !== undefined && sla !== 'unset';
-  const owner = card.assigneeId === undefined ? undefined : (card.assigneeLabel ?? 'ไม่ทราบชื่อ');
+  const [owner] = ownerNames(card);
   // A card with one of the optional parts is packed tighter, so that a phone still shows three of them.
   const tight = showStatus || slaShown || actions.length > 0 || saving;
   return (
@@ -114,7 +126,9 @@ export const JobCard = memo(function JobCard({ card, placeName, now, calendar, s
           <span className="gm-job-avatar" aria-hidden="true">
             {(owner === undefined ? undefined : ownerInitial(owner)) ?? <Icon name="user" />}
           </span>
-          <span>{owner ?? 'ยังไม่มอบหมาย'}</span>
+          <span>
+            <Owners card={card} />
+          </span>
         </p>
         <p className="gm-job-time">
           <time dateTime={new Date(card.lastUpdatedAt).toISOString()}>

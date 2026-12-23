@@ -34,6 +34,11 @@ const MAX_ADMINS = 200;
 export const MAX_RELEASED_REQUESTS = 300;
 /** D-A10-2: statuses whose assignee still works on them (completed waits for the requester). */
 export const OPEN_ASSIGNED_STATUSES = OPEN_STATUSES;
+/** Where a person's requests are found. The second person is on GM-only documents (D-TP-59); nobody is both. */
+const OWNER_FIELDS = [
+  ['requests', 'assignee_id'],
+  ['gm_request_summaries', 'handler_id'],
+] as const;
 export const RELEASE_JOB_KIND = 'release_assignments';
 
 const personPath = (personId: string) => `people/${personId}`;
@@ -72,10 +77,10 @@ export interface PersonView {
   readonly open_assigned: number;
 }
 
-/** D-A10-2: how many open requests `personId` is the assignee of (a count, no request read). */
+/** D-A10-2: how many open requests `personId` has, as the main owner or (U10) the second person (a count, no request read). */
 async function openAssignedCount(api: Pick<ApiDeps, 'db'>, personId: string): Promise<number> {
-  const query = api.db.collection('requests').where('assignee_id', '==', personId).where('status', 'in', [...OPEN_ASSIGNED_STATUSES]);
-  return (await query.count().get()).data().count;
+  const counts = OWNER_FIELDS.map(async ([collection, field]) => (await api.db.collection(collection).where(field, '==', personId).where('status', 'in', [...OPEN_ASSIGNED_STATUSES]).count().get()).data().count);
+  return (await Promise.all(counts)).reduce((sum, count) => sum + count, 0);
 }
 
 async function allPeople(api: Pick<ApiDeps, 'db'>): Promise<{ readonly id: string; readonly data: StoredData }[]> {
@@ -309,10 +314,11 @@ function writeReleaseJob(transaction: CommandTransaction, jobId: string, personI
   transaction.set(`scheduled_work/${jobId}`, { kind: RELEASE_JOB_KIND, state: 'scheduled', next_run_at: now, attempts: 0, created_at: now, person_id: personId, request_ids: [...requestIds] });
 }
 
-/** D-A10-2: the open requests `personId` is the assignee of, read in the transaction. */
+/** D-A10-2 / U10: the open requests `personId` has, read in the transaction. */
 async function openAssignedIds(transaction: CommandTransaction, personId: string): Promise<string[]> {
   if (transaction.list === undefined) throw new Error('this store cannot list requests');
-  const rows = await transaction.list('requests', 'assignee_id', personId, MAX_RELEASED_REQUESTS);
+  const rows: { readonly id: string; readonly data: StoredData }[] = [];
+  for (const [collection, field] of OWNER_FIELDS) rows.push(...(await transaction.list(collection, field, personId, MAX_RELEASED_REQUESTS)));
   return rows.filter((row) => (OPEN_ASSIGNED_STATUSES as readonly unknown[]).includes(row.data.status)).map((row) => row.id).sort();
 }
 

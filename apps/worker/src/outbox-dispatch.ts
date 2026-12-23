@@ -61,7 +61,7 @@ export type DispatchResult = 'sent' | 'retry' | 'failed' | 'unknown' | 'suppress
 /** Event kinds whose notice is pointless once the request is cancelled (Part 6 §6.9: no cancel/supersede sends). */
 const MOOT_WHEN_CANCELLED: ReadonlySet<string> = new Set(['request_created']);
 /** D-A07-1: notices that name the GM who acted. */
-const NAMES_ACTOR: ReadonlySet<string> = new Set(['waiting_requested', 'waiting_reminder', 'request_taken_over', 'request_assigned', 'request_reassigned', 'related_added']);
+const NAMES_ACTOR: ReadonlySet<string> = new Set(['waiting_requested', 'waiting_reminder', 'request_taken_over', 'request_assigned', 'request_reassigned', 'related_added', 'request_delegated', 'request_delegation_ended', 'request_delegated_on', 'request_joined', 'request_returned', 'request_completed', 'request_cancelled']);
 /** D-A07-1: notices that show a note of the waiting interval. */
 const SHOWS_INTERVAL_NOTE: ReadonlySet<string> = new Set(['waiting_requested', 'waiting_reminder', 'waiting_party_responded']);
 

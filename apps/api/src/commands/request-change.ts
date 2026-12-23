@@ -141,7 +141,7 @@ export async function persistChange(
   // Reads.
   const next = await withSla(transaction, { requestId, record, next: change.next, writes: change.extraWrites ?? [], labels: change.labels }, { now, workCalendar: routing.workCalendar });
   const waitedPerson = next.status === 'waiting' && next.waiting_on?.kind === 'person' ? next.waiting_on.person_id : undefined;
-  const people = [next.created_by_id, next.requester_id, next.assignee_id, waitedPerson, ...next.related_person_ids].filter((id): id is string => id !== undefined);
+  const people = [next.created_by_id, next.requester_id, next.assignee_id, next.handler_id, waitedPerson, ...next.related_person_ids].filter((id): id is string => id !== undefined);
   const names = await context.peopleDirectory.displayNames(transaction, [...new Set(people)]);
   // D-S09-1: the public summary shows a waited person's team, never their name.
   const teams = waitedPerson === undefined || next.is_confidential || context.peopleDirectory.teamLabels === undefined ? new Map<string, string>() : await context.peopleDirectory.teamLabels(transaction, [waitedPerson]);
@@ -244,7 +244,7 @@ export async function refreshRequestNames(
   const { record, stored } = loaded;
   if (record.status === 'cancelled' || record.closed_at !== undefined) return false;
   const waitedPerson = record.status === 'waiting' && record.waiting_on?.kind === 'person' ? record.waiting_on.person_id : undefined;
-  const people = [record.created_by_id, record.requester_id, record.assignee_id, waitedPerson, ...record.related_person_ids].filter((id): id is string => id !== undefined);
+  const people = [record.created_by_id, record.requester_id, record.assignee_id, record.handler_id, waitedPerson, ...record.related_person_ids].filter((id): id is string => id !== undefined);
   if (!context.involves(people)) return false;
   const names = await context.peopleDirectory.displayNames(transaction, [...new Set(people)]);
   const teams = waitedPerson === undefined || record.is_confidential || context.peopleDirectory.teamLabels === undefined ? new Map<string, string>() : await context.peopleDirectory.teamLabels(transaction, [waitedPerson]);

@@ -22,7 +22,7 @@ import { ActionSheet } from '../board/ActionSheets';
 import { CardMenu } from '../board/CardMenu';
 import { FeedLoading, FeedMore, FeedNotices, useNotLive } from '../board/FeedState';
 import { ActiveFilters, FilterSheet, peopleOn } from '../board/FilterSheet';
-import { JobCard } from '../board/JobCard';
+import { JobCard, Owners } from '../board/JobCard';
 import { cardActions } from '../board/actions';
 import { MAINTENANCE_STATE_KEY, loadBoardState, saveBoardState } from '../board/board-state';
 import { cardSignals, cardSla, jobAge, slaDetail, type GmCard } from '../board/gm-card';
@@ -72,7 +72,9 @@ function JobRow({ card, context: { now, calendar, me, saving, run } }: { readonl
       <td>
         <PriorityBadge priority={card.priority} />
       </td>
-      <td>{card.assigneeId === undefined ? <span className="gm-mt-muted">ยังไม่มอบหมาย</span> : (card.assigneeLabel ?? 'ไม่ทราบชื่อ')}</td>
+      <td className={card.assigneeId === undefined ? 'gm-mt-muted' : undefined}>
+        <Owners card={card} />
+      </td>
       <td>{jobAge(card, now, calendar) ?? `ตั้งแต่ ${formatThaiDateTime(card.createdAt)}`}</td>
       <td>
         <span className="gm-mt-stack">

@@ -47,6 +47,14 @@ const CASES: readonly [string, Partial<NoticeContent>, string, readonly string[]
   ['taken over, to the previous GM: who took it', { eventKind: 'request_taken_over', audience: 'gm', actorName: 'ป๊อป' }, 'ป๊อป รับงานนี้ต่อจากคุณแล้ว', []],
   ['given to you by another GM', { eventKind: 'request_assigned', audience: 'gm', actorName: 'ป๊อป' }, 'ป๊อป (ทีม GM) มอบหมายงานนี้ให้คุณ', []],
   ['given to someone else, to the GM who had it', { eventKind: 'request_reassigned', audience: 'gm', actorName: 'ป๊อป' }, 'ป๊อป (ทีม GM) มอบหมายงานนี้ให้ GM คนอื่นแล้ว', []],
+  ['U10: yours to do, the main owner stays', { eventKind: 'request_delegated', audience: 'gm', actorName: 'ป๊อป' }, 'ป๊อป (ทีม GM) จ่ายงานนี้ให้คุณทำต่อ', []],
+  ['U10: not yours to do any more', { eventKind: 'request_delegation_ended', audience: 'gm', actorName: 'ป๊อป' }, 'ป๊อป (ทีม GM) แจ้งว่าคุณไม่ต้องทำงานนี้ต่อแล้ว', []],
+  ['U10: to the main owner, someone else does it', { eventKind: 'request_delegated_on', audience: 'gm', actorName: 'ป๊อป' }, 'ป๊อป (ทีม GM) จ่ายงานนี้ให้ GM อีกคนทำต่อแล้ว คุณยังเป็นเจ้าของหลัก', []],
+  ['U10: to the main owner, the one who does it said so', { eventKind: 'request_joined', audience: 'gm', actorName: 'ป๊อป' }, 'ป๊อป (ทีม GM) รับงานนี้ไปทำต่อ คุณยังเป็นเจ้าของหลัก', []],
+  ['U10: to the main owner, alone again', { eventKind: 'request_returned', audience: 'gm', actorName: 'ป๊อป' }, 'ป๊อป (ทีม GM) ให้งานนี้กลับมาที่คุณคนเดียวแล้ว', []],
+  ['U10: the main owner was switched off', { eventKind: 'request_inherited', audience: 'gm' }, 'เจ้าของหลักเดิมใช้งานระบบไม่ได้แล้ว คุณเป็นเจ้าของหลักของงานนี้', []],
+  ['U10: finished by the other of two', { eventKind: 'request_completed', audience: 'gm', actorName: 'ป๊อป' }, 'ป๊อป (ทีม GM) บันทึกว่างานนี้เสร็จแล้ว', []],
+  ['U10: cancelled by the other of two', { eventKind: 'request_cancelled', audience: 'gm', actorName: 'ป๊อป' }, 'ป๊อป (ทีม GM) ยกเลิกงานนี้', []],
   ['now waiting (requester / watcher)', { eventKind: 'request_waiting', audience: 'requester', waitingLabel: 'ทีมบัญชี' }, 'กำลังรอทีมบัญชีดำเนินการ', []],
   [
     'waiting on you: the GM who waits, the GM’s note, how to answer',
@@ -167,6 +175,14 @@ const CONFIDENTIAL: readonly [string, Partial<NoticeContent>, readonly string[]]
   ['taken over: no name', { eventKind: 'request_taken_over', audience: 'gm', actorName: 'ป๊อป' }, ['มี GM รับงานนี้ต่อจากคุณแล้ว']],
   ['given to you: no name', { eventKind: 'request_assigned', audience: 'gm', actorName: 'ป๊อป' }, ['คุณได้รับมอบหมายงานนี้']],
   ['given to someone else: no name', { eventKind: 'request_reassigned', audience: 'gm', actorName: 'ป๊อป' }, ['งานนี้มอบหมายให้ GM คนอื่นแล้ว']],
+  ['U10 yours to do: no name', { eventKind: 'request_delegated', audience: 'gm', actorName: 'ป๊อป' }, ['คุณได้รับงานนี้ไปทำต่อ']],
+  ['U10 to the main owner: no name', { eventKind: 'request_delegated_on', audience: 'gm', actorName: 'ป๊อป' }, ['งานนี้จ่ายให้ GM อีกคนทำต่อแล้ว คุณยังเป็นเจ้าของหลัก']],
+  ['U10 not yours any more: no name', { eventKind: 'request_delegation_ended', audience: 'gm', actorName: 'ป๊อป' }, ['คุณไม่ต้องทำงานนี้ต่อแล้ว']],
+  ['U10 the other GM does it: no name', { eventKind: 'request_joined', audience: 'gm', actorName: 'ป๊อป' }, ['GM อีกคนรับงานนี้ไปทำต่อ คุณยังเป็นเจ้าของหลัก']],
+  ['U10 alone again: no name', { eventKind: 'request_returned', audience: 'gm', actorName: 'ป๊อป' }, ['งานนี้กลับมาที่คุณคนเดียวแล้ว']],
+  ['U10 inherited', { eventKind: 'request_inherited', audience: 'gm' }, ['เจ้าของหลักเดิมใช้งานระบบไม่ได้แล้ว คุณเป็นเจ้าของหลักของงานนี้']],
+  ['U10 cancelled by the other: no name', { eventKind: 'request_cancelled', audience: 'gm', actorName: 'ป๊อป' }, ['งานถูกยกเลิก']],
+  ['U10 finished by the other: no name', { eventKind: 'request_completed', audience: 'gm', actorName: 'ป๊อป' }, ['งานเสร็จแล้ว']],
   ['waiting: no outside party', { eventKind: 'request_waiting', audience: 'requester', waitingLabel: 'สำนักงานเขตบางนา' }, ['กำลังรอผู้อื่นดำเนินการ']],
   [
     'waiting on you: no name, no note, still how to answer',
@@ -188,7 +204,7 @@ describe('confidential (C3, D-A07-1): number + the neutral line of the kind + wh
   });
 
   it('every kind has a confidential line (none falls back to the general text)', () => {
-    expect(CONFIDENTIAL.map(([, change]) => `${change.eventKind ?? 'request_created'}/${change.audience ?? 'gm'}/${change.variant ?? ''}`)).toHaveLength(16);
+    expect(CONFIDENTIAL.map(([, change]) => `${change.eventKind ?? 'request_created'}/${change.audience ?? 'gm'}/${change.variant ?? ''}`)).toHaveLength(24);
   });
 });
 

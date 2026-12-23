@@ -38,6 +38,8 @@ export {
   LifecycleRejected,
   acceptRequest,
   assignRequest,
+  delegateRequest,
+  ownerIds,
   autoCloseRequest,
   cancelRequest,
   completeRequest,

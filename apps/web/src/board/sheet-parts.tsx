@@ -5,6 +5,7 @@ import { postCommand } from '../api-client';
 import { Sheet as BaseSheet } from '../components/Sheet';
 import { failureOf, type Failure, type SheetKind } from './actions';
 import type { GmCard } from './gm-card';
+import { Owners } from './JobCard';
 import { CommandSender, type CommandAnswer } from './send-command';
 
 export interface SheetProps {
@@ -62,7 +63,9 @@ export function NotSaved({ failure, live }: { readonly failure: Failure | undefi
         <div className={failure.conflict ? 'gm-notice gm-notice--warning' : 'gm-notice gm-notice--danger'} data-testid="not-saved">
           <p>{failure.text}</p>
           {failure.conflict && live !== undefined && (
-            <p>ผู้รับผิดชอบตอนนี้: {live.assigneeId === undefined ? 'ยังไม่มอบหมาย' : (live.assigneeLabel ?? 'ไม่ทราบชื่อ')}</p>
+            <p>
+              ผู้รับผิดชอบตอนนี้: <Owners card={live} />
+            </p>
           )}
           {failure.conflict && <p>{failure.revision === undefined ? 'ปิดหน้าต่างนี้แล้วดูการ์ดอีกครั้ง' : 'ถ้ายังต้องการ ตรวจแล้วกดบันทึกอีกครั้งได้'}</p>}
         </div>

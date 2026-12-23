@@ -81,12 +81,14 @@ function headlineOf(notice: NoticeContent): string | undefined {
     case 'request_accepted':
       return 'GM รับเรื่องแล้ว';
     case 'request_completed':
+      // U10: to the other GM who has it.
+      if (notice.audience === 'gm' && name !== undefined) return `${name} (ทีม GM) บันทึกว่างานนี้เสร็จแล้ว`;
       return notice.audience === 'requester' ? 'งานเสร็จแล้ว กรุณาตรวจและยืนยัน' : 'งานเสร็จแล้ว';
     case 'request_not_resolved':
       // D-A03-2: the assigned GM gets the request back.
       return notice.audience === 'gm' ? 'ผู้ขอแจ้งว่ายังไม่เรียบร้อย งานกลับมาที่คุณ' : 'ผู้ขอแจ้งว่ายังไม่เรียบร้อย งานกลับมาดำเนินการต่อ';
     case 'request_cancelled':
-      return 'งานถูกยกเลิก';
+      return notice.audience === 'gm' && name !== undefined ? `${name} (ทีม GM) ยกเลิกงานนี้` : 'งานถูกยกเลิก';
     case 'request_reopened':
       return 'งานถูกเปิดกลับมาดำเนินการอีกครั้ง';
     case 'request_unassigned':
@@ -100,6 +102,19 @@ function headlineOf(notice: NoticeContent): string | undefined {
       return name === undefined ? 'คุณได้รับมอบหมายงานนี้' : `${name} (ทีม GM) มอบหมายงานนี้ให้คุณ`;
     case 'request_reassigned':
       return name === undefined ? 'งานนี้มอบหมายให้ GM คนอื่นแล้ว' : `${name} (ทีม GM) มอบหมายงานนี้ให้ GM คนอื่นแล้ว`;
+    // U10 (D-TP-59): “จ่ายงาน” — the second person, then the main owner.
+    case 'request_delegated':
+      return name === undefined ? 'คุณได้รับงานนี้ไปทำต่อ' : `${name} (ทีม GM) จ่ายงานนี้ให้คุณทำต่อ`;
+    case 'request_delegation_ended':
+      return name === undefined ? 'คุณไม่ต้องทำงานนี้ต่อแล้ว' : `${name} (ทีม GM) แจ้งว่าคุณไม่ต้องทำงานนี้ต่อแล้ว`;
+    case 'request_delegated_on':
+      return `${name === undefined ? 'งานนี้จ่าย' : `${name} (ทีม GM) จ่ายงานนี้`}ให้ GM อีกคนทำต่อแล้ว คุณยังเป็นเจ้าของหลัก`;
+    case 'request_joined':
+      return `${name === undefined ? 'GM อีกคน' : `${name} (ทีม GM) `}รับงานนี้ไปทำต่อ คุณยังเป็นเจ้าของหลัก`;
+    case 'request_returned':
+      return name === undefined ? 'งานนี้กลับมาที่คุณคนเดียวแล้ว' : `${name} (ทีม GM) ให้งานนี้กลับมาที่คุณคนเดียวแล้ว`;
+    case 'request_inherited':
+      return 'เจ้าของหลักเดิมใช้งานระบบไม่ได้แล้ว คุณเป็นเจ้าของหลักของงานนี้';
     case 'request_waiting':
       return `กำลังรอ${oneLine(notice.waitingLabel, MAX_TITLE_CHARS) ?? 'ผู้อื่น'}ดำเนินการ`;
     case 'waiting_requested':

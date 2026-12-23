@@ -2,7 +2,7 @@
 // The four projects share one emulator: each test uses its own prefix in the job number and finds its jobs
 // with the search box.
 import { expect, type Page } from '@playwright/test';
-import { emulatorTarget, writeDocument, type FixtureData } from './emulator';
+import { emulatorTarget, writeDocument, writeDocuments, type FixtureData } from './emulator';
 
 export const HOUR = 3_600_000;
 export const DAY = 24 * HOUR;
@@ -15,10 +15,21 @@ export interface Job {
 }
 
 export async function seedJob(prefix: string, serial: number, title: string, over: FixtureData = {}): Promise<Job> {
+  const { job, data } = jobFixture(prefix, serial, title, over);
+  await writeDocument(emulatorTarget(), 'gm_request_summaries', job.id, data);
+  return job;
+}
+
+/** Many jobs at once, as in one commit. */
+export async function seedJobs(jobs: readonly Parameters<typeof seedJob>[]): Promise<void> {
+  await writeDocuments(emulatorTarget(), 'gm_request_summaries', jobs.map((job) => jobFixture(...job)).map(({ job, data }) => ({ id: job.id, data })));
+}
+
+function jobFixture(prefix: string, serial: number, title: string, over: FixtureData = {}): { readonly job: Job; readonly data: FixtureData } {
   const number = `${prefix}-${String(serial).padStart(3, '0')}`;
   const id = `req-${number.toLowerCase()}`;
   const status = (over.status as string | undefined) ?? 'queued';
-  await writeDocument(emulatorTarget(), 'gm_request_summaries', id, {
+  const data = {
     request_id: id,
     request_number: number,
     summary_title: title,
@@ -36,8 +47,8 @@ export async function seedJob(prefix: string, serial: number, title: string, ove
     watcher_count: 0,
     stale: false,
     ...over,
-  });
-  return { id, number, title };
+  };
+  return { job: { id, number, title }, data };
 }
 
 export const card = (page: Page, job: Job) => page.locator(`[data-testid="job-card"][data-request="${job.id}"]`);

@@ -139,6 +139,9 @@ export const PRIVATE_REQUEST_FIELDS = [
   'repair_type_label',
   'technician_name',
   'technician_phone',
+  // U10 (D-TP-59): who does the work next to the main owner is the GM team's own
+  'handler_id',
+  'handler_label',
   // D-S10-1 / D-S11-1: name pairs in requests/{id}
   'created_by_display',
   'requester_display',

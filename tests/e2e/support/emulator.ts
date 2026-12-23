@@ -94,6 +94,19 @@ export async function writeDocument(target: EmulatorTarget, collection: string, 
   await expectOk(response, `seed ${collection}/${id}`);
 }
 
+/** Many documents in one commit: the emulator takes writes one at a time, about 0.4 s each late in a full run. */
+export async function writeDocuments(target: EmulatorTarget, collection: string, documents: readonly { readonly id: string; readonly data: FixtureData }[]) {
+  const root = documentUrl(target, collection, '').replace(/\/[^/]*\/$/, '');
+  const response = await fetch(`${root}:commit`, {
+    method: 'POST',
+    headers: { ...OWNER, 'content-type': 'application/json; charset=utf-8' },
+    body: JSON.stringify({
+      writes: documents.map(({ id, data }) => ({ update: { name: `${root.slice(root.indexOf('projects/'))}/${collection}/${id}`, fields: toFields(data) } })),
+    }),
+  });
+  await expectOk(response, `seed ${documents.length} ${collection}`);
+}
+
 export async function readDocument(target: EmulatorTarget, collection: string, id: string): Promise<FixtureData> {
   const response = await expectOk(await fetch(documentUrl(target, collection, id), { headers: OWNER }), `read ${collection}/${id}`);
   const document = (await response.json()) as { fields?: Record<string, FirestoreValue> };

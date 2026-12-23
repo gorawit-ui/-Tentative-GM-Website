@@ -76,6 +76,11 @@ describe('what the card says', () => {
     const said = text(render({ assignee_id: 'p1', assignee_label: 'คุณพลอย ทดสอบ' }));
     expect(said).toBe('ซ่อมแอร์ P1 · Today GM-10000 ทรัพย์สิน & อาคาร #ซ่อมบำรุง FAC17 พ คุณพลอย ทดสอบ อัปเดต วันนี้ 09:20 อัปเดตล่าสุด 23 ธ.ค. 2569 09:20 น.');
   });
+  it('U10: the main owner, then who it was handed to', () => {
+    const said = text(render({ assignee_id: 'p1', assignee_label: 'คุณพลอย', handler_id: 'p2', handler_label: 'คุณเอ' }));
+    expect(said).toContain('พ คุณพลอย → ผู้รับงานต่อ คุณเอ อัปเดต');
+    expect(text(render({ assignee_id: 'p1', assignee_label: 'คุณพลอย', handler_id: 'p2' }))).toContain('คุณพลอย → ผู้รับงานต่อ ไม่ทราบชื่อ');
+  });
   it('nobody yet, and confidential, in words', () => {
     const said = text(render({ is_confidential: true }));
     expect(said).toContain('ยังไม่มอบหมาย');

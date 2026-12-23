@@ -51,7 +51,7 @@ function withPayload<T extends { payload: object }>(body: T, payload: Record<str
 }
 
 describe('parseCommand — valid commands come back as fresh typed objects', () => {
-  it('lists the commands of this session (A03 adds the lifecycle commands, A04 waiting / related / confidential, TP02 hold / release, U04 assign, M01 coordinate / labels, M05 repair details)', () => {
+  it('lists the commands of this session (A03 adds the lifecycle commands, A04 waiting / related / confidential, TP02 hold / release, U04 assign, M01 coordinate / labels, M05 repair details, U10 delegate)', () => {
     expect(COMMAND_TYPES).toEqual([
       'create_maintenance',
       'create_on_behalf',
@@ -59,6 +59,7 @@ describe('parseCommand — valid commands come back as fresh typed objects', () 
       'watch_request',
       'accept_request',
       'assign_request',
+      'delegate_request',
       'complete_request',
       'confirm_completion',
       'report_not_resolved',

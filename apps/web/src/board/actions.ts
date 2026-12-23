@@ -5,7 +5,7 @@ import { ApiCallError } from '../api-error';
 import { STATUS_LABELS } from '../labels';
 import type { CardAction } from './CardMenu';
 import type { GmCard } from './gm-card';
-import { REPAIR_TOPIC, type RequestStatus } from '@gm/domain';
+import { REPAIR_TOPIC, ownerIds, type RequestStatus } from '@gm/domain';
 
 export type CardCommand = 'accept' | 'take_over' | 'complete' | 'wait' | 'hold' | 'release' | 'resume' | 'followed_up' | 'assign' | 'repair_details';
 
@@ -35,7 +35,7 @@ export function cardActions(card: GmCard, me: string): readonly CardAction[] {
 
 function statusActions(card: GmCard, me: string): readonly CardAction[] {
   if (card.revision === undefined) return NONE;
-  if (card.status === 'queued') return card.assigneeId === undefined || card.assigneeId === me ? QUEUED : QUEUED_FOR_ANOTHER;
+  if (card.status === 'queued') return card.assigneeId === undefined || ownerIds(card).includes(me) ? QUEUED : QUEUED_FOR_ANOTHER;
   return BY_STATUS[card.status] ?? NONE;
 }
 
@@ -91,6 +91,8 @@ const WORDS: Readonly<Record<string, string>> = {
   TAKEOVER_CONFIRMATION_REQUIRED: 'งานนี้มอบหมายให้ GM คนอื่นอยู่ เลือก “รับแทน” ในเมนูของการ์ด',
   ASSIGNEE_NOT_AVAILABLE: 'คนนี้ไม่ได้เป็น GM ที่ใช้งานอยู่แล้ว เลือกคนอื่น',
   ALREADY_ASSIGNED: 'คนนี้รับผิดชอบงานนี้อยู่แล้ว',
+  NO_MAIN_OWNER: 'งานนี้ยังไม่มีเจ้าของหลัก เลือกผู้รับผิดชอบก่อน',
+  NOT_DELEGATED: 'งานนี้มีผู้รับผิดชอบคนเดียวอยู่แล้ว',
   CONFIDENTIAL_GRANT_REQUIRED: 'งานลับ: ต้องยืนยันให้สิทธิ์อ่านก่อน หรือปิดการแจ้ง',
   NOT_A_REPAIR_JOB: 'งานนี้ไม่ได้อยู่ในหัวข้อ #ซ่อมบำรุง แล้ว',
   REPAIR_DETAILS_UNCHANGED: 'ข้อมูลเหมือนที่บันทึกไว้แล้ว',

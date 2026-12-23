@@ -109,7 +109,24 @@ export type WaitingNoticeKind = 'waiting_requested' | 'waiting_reminder' | 'wait
 /** A04: messages to the waited party — sent only while their interval is current and they have access (F05 §9.3). */
 export const WAITING_PARTY_NOTICE_KINDS: ReadonlySet<string> = new Set<string>(['waiting_requested', 'waiting_reminder']);
 /** D-A03-2 / D-A03-4: what a GM hears about a status change made by someone else. */
-export type GmLifecycleNoticeKind = 'request_not_resolved' | 'request_taken_over' | 'request_unassigned' | 'request_assigned' | 'request_reassigned';
+export type GmLifecycleNoticeKind =
+  | 'request_not_resolved'
+  | 'request_taken_over'
+  | 'request_unassigned'
+  | 'request_assigned'
+  | 'request_reassigned'
+  /** U10 (D-TP-59), to the second person: yours to do / not any more. */
+  | 'request_delegated'
+  | 'request_delegation_ended'
+  /** U10, to the main owner: another GM does it / the acting GM does it / they have it alone again. */
+  | 'request_delegated_on'
+  | 'request_joined'
+  | 'request_returned'
+  /** U10: the main owner's account was switched off; the second person is the main owner now. */
+  | 'request_inherited'
+  /** U10: the other of the two people finished or cancelled it. */
+  | 'request_completed'
+  | 'request_cancelled';
 
 /** D-A03-7: status notices — an older one to the same person on the same request is superseded by a newer one. */
 export const STATUS_NOTICE_KINDS: ReadonlySet<string> = new Set<string>([
@@ -122,6 +139,13 @@ export const STATUS_NOTICE_KINDS: ReadonlySet<string> = new Set<string>([
   // D-TP-50: “given to you” is out of date once the request is given to someone else.
   'request_assigned',
   'request_reassigned',
+  // U10: the same for “do this” and “no longer yours”.
+  'request_delegated',
+  'request_delegation_ended',
+  'request_delegated_on',
+  'request_joined',
+  'request_returned',
+  'request_inherited',
   'request_waiting',
 ]);
 
@@ -129,7 +153,7 @@ export const STATUS_NOTICE_KINDS: ReadonlySet<string> = new Set<string>([
  * A03 — who hears about a status change: the requester with an account (PRD §6.9 “requester ได้แจ้ง
  * เมื่อสถานะเปลี่ยน”, US-08) and the watchers of a general request (U1: summary only, never of a
  * confidential one), plus (A06) the GM a change lands on: the assignee when the requester says “not
- * resolved” (D-A03-2) and the previous assignee on a take-over (D-A03-4). One entry per person per
+ * resolved” (D-A03-2), the previous assignee on a take-over (D-A03-4) and (U10) the other of two people. One entry per person per
  * event, never the actor (D-S08-2). The event is the revision the command produced, so a retried
  * command (same revision) cannot add a second notice.
  */
@@ -176,8 +200,8 @@ export function lifecycleOutbox(input: {
       ...(input.autoCloseDueAt === undefined ? {} : { auto_close_due_at: input.autoCloseDueAt }),
       revision: input.revision,
       activity_seq: input.activitySeq,
-      // D-A07-1: the previous GM learns who took the request.
-      ...(eventKind === 'request_taken_over' ? { actor_id: input.actorId } : {}),
+      // D-A07-1: a GM learns which GM did it (not the requester's “not resolved”).
+      ...(audience === 'gm' && eventKind !== 'request_not_resolved' ? { actor_id: input.actorId } : {}),
     },
   }));
 }
@@ -228,10 +252,32 @@ export function assignedOutbox(input: {
   readonly now: Instant;
 }): readonly OutboxEntry[] {
   const { actorId, assigneeId, previousAssigneeId } = input;
-  const told: (readonly [string, GmLifecycleNoticeKind])[] = [[assigneeId, 'request_assigned']];
+  const told: [string, GmLifecycleNoticeKind][] = [[assigneeId, 'request_assigned']];
   if (previousAssigneeId !== undefined) told.push([previousAssigneeId, assigneeId === actorId ? 'request_taken_over' : 'request_reassigned']);
+  return gmOutbox(input, told);
+}
+
+/**
+ * U10 (D-TP-59) — “จ่ายงาน”: the second person hears it is theirs to do, the main owner that someone else does
+ * it (or does no longer), and the one who had it before that it is not theirs any more.
+ */
+export function delegatedOutbox(input: Omit<Parameters<typeof assignedOutbox>[0], 'previousAssigneeId'> & { readonly handlerId?: string | undefined; readonly previousHandlerId?: string | undefined }): readonly OutboxEntry[] {
+  const told: [string, GmLifecycleNoticeKind][] = [];
+  if (input.handlerId !== undefined) told.push([input.handlerId, 'request_delegated']);
+  if (input.previousHandlerId !== undefined) told.push([input.previousHandlerId, 'request_delegation_ended']);
+  told.push([input.assigneeId, input.handlerId === undefined ? 'request_returned' : input.handlerId === input.actorId ? 'request_joined' : 'request_delegated_on']);
+  return gmOutbox(input, told);
+}
+
+/** U10: the main owner's account was switched off and the second person has the request now. */
+export function inheritedOutbox(input: Omit<Parameters<typeof assignedOutbox>[0], 'actorId' | 'previousAssigneeId'>): readonly OutboxEntry[] {
+  return gmOutbox({ ...input, actorId: 'system' }, [[input.assigneeId, 'request_inherited']]);
+}
+
+/** One entry per GM of `told`, never the actor (D-S08-2), who the message names. */
+function gmOutbox(input: Omit<Parameters<typeof assignedOutbox>[0], 'assigneeId' | 'previousAssigneeId'>, told: readonly (readonly [string, GmLifecycleNoticeKind])[]): readonly OutboxEntry[] {
   return told
-    .filter(([recipientId]) => recipientId !== actorId)
+    .filter(([recipientId]) => recipientId !== input.actorId)
     .map(([recipientId, eventKind]) =>
       entry(`${input.requestId}:r${input.revision}`, recipientId, {
         event_kind: eventKind,
@@ -243,7 +289,7 @@ export function assignedOutbox(input: {
         created_at: input.now,
         revision: input.revision,
         activity_seq: input.activitySeq,
-        actor_id: actorId,
+        actor_id: input.actorId,
       }),
     );
 }

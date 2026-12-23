@@ -16,6 +16,10 @@ describe('cardActions', () => {
     expect(offered({ assignee_id: 'me' })).toEqual(['รับงาน', 'พักงาน', 'มอบหมาย']);
     expect(offered({ assignee_id: 'other' })).toEqual(['รับแทน', 'พักงาน', 'มอบหมาย']);
   });
+  it('U10: the second person accepts it like the main owner does; for a third GM it is a take-over', () => {
+    expect(offered({ assignee_id: 'other', handler_id: 'me' })).toEqual(['รับงาน', 'พักงาน', 'มอบหมาย']);
+    expect(offered({ assignee_id: 'other', handler_id: 'third' })).toEqual(['รับแทน', 'พักงาน', 'มอบหมาย']);
+  });
   it('the other open statuses', () => {
     expect(offered({ status: 'in_progress' })).toEqual(['เสร็จ', 'รอผู้อื่น', 'พักงาน', 'มอบหมาย']);
     expect(offered({ status: 'waiting' })).toEqual(['กลับมาทำ', 'ติดตามแล้ว', 'มอบหมาย']);

@@ -33,6 +33,7 @@ export {
   parseWaitingPreview,
   type AcceptRequestPayload,
   type AssignRequestPayload,
+  type DelegateRequestPayload,
   type CommandEnvelope,
   type CommandType,
   type CompleteRequestPayload,

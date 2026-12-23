@@ -79,6 +79,8 @@ export function gmCardOf(requestId: string, data: Readonly<Record<string, unknow
     locationId: text(data.location_id),
     assigneeId: text(data.assignee_id),
     assigneeLabel: text(data.assignee_label),
+    handlerId: text(data.handler_id),
+    handlerLabel: text(data.handler_label),
     isConfidential: data.is_confidential === true,
     createdAt,
     lastUpdatedAt: instant(data.last_updated_at) ?? createdAt,
@@ -99,6 +101,13 @@ export function gmCardOf(requestId: string, data: Readonly<Record<string, unknow
     repairType: text(data.repair_type_label),
     sla: slaOf(data.sla),
   };
+}
+
+/** Who has it: the main owner, then (U10) the GM it was handed to; none = “ยังไม่มอบหมาย”. */
+export function ownerNames(card: Pick<GmCard, 'assigneeId' | 'assigneeLabel' | 'handlerId' | 'handlerLabel'>): readonly string[] {
+  const unknown = 'ไม่ทราบชื่อ';
+  if (card.assigneeId === undefined) return [];
+  return card.handlerId === undefined ? [card.assigneeLabel ?? unknown] : [card.assigneeLabel ?? unknown, card.handlerLabel ?? unknown];
 }
 
 export interface CardSignal {

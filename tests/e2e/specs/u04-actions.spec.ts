@@ -193,17 +193,19 @@ test('assign: who is on leave is said, and asked about, before the job is given'
 
   await choose(page, job, 'มอบหมาย');
   const sheet = page.getByRole('dialog', { name: 'มอบหมายงาน' });
+  // U10: handing on is the default; this is about who is responsible.
+  await sheet.getByRole('radio', { name: 'โอนงาน' }).check();
   const away = sheet.getByRole('button', { name: /คุณจีเอ็ม งานค้าง/ });
   await expect(away).toContainText('ลาอยู่ ถึง');
   await expect(sheet).not.toContainText('@');
   expect(await horizontalOverflow(page)).toBe(0);
   expect(await smallTargets(page)).toEqual([]);
   await away.click();
-  await expect(sheet).toContainText('ยังมอบหมายได้');
+  await expect(sheet).toContainText('ยังโอนได้');
   expect((await stored(job)).assignee_id).not.toBe('a10.gm.busy@tdfb.co');
-  await sheet.getByRole('button', { name: 'มอบหมายทั้งที่ลา' }).click();
+  await sheet.getByRole('button', { name: 'โอนงานทั้งที่ลา' }).click();
   await expect(card(page, job)).toContainText('คุณจีเอ็ม งานค้าง');
-  await expect(toast(page)).toContainText('มอบหมายงาน');
+  await expect(toast(page)).toContainText('โอนงาน');
   // Given to somebody else and still waiting: taking it is a question of its own.
   await expect(inGroup(page, 'queued', job)).toBeVisible();
   await choose(page, job, 'รับแทน');
@@ -214,6 +216,7 @@ test('assign: who is on leave is said, and asked about, before the job is given'
   expect(await stored(job)).toMatchObject({ assignee_id: GM, status: 'in_progress' });
 
   await choose(page, job, 'มอบหมาย');
+  await sheet.getByRole('radio', { name: 'โอนงาน' }).check();
   await expect(sheet.getByRole('button', { name: /คุณจีเอ็ม ทดสอบ \(ฉัน\)/ })).toBeDisabled();
   await sheet.getByRole('button', { name: /คุณแอดมิน ทดสอบ/ }).click();
   await expect(card(page, job)).toContainText('คุณแอดมิน ทดสอบ');
