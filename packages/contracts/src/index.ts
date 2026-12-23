@@ -150,6 +150,10 @@ export type {
   AdminQrView,
   AdminSlaPolicyView,
   AdminSlaView,
+  AdminTrelloBoardView,
+  AdminPendingGrantView,
+  AdminTrelloPersonView,
+  AdminTrelloView,
   AdminTickView,
 } from './admin-views';
 export { parseCsv } from './csv';

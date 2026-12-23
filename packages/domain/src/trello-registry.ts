@@ -26,13 +26,24 @@ export interface TrelloBoardFacts {
 
 const squeeze = (value: string) => value.replace(/\s+/g, ' ').trim();
 
+function freeName(others: readonly TrelloBoardFacts[], typed: string): string {
+  const name = squeeze(typed);
+  if (name === '' || [...name].length > MAX_BOARD_NAME_CHARS) return reject('BOARD_NAME_INVALID', 'Board name must be 1–100 characters');
+  if (others.some((board) => squeeze(board.name).toLowerCase() === name.toLowerCase())) return reject('BOARD_NAME_TAKEN', 'Another board already has this name');
+  return name;
+}
+
 export function planBoardRegistration(existing: readonly TrelloBoardFacts[], input: { readonly boardId: string; readonly name: string }): { readonly boardId: string; readonly name: string } {
   if (!isTrelloId(input.boardId)) return reject('BOARD_ID_INVALID', 'Board ID must be 8–64 letters or digits');
-  const name = squeeze(input.name);
-  if (name === '' || [...name].length > MAX_BOARD_NAME_CHARS) return reject('BOARD_NAME_INVALID', 'Board name must be 1–100 characters');
   if (existing.some((board) => board.boardId === input.boardId)) return reject('BOARD_EXISTS', 'This board is already registered');
-  if (existing.some((board) => squeeze(board.name).toLowerCase() === name.toLowerCase())) return reject('BOARD_NAME_TAKEN', 'Another board already has this name');
-  return { boardId: input.boardId, name };
+  return { boardId: input.boardId, name: freeName(existing, input.name) };
+}
+
+/** U09: a board registered under the wrong name gets another; its ID never changes. */
+export function planBoardRename(existing: readonly TrelloBoardFacts[], input: { readonly boardId: string; readonly name: string }): { readonly name: string } {
+  const others = existing.filter((board) => board.boardId !== input.boardId);
+  if (others.length === existing.length) return reject('BOARD_NOT_FOUND', 'No such board');
+  return { name: freeName(others, input.name) };
 }
 
 /** D-TP-30: who defaults to this board when they create a card; a person defaults to one board only. */

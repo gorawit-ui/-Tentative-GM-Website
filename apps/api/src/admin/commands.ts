@@ -226,6 +226,7 @@ async function run(transaction: CommandTransaction, command: AdminCommand, conte
     case 'update_person':
       return updatePerson(transaction, { personId: command.payload.person_id, name: command.payload.name, team: command.payload.team, jobId: `display_refresh-${command.command_id}` }, now);
     case 'register_board':
+    case 'rename_board':
     case 'set_board_label_map':
     case 'set_board_active':
     case 'set_board_owners':

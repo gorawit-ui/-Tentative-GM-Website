@@ -1,15 +1,17 @@
 // A11 — what the Admin pages read (GM Admin only; the caller checks the role first). Bounded reads,
 // once per page open (no listeners): the places with their QR codes, the company calendar with the
 // reminder time, and the system health as counts and codes — never who a notice was for (FU-25).
-import type { AdminCalendarView, AdminHealthView, AdminPlacesView } from '@gm/contracts';
+import type { AdminCalendarView, AdminHealthView, AdminPlacesView, AdminTrelloView } from '@gm/contracts';
 import {
   DEFAULT_WORKING_MORNING_TIME,
   LABEL_MASTER,
+  OPEN_STATUSES,
   REQUEST_TYPES,
   ROLES,
   SLACK_FALLBACK_CODES,
   companyCalendarContentOf,
   defaultOwnerIssue,
+  pendingConfirmationIds,
   systemHealth,
   type DefaultOwnerProblem,
   type FailedJob,
@@ -18,9 +20,10 @@ import {
 import { isLocalTimeOfDay } from '@gm/time';
 import { Timestamp, type Query } from 'firebase-admin/firestore';
 import type { ApiDeps } from '../endpoints/deps';
+import { aclFacts } from '../endpoints/requests';
 import { fromStored } from '../firestore/admin-store';
 import { COMPANY_CALENDAR_PATH, NOTIFICATION_SETTINGS_PATH } from './commands';
-import { MAX_BOARDS, TRELLO_BOARDS, boardFactsOf, type TrelloRegistryView } from './trello';
+import { MAX_BOARDS, TRELLO_BOARDS, boardFactsOf } from './trello';
 
 /** Upper bounds of one page's reads (D-S10-4 spirit: no unbounded collection read). */
 export const MAX_ADMIN_LOCATIONS = 50;
@@ -169,26 +172,68 @@ export async function readHealth(api: Pick<ApiDeps, 'db' | 'now'>): Promise<Admi
   };
 }
 
-/** Bound of the people carrying a Trello member ID (the GM team plus whoever the Admin binds). */
+/** Bound of the people carrying a Trello member ID (the GM team plus whoever the Admin binds), and of the GM team. */
 export const MAX_MEMBER_BINDINGS = 200;
+/** Open confidential jobs looked at for people who still wait for the right to read (D-TP-29). */
+export const MAX_CONFIDENTIAL_LOOKED_AT = 200;
+const GM_ROLES = ROLES.filter((role) => role === 'gm_staff' || role === 'gm_admin');
 
-/** TP05: the registry — boards with how complete their label map is, owners, and the member bindings. */
-export async function readTrelloRegistry(api: Pick<ApiDeps, 'db'>): Promise<TrelloRegistryView> {
-  const [boards, people] = await Promise.all([
-    api.db.collection(TRELLO_BOARDS).limit(MAX_BOARDS).get(),
-    api.db.collection('people').where('trello_member_id', '>', '').limit(MAX_MEMBER_BINDINGS).get(),
+/** TP05/U09: the boards with their label maps, the people a Trello member can be, and who waits for a grant. */
+export async function readTrelloRegistry(api: Pick<ApiDeps, 'db'>): Promise<AdminTrelloView> {
+  const { db } = api;
+  const [boards, team, bound, confidential] = await Promise.all([
+    db.collection(TRELLO_BOARDS).limit(MAX_BOARDS).get(),
+    db.collection('people').where('role', 'in', GM_ROLES).limit(MAX_MEMBER_BINDINGS).get(),
+    db.collection('people').where('trello_member_id', '>', '').limit(MAX_MEMBER_BINDINGS).get(),
+    db.collection('requests').where('is_confidential', '==', true).where('status', 'in', [...OPEN_STATUSES]).limit(MAX_CONFIDENTIAL_LOOKED_AT).get(),
   ]);
+  const people = new Map([...team.docs, ...bound.docs].map((doc) => [doc.id, doc.data()]));
+  const jobs = confidential.docs.map((doc) => ({ id: doc.id, data: fromStored(doc.data()), facts: aclFacts(doc.data()) }));
+  const rows = boards.docs.flatMap((doc) => {
+    const data = fromStored(doc.data());
+    const board = boardFactsOf(doc.id, data);
+    return board === undefined ? [] : [{ board, updatedAt: data.updated_at }];
+  });
+  // Named on the page but neither a GM nor bound: the owners who left the team, and related people.
+  const others = [...new Set([...rows.flatMap(({ board }) => board.ownerPersonIds), ...jobs.flatMap(({ facts }) => facts.relatedPersonIds)])].filter((id) => !people.has(id));
+  const read = others.length === 0 ? [] : await db.getAll(...others.map((id) => db.doc(`people/${id}`)));
+  const named = new Map([...people, ...read.map((doc) => [doc.id, doc.data() ?? {}] as const)]);
+  const nameOf = (id: string) => String(named.get(id)?.name ?? id);
+  const isGmNow = (id: string) => named.get(id)?.active === true && (GM_ROLES as readonly unknown[]).includes(named.get(id)?.role);
+  const owners = new Set(rows.flatMap(({ board }) => board.ownerPersonIds));
   return {
-    boards: boards.docs
-      .map((doc) => boardFactsOf(doc.id, fromStored(doc.data())))
-      .filter((board): board is NonNullable<typeof board> => board !== undefined)
-      .sort((a, b) => a.name.localeCompare(b.name, 'th'))
-      .map((board) => {
-        const have = LABEL_MASTER.filter((label) => Object.hasOwn(board.labelIds, label.code)).length;
-        return { board_id: board.boardId, name: board.name, active: board.active, label_count: have, missing_label_count: LABEL_MASTER.length - have, owner_person_ids: board.ownerPersonIds };
-      }),
-    member_bindings: people.docs
-      .map((doc) => ({ person_id: doc.id, trello_member_id: String(doc.data().trello_member_id) }))
-      .sort((a, b) => a.person_id.localeCompare(b.person_id)),
+    boards: rows
+      .sort((a, b) => a.board.name.localeCompare(b.board.name, 'th'))
+      .map(({ board, updatedAt }) => ({
+        board_id: board.boardId,
+        name: board.name,
+        active: board.active,
+        label_ids: board.labelIds,
+        missing_label_count: LABEL_MASTER.filter((label) => !Object.hasOwn(board.labelIds, label.code)).length,
+        owner_person_ids: board.ownerPersonIds,
+        ...(typeof updatedAt === 'number' ? { updated_at: updatedAt } : {}),
+      })),
+    people: [...named]
+      .filter(([id]) => people.has(id) || owners.has(id))
+      .map(([id, data]) => ({
+        person_id: id,
+        name: nameOf(id),
+        is_gm: (GM_ROLES as readonly unknown[]).includes(data.role),
+        active: data.active === true,
+        ...(typeof data.trello_member_id === 'string' && data.trello_member_id !== '' ? { trello_member_id: data.trello_member_id } : {}),
+      }))
+      .sort((a, b) => Number(b.is_gm) - Number(a.is_gm) || a.name.localeCompare(b.name, 'th') || a.person_id.localeCompare(b.person_id)),
+    pending_grants: jobs
+      .map(({ id, data, facts }) => ({ id, data, waiting: pendingConfirmationIds(facts, isGmNow) }))
+      .filter(({ waiting }) => waiting.length > 0)
+      .sort((a, b) => Number(b.data.last_updated_at ?? 0) - Number(a.data.last_updated_at ?? 0))
+      .map(({ id, data, waiting }) => ({
+        request_id: id,
+        request_number: String(data.request_number ?? ''),
+        summary_title: String(data.summary_title ?? ''),
+        revision: Number(data.revision ?? 0),
+        people: waiting.map((personId) => ({ person_id: personId, name: nameOf(personId) })),
+      })),
+    pending_more: confidential.size === MAX_CONFIDENTIAL_LOOKED_AT,
   };
 }

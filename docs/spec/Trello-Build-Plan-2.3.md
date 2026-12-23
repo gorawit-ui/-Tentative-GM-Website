@@ -1,6 +1,6 @@
 # Build plan 2.3 — หลัง Trello Pivot (ยืนยันแล้ว 22 ธ.ค. 2569)
 
-แทนลำดับงาน A15–A27, ด่าน B และ T01–T03 ใน [SESSION-TASKS](../SESSION-TASKS.md) ตาม [Trello Pivot](Trello-Pivot-2026-12.md) §7 ขั้น 2.3 — **ผู้ใช้ยืนยันลำดับและตอบ Q-BP-1–4 “ตามที่เสนอ” แล้ว (`D-TP-46`)** ความคืบหน้า: U01 ([บันทึก](../sessions/U01.md)), U02 ([บันทึก](../sessions/U02.md)), U03 ([บันทึก](../sessions/U03.md)), U04 ([บันทึก](../sessions/U04.md)), M01 ([บันทึก](../sessions/M01.md)), M02 ([บันทึก](../sessions/M02.md)), M03 ([บันทึก](../sessions/M03.md)), M05 ([บันทึก](../sessions/M05.md)), U10 ([บันทึก](../sessions/U10.md)), M06 ([บันทึก](../sessions/M06.md)), U05 ([บันทึก](../sessions/U05.md)) และ U06 ([บันทึก](../sessions/U06.md)) เสร็จ; ถัดไป U09
+แทนลำดับงาน A15–A27, ด่าน B และ T01–T03 ใน [SESSION-TASKS](../SESSION-TASKS.md) ตาม [Trello Pivot](Trello-Pivot-2026-12.md) §7 ขั้น 2.3 — **ผู้ใช้ยืนยันลำดับและตอบ Q-BP-1–4 “ตามที่เสนอ” แล้ว (`D-TP-46`)** ความคืบหน้า: U01 ([บันทึก](../sessions/U01.md)), U02 ([บันทึก](../sessions/U02.md)), U03 ([บันทึก](../sessions/U03.md)), U04 ([บันทึก](../sessions/U04.md)), M01 ([บันทึก](../sessions/M01.md)), M02 ([บันทึก](../sessions/M02.md)), M03 ([บันทึก](../sessions/M03.md)), M05 ([บันทึก](../sessions/M05.md)), U10 ([บันทึก](../sessions/U10.md)), M06 ([บันทึก](../sessions/M06.md)), U05 ([บันทึก](../sessions/U05.md)), U06 ([บันทึก](../sessions/U06.md)) และ U09 ([บันทึก](../sessions/U09.md)) เสร็จ; ถัดไป Y01
 
 กติกาเดิมคงอยู่: หนึ่งแถว = หนึ่ง session 2–4 ชม.รวม test (ใหญ่กว่านั้นแยกก่อนเริ่ม), DoD ท้าย SESSION-TASKS, test-first, emulator เท่านั้น, ไม่สร้าง resource บริษัทหรือ deploy โดยไม่อนุมัติ ยังไม่ใส่วันที่ (เริ่มใช้งานปี 2570, `D-TP-26`)
 
@@ -16,7 +16,7 @@
 | U06 ✓ | U04 | หน้ารายละเอียดงาน: ประวัติ, comment, ช่วงรอ/พัก (รวม endpoint อ่านที่ยังขาด, FU-61) | คนไม่มีสิทธิ์ถูกปฏิเสธที่ API; ย้อนกลับได้จริง | A16, A17 |
 | U07 | U02 | หน้า viewer: รายการ `viewer_jobs` + จำนวนต่อหมวด (FU-57, FU-63) | แสดงเฉพาะ allowlist; index ที่ต้องใช้อยู่ใน repo; ไม่มี private cache | — |
 | U08 | U03 | หน้าแรก GM: focus, presence, ติดต่อ/FAQ, กล่องสรุปจากข้อมูลที่มี | เกณฑ์ A23 เฉพาะข้อที่มีข้อมูลแล้ว | A23 |
-| U09 | U02 | หน้า Admin `/admin/trello`: บอร์ด, label map, member, รายการ “รอยืนยัน” (FU-64) | GM Admin เท่านั้น; บอก label ที่ยังขาด; ยืนยัน grant ใช้คำสั่งเดิม | — |
+| U09 ✓ | U02 | หน้า Admin `/admin/trello`: บอร์ด, label map, member, รายการ “รอยืนยัน” (FU-64) | GM Admin เท่านั้น; บอก label ที่ยังขาด; ยืนยัน grant ใช้คำสั่งเดิม | — |
 | U10 ✓ | U04 | จ่ายงาน: เจ้าของหลัก + ผู้รับงานต่อ (`D-TP-52`, Q-TP-15) | ทั้งสองคนเห็นงานใน “ของฉัน” และได้รับแจ้ง; ใครปิดก็ปิดทั้งงาน; SLA นาฬิกาเดียว | — |
 
 ## ช่วง M — SLA และงานซ่อมบำรุง

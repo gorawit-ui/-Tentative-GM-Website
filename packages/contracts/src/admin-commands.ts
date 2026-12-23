@@ -40,6 +40,7 @@ export const ADMIN_COMMAND_TYPES = [
   'add_person',
   'update_person',
   'register_board',
+  'rename_board',
   'set_board_label_map',
   'set_board_active',
   'set_board_owners',
@@ -80,9 +81,11 @@ export type AdminCommand =
   | { readonly command_id: string; readonly type: 'update_person'; readonly payload: { readonly person_id: string; readonly name: string; readonly team?: string } }
   /** TP05 (D-TP-13/14/30): the Trello board registry. Real IDs are read by the Admin during setup, never kept in the repo. */
   | { readonly command_id: string; readonly type: 'register_board'; readonly payload: { readonly board_id: string; readonly name: string } }
-  | { readonly command_id: string; readonly type: 'set_board_label_map'; readonly payload: { readonly board_id: string; readonly label_ids: Readonly<Record<string, string>> } }
+  | { readonly command_id: string; readonly type: 'rename_board'; readonly payload: { readonly board_id: string; readonly name: string } }
+  /** U09: `expected_updated_at` = the board's `updated_at` as it was read; changed since then = refused. Both replace the whole list. */
+  | { readonly command_id: string; readonly type: 'set_board_label_map'; readonly payload: { readonly board_id: string; readonly label_ids: Readonly<Record<string, string>>; readonly expected_updated_at?: number } }
   | { readonly command_id: string; readonly type: 'set_board_active'; readonly payload: { readonly board_id: string; readonly active: boolean } }
-  | { readonly command_id: string; readonly type: 'set_board_owners'; readonly payload: { readonly board_id: string; readonly owner_person_ids: readonly string[] } }
+  | { readonly command_id: string; readonly type: 'set_board_owners'; readonly payload: { readonly board_id: string; readonly owner_person_ids: readonly string[]; readonly expected_updated_at?: number } }
   /** D-TP-10 / FU-54: which Trello member is this person (absent = clear). */
   | { readonly command_id: string; readonly type: 'set_person_trello_member'; readonly payload: { readonly person_id: string; readonly trello_member_id?: string } }
   | { readonly command_id: string; readonly type: 'set_sla_policies'; readonly payload: { readonly policies: readonly SlaPolicyPayload[] } };
@@ -100,6 +103,9 @@ export interface SlaPolicyPayload extends SlaTargetDocument {
 const TOPIC_CODES = Object.keys(TOPICS) as TopicCode[];
 const MAX_SLA_POLICIES = TOPIC_CODES.length * PRIORITIES.length;
 
+/** When what is being replaced was last changed, as the Admin's page read it. */
+const asRead = (object: JsonObject, path: string): { readonly expected_updated_at?: number } => (Object.hasOwn(object, 'expected_updated_at') ? { expected_updated_at: positiveIntegerField(object, path, 'expected_updated_at') } : {});
+
 function slaPoliciesField(object: JsonObject, path: string): readonly SlaPolicyPayload[] {
   const field = join(path, 'policies');
   const value = requiredField(object, path, 'policies');
@@ -116,7 +122,7 @@ function slaPoliciesField(object: JsonObject, path: string): readonly SlaPolicyP
       amount_unit: enumField(policy, at, 'amount_unit', SLA_AMOUNT_UNITS),
       unit: enumField(policy, at, 'unit', SLA_CLOCK_UNITS),
       enabled: booleanField(policy, at, 'enabled'),
-      ...(Object.hasOwn(policy, 'expected_updated_at') ? { expected_updated_at: positiveIntegerField(policy, at, 'expected_updated_at') } : {}),
+      ...asRead(policy, at),
     };
   });
 }
@@ -245,21 +251,22 @@ function payloadOf(type: AdminCommandType, value: unknown): AdminCommand['payloa
       const name = stringField(payload, path, 'name');
       return Object.hasOwn(payload, 'team') ? { person_id: personId, name, team: stringField(payload, path, 'team') } : { person_id: personId, name };
     }
-    case 'register_board': {
+    case 'register_board':
+    case 'rename_board': {
       const payload = strictObject(value, path, ['board_id', 'name']);
       return { board_id: stringField(payload, path, 'board_id'), name: stringField(payload, path, 'name') };
     }
     case 'set_board_label_map': {
-      const payload = strictObject(value, path, ['board_id', 'label_ids']);
-      return { board_id: stringField(payload, path, 'board_id'), label_ids: labelIdsField(payload, path, 'label_ids') };
+      const payload = strictObject(value, path, ['board_id', 'label_ids', 'expected_updated_at']);
+      return { board_id: stringField(payload, path, 'board_id'), label_ids: labelIdsField(payload, path, 'label_ids'), ...asRead(payload, path) };
     }
     case 'set_board_active': {
       const payload = strictObject(value, path, ['board_id', 'active']);
       return { board_id: stringField(payload, path, 'board_id'), active: booleanField(payload, path, 'active') };
     }
     case 'set_board_owners': {
-      const payload = strictObject(value, path, ['board_id', 'owner_person_ids']);
-      return { board_id: stringField(payload, path, 'board_id'), owner_person_ids: personIdsField(payload, path, 'owner_person_ids') };
+      const payload = strictObject(value, path, ['board_id', 'owner_person_ids', 'expected_updated_at']);
+      return { board_id: stringField(payload, path, 'board_id'), owner_person_ids: personIdsField(payload, path, 'owner_person_ids'), ...asRead(payload, path) };
     }
     case 'set_person_trello_member': {
       const payload = strictObject(value, path, ['person_id', 'trello_member_id']);

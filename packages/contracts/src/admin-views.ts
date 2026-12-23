@@ -77,3 +77,41 @@ export interface AdminSlaPolicyView {
 export interface AdminSlaView {
   readonly policies: readonly AdminSlaPolicyView[];
 }
+
+/** TP05/U09 — `GET /api/admin/trello`, GM Admin only: IDs of the company's boards, labels and members. */
+export interface AdminTrelloBoardView {
+  readonly board_id: string;
+  readonly name: string;
+  readonly active: boolean;
+  /** OSS label code → this board's Trello label ID. */
+  readonly label_ids: Readonly<Record<string, string>>;
+  readonly missing_label_count: number;
+  readonly owner_person_ids: readonly string[];
+  readonly updated_at?: Instant;
+}
+
+/** The GM team, whoever is bound to a Trello member, and the boards' owners. */
+export interface AdminTrelloPersonView {
+  readonly person_id: string;
+  readonly name: string;
+  readonly is_gm: boolean;
+  readonly active: boolean;
+  readonly trello_member_id?: string;
+}
+
+/** D-TP-29: an open confidential job with related people who cannot read its detail yet. */
+export interface AdminPendingGrantView {
+  readonly request_id: string;
+  readonly request_number: string;
+  readonly summary_title: string;
+  readonly revision: number;
+  readonly people: readonly { readonly person_id: string; readonly name: string }[];
+}
+
+export interface AdminTrelloView {
+  readonly boards: readonly AdminTrelloBoardView[];
+  readonly people: readonly AdminTrelloPersonView[];
+  readonly pending_grants: readonly AdminPendingGrantView[];
+  /** There are more open confidential jobs than were looked at. */
+  readonly pending_more: boolean;
+}

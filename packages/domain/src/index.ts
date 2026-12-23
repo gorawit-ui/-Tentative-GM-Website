@@ -374,6 +374,7 @@ export {
   planBoardLabelMap,
   planBoardOwners,
   planBoardRegistration,
+  planBoardRename,
   planCardMembers,
   planMemberBinding,
   resolveBoardLabels,

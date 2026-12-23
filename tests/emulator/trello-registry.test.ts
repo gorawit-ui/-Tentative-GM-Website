@@ -5,6 +5,7 @@
 import { randomUUID } from 'node:crypto';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
+import type { AdminTrelloView } from '@gm/contracts';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { LABEL_MASTER, canReadRequestDetail, classifyCardLabels, pendingConfirmationIds, planCardMembers, resolveBoardLabels, type TrelloBoardFacts } from '@gm/domain';
 import { CommandRejected } from '../../apps/api/src/commands/index';
@@ -42,10 +43,7 @@ async function call(who: string, method: 'GET' | 'POST', path: string, body?: un
 }
 const admin = (type: string, payload: Record<string, unknown>, who = ADMIN, commandId = randomUUID()) =>
   call(who, 'POST', '/api/admin/commands', { command_id: commandId, type, payload });
-const registry = async () => (await call(ADMIN, 'GET', '/api/admin/trello')).body as unknown as {
-  boards: { board_id: string; name: string; active: boolean; label_count: number; missing_label_count: number; owner_person_ids: string[] }[];
-  member_bindings: { person_id: string; trello_member_id: string }[];
-};
+const registry = async () => (await call(ADMIN, 'GET', '/api/admin/trello')).body as unknown as AdminTrelloView;
 const fullMap = () => Object.fromEntries(LABEL_MASTER.map((label, index) => [label.code, lid(index + 1)]));
 
 beforeAll(async () => {
@@ -104,12 +102,12 @@ describe('boards and label maps', () => {
   it('registers a board, stores its label-ID map, reports how many of the master labels are still missing', async () => {
     expect(await admin('register_board', { board_id: BOARD_A, name: ' GM  Main ' })).toMatchObject({ status: 200, body: { replayed: false, result: { board_id: BOARD_A } } });
     expect((await registry()).boards).toEqual([
-      { board_id: BOARD_A, name: 'GM Main', active: true, label_count: 0, missing_label_count: LABEL_MASTER.length, owner_person_ids: [] },
+      { board_id: BOARD_A, name: 'GM Main', active: true, label_ids: {}, missing_label_count: LABEL_MASTER.length, owner_person_ids: [], updated_at: NOW },
     ]);
     const half = await admin('set_board_label_map', { board_id: BOARD_A, label_ids: { asset_building: lid(1), asset_maintenance: lid(2) } });
     expect(half).toMatchObject({ status: 200, body: { result: { complete: false, missing_label_count: LABEL_MASTER.length - 2 } } });
     expect(await admin('set_board_label_map', { board_id: BOARD_A, label_ids: fullMap() })).toMatchObject({ status: 200, body: { result: { complete: true, missing_label_count: 0 } } });
-    expect((await registry()).boards[0]).toMatchObject({ label_count: LABEL_MASTER.length, missing_label_count: 0 });
+    expect((await registry()).boards[0]).toMatchObject({ label_ids: fullMap(), missing_label_count: 0 });
     expect(await readDoc(harness.db, `trello_boards/${BOARD_A}`)).toMatchObject({ name: 'GM Main', active: true, created_at: NOW });
   });
 
@@ -157,13 +155,61 @@ describe('the default board of a creator (D-TP-30)', () => {
   });
 });
 
+describe('U09 — kept from what someone else just changed', () => {
+  it('a label map or owners read before another change are refused; read again they are saved', async () => {
+    await admin('register_board', { board_id: BOARD_A, name: 'GM Main' });
+    const read = (await registry()).boards[0]!.updated_at;
+    harness.setNow(NOW + 1000);
+    expect(await admin('set_board_label_map', { board_id: BOARD_A, label_ids: { asset_building: lid(1) }, expected_updated_at: read })).toMatchObject({ status: 200 });
+    for (const [type, over] of [['set_board_label_map', { label_ids: {} }], ['set_board_owners', { owner_person_ids: [GM] }]] as const) {
+      expect(await admin(type, { board_id: BOARD_A, ...over, expected_updated_at: read })).toEqual({ status: 409, body: { error: 'BOARD_CHANGED' } });
+    }
+    const latest = (await registry()).boards[0]!;
+    expect(latest).toMatchObject({ label_ids: { asset_building: lid(1) }, owner_person_ids: [], updated_at: NOW + 1000 });
+    expect(await admin('set_board_owners', { board_id: BOARD_A, owner_person_ids: [GM], expected_updated_at: latest.updated_at })).toMatchObject({ status: 200 });
+  });
+
+  it('a board gets another name, never one that is taken; its labels stay', async () => {
+    await admin('register_board', { board_id: BOARD_A, name: 'GM Main' });
+    await admin('register_board', { board_id: BOARD_B, name: 'GM Second' });
+    await admin('set_board_label_map', { board_id: BOARD_A, label_ids: fullMap() });
+    expect(await admin('rename_board', { board_id: BOARD_A, name: 'gm second' })).toMatchObject({ status: 422, body: { error: 'BOARD_NAME_TAKEN' } });
+    expect(await admin('rename_board', { board_id: BOARD_A, name: 'GM Office' }, GM)).toEqual({ status: 403, body: { error: 'GM_ADMIN_ONLY' } });
+    expect(await admin('rename_board', { board_id: BOARD_A, name: 'GM Office' })).toMatchObject({ status: 200, body: { result: { board_id: BOARD_A } } });
+    expect((await registry()).boards.map((board) => [board.name, board.missing_label_count])).toEqual([['GM Office', 0], ['GM Second', LABEL_MASTER.length]]);
+  });
+});
+
+describe('U09 — who still cannot read a confidential job (D-TP-29)', () => {
+  const job = (id: string, over: Record<string, unknown> = {}) =>
+    harness.db.doc(`requests/${id}`).set({ request_number: id.toUpperCase(), summary_title: `งาน ${id}`, revision: 3, status: 'in_progress', source: 'web', is_confidential: true, related_person_ids: [STAFF, GM, OUTSIDER], confidential_grant_ids: [OUTSIDER], last_updated_at: NOW, ...over });
+
+  it('lists open confidential jobs with the people who wait: not GMs, not those with the right, not other jobs', async () => {
+    await job('req-u09-a');
+    await job('req-u09-granted', { confidential_grant_ids: [STAFF, OUTSIDER] });
+    await job('req-u09-general', { is_confidential: false });
+    await job('req-u09-done', { status: 'completed' });
+    const view = await registry();
+    expect(view.pending_grants).toEqual([
+      { request_id: 'req-u09-a', request_number: 'REQ-U09-A', summary_title: 'งาน req-u09-a', revision: 3, people: [{ person_id: STAFF, name: 'tp05.staff' }] },
+    ]);
+    expect(view.pending_more).toBe(false);
+    expect((await call(GM, 'GET', '/api/admin/trello')).status).toBe(403);
+  });
+});
+
 describe('Trello member ↔ person (D-TP-10, FU-54)', () => {
   it('binds, rebinds and clears; one member belongs to one person', async () => {
     expect(await admin('set_person_trello_member', { person_id: GM, trello_member_id: MEMBER_1 })).toMatchObject({ status: 200, body: { result: { person_id: GM, trello_member_id: MEMBER_1 } } });
     expect(await admin('set_person_trello_member', { person_id: STAFF, trello_member_id: MEMBER_1 })).toMatchObject({ status: 422, body: { error: 'MEMBER_ID_TAKEN' } });
     expect(await admin('set_person_trello_member', { person_id: GM, trello_member_id: MEMBER_2 })).toMatchObject({ status: 200 });
     expect(await admin('set_person_trello_member', { person_id: STAFF, trello_member_id: MEMBER_1 })).toMatchObject({ status: 200 });
-    expect((await registry()).member_bindings).toEqual(expect.arrayContaining([{ person_id: GM, trello_member_id: MEMBER_2 }, { person_id: STAFF, trello_member_id: MEMBER_1 }]));
+    // The GM team, bound or not, and whoever else is bound.
+    expect((await registry()).people).toEqual([
+      { person_id: ADMIN, name: 'tp05.admin', is_gm: true, active: true },
+      { person_id: GM, name: 'tp05.gm', is_gm: true, active: true, trello_member_id: MEMBER_2 },
+      { person_id: STAFF, name: 'tp05.staff', is_gm: false, active: true, trello_member_id: MEMBER_1 },
+    ]);
     expect(await admin('set_person_trello_member', { person_id: STAFF })).toMatchObject({ status: 200, body: { result: { person_id: STAFF } } });
     expect((await readDoc(harness.db, `people/${STAFF}`))?.trello_member_id).toBeUndefined();
     expect(await admin('set_person_trello_member', { person_id: 'nobody@tdfb.co', trello_member_id: MEMBER_1 })).toMatchObject({ status: 404, body: { error: 'PERSON_NOT_FOUND' } });

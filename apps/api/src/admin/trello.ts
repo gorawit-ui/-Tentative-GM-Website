@@ -9,6 +9,7 @@ import {
   planBoardLabelMap,
   planBoardOwners,
   planBoardRegistration,
+  planBoardRename,
   planMemberBinding,
   type TrelloBoardFacts,
 } from '@gm/domain';
@@ -43,9 +44,14 @@ async function allBoards(transaction: CommandTransaction): Promise<readonly Trel
   return rows.map((row) => boardFactsOf(row.id, row.data)).filter((board): board is TrelloBoardFacts => board !== undefined);
 }
 
+/** U09: both lists are replaced whole, so a page that read the board before another change must read it again. */
+function requireAsRead(stored: StoredData, expected: number | undefined): void {
+  if (expected !== undefined && stored.updated_at !== expected) throw new CommandRejected('BOARD_CHANGED', 'The board changed since it was read');
+}
+
 export async function runTrelloCommand(
   transaction: CommandTransaction,
-  command: Extract<AdminCommand, { type: 'register_board' | 'set_board_label_map' | 'set_board_active' | 'set_board_owners' | 'set_person_trello_member' }>,
+  command: Extract<AdminCommand, { type: 'register_board' | 'rename_board' | 'set_board_label_map' | 'set_board_active' | 'set_board_owners' | 'set_person_trello_member' }>,
   now: Instant,
 ): Promise<Readonly<Record<string, unknown>>> {
   switch (command.type) {
@@ -55,11 +61,18 @@ export async function runTrelloCommand(
       transaction.set(boardPath(planned.boardId), { name: planned.name, active: true, label_ids: {}, owner_person_ids: [], created_at: now, updated_at: now });
       return { board_id: planned.boardId };
     }
+    case 'rename_board': {
+      const { board_id: boardId, name } = command.payload;
+      const planned = planBoardRename(await allBoards(transaction), { boardId, name });
+      transaction.update(boardPath(boardId), { name: planned.name, updated_at: now });
+      return { board_id: boardId };
+    }
     case 'set_board_label_map': {
       const { board_id: boardId } = command.payload;
       const stored = await transaction.get(boardPath(boardId));
       const board = boardFactsOf(boardId, stored);
       if (board === undefined || stored === undefined) throw new CommandRejected('BOARD_NOT_FOUND', 'No such board');
+      requireAsRead(stored, command.payload.expected_updated_at);
       const planned = planBoardLabelMap(board, command.payload.label_ids);
       transaction.set(boardPath(boardId), { ...stored, label_ids: planned.labelIds, updated_at: now });
       return { board_id: boardId, complete: planned.complete, missing_label_count: planned.missingCodes.length };
@@ -78,6 +91,7 @@ export async function runTrelloCommand(
       const people = await Promise.all(owners.map((personId) => transaction.get(`people/${personId}`)));
       if (people.some((person) => person === undefined)) throw new CommandRejected('PERSON_NOT_FOUND', 'An owner is not on the people list');
       const stored = (await transaction.get(boardPath(boardId)))!;
+      requireAsRead(stored, command.payload.expected_updated_at);
       transaction.set(boardPath(boardId), { ...stored, owner_person_ids: [...owners], updated_at: now });
       return { board_id: boardId, owner_person_ids: [...owners] };
     }
@@ -97,16 +111,4 @@ export async function runTrelloCommand(
       return { person_id: personId, ...(planned.trelloMemberId === undefined ? {} : { trello_member_id: planned.trelloMemberId }) };
     }
   }
-}
-
-export interface TrelloRegistryView {
-  readonly boards: readonly {
-    readonly board_id: string;
-    readonly name: string;
-    readonly active: boolean;
-    readonly label_count: number;
-    readonly missing_label_count: number;
-    readonly owner_person_ids: readonly string[];
-  }[];
-  readonly member_bindings: readonly { readonly person_id: string; readonly trello_member_id: string }[];
 }

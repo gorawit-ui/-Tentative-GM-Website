@@ -10,6 +10,7 @@ import {
   planBoardLabelMap,
   planBoardOwners,
   planBoardRegistration,
+  planBoardRename,
   planCardMembers,
   planMemberBinding,
   resolveBoardLabels,
@@ -40,6 +41,21 @@ describe('planBoardRegistration', () => {
   it('the same board twice, or two boards with one name, is refused', () => {
     expect(() => planBoardRegistration([board()], { boardId: BOARD_A, name: 'Other' })).toThrow(expect.objectContaining({ code: 'BOARD_EXISTS' }));
     expect(() => planBoardRegistration([board()], { boardId: BOARD_B, name: ' gm main ' })).toThrow(expect.objectContaining({ code: 'BOARD_NAME_TAKEN' }));
+  });
+});
+
+describe('planBoardRename (U09)', () => {
+  const other = board({ boardId: BOARD_B, name: 'GM Second' });
+  it('gives a board another name; its own name in other spacing or case is fine', () => {
+    expect(planBoardRename([board(), other], { boardId: BOARD_A, name: ' GM  Office ' })).toEqual({ name: 'GM Office' });
+    expect(planBoardRename([board(), other], { boardId: BOARD_A, name: 'gm main' })).toEqual({ name: 'gm main' });
+  });
+  it.each([
+    ['another board’s name', { boardId: BOARD_A, name: 'gm second' }, 'BOARD_NAME_TAKEN'],
+    ['no name', { boardId: BOARD_A, name: ' ' }, 'BOARD_NAME_INVALID'],
+    ['a board that is not registered', { boardId: 'c1b2c3d4e5f6a7b8c9d0e1f2', name: 'X' }, 'BOARD_NOT_FOUND'],
+  ])('%s is refused', (_label, input, code) => {
+    expect(() => planBoardRename([board(), other], input)).toThrow(expect.objectContaining({ code }));
   });
 });
 

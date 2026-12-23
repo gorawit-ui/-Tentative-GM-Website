@@ -173,3 +173,30 @@
   .gm-sla-fields { grid-template-columns: auto 5.5rem repeat(3, minmax(0, 1fr)); }
   .gm-sla-fields > .gm-check { grid-column: auto; }
 }
+
+/* U09 — the Trello registry. */
+.gm-trello-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--gm-space-3); }
+.gm-trello-boards > li { align-content: start; }
+.gm-trello-boards h3 { font-weight: var(--gm-font-weight-semibold); overflow-wrap: anywhere; }
+.gm-trello-id { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: var(--gm-font-size-caption); overflow-wrap: anywhere; }
+.gm-field .gm-input.gm-trello-id { font-size: var(--gm-font-size-body); }
+.gm-trello-missing > summary, .gm-trello-file summary { min-height: var(--gm-touch-min); padding-block: var(--gm-space-2); cursor: pointer; }
+.gm-trello-file { padding: var(--gm-space-3); background: rgb(var(--gm-surface-muted)); border-radius: var(--gm-radius-card); }
+.gm-trello-file [role="status"]:empty, .gm-field > .gm-error:empty { display: none; }
+.gm-trello-labels { display: grid; gap: var(--gm-space-4); min-width: 0; margin: 0; padding: 0; border: 0; }
+.gm-trello-labels > legend, .gm-trello-people > legend { padding: 0 0 var(--gm-space-3); font-weight: var(--gm-font-weight-semibold); }
+.gm-trello-labels .gm-field > label { overflow-wrap: anywhere; }
+.gm-trello-labels .gm-field > p { font-size: var(--gm-font-size-caption); }
+.gm-trello-labels .gm-admin-muted { font-size: var(--gm-font-size-caption); font-weight: var(--gm-font-weight-regular); }
+.gm-trello-people { display: grid; gap: var(--gm-space-2); min-width: 0; margin: 0; padding: 0; border: 0; }
+.gm-trello-people .gm-check { overflow-wrap: anywhere; }
+.gm-trello-people .gm-check:has(input:disabled) { color: rgb(var(--gm-text-muted)); background: rgb(var(--gm-surface-muted)); }
+.gm-trello-changes { display: grid; gap: var(--gm-space-2); margin: 0; padding: 0; list-style: none; }
+.gm-trello-changes > li { display: grid; padding-bottom: var(--gm-space-2); border-bottom: 1px solid rgb(var(--gm-border)); overflow-wrap: anywhere; }
+.gm-trello-found { display: grid; gap: var(--gm-space-2); margin: 0; padding: 0; list-style: none; }
+.gm-trello-found .gm-btn { display: grid; width: 100%; height: auto; padding-block: var(--gm-space-2); text-align: left; overflow-wrap: anywhere; }
+@media (min-width: 1024px) {
+  .gm-trello-boards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .gm-trello-labels { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  .gm-trello-changes { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--gm-space-5); }
+}

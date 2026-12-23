@@ -131,6 +131,7 @@ const CONFLICT_CODES = new Set([
   'AREA_HAS_QR',
   'HOLIDAY_EXISTS',
   'SLA_POLICY_CHANGED',
+  'BOARD_CHANGED',
   // A10: the last active GM Admin stays; a person already on the list.
   'LAST_GM_ADMIN',
   'PERSON_EXISTS',

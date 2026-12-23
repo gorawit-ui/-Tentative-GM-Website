@@ -301,7 +301,8 @@ describe('every subject × every read/file endpoint matches the API matrix', () 
             for (const item of result.items as Record<string, unknown>[]) expect(Object.keys(item).sort()).toEqual(['display_name', 'person_id', 'presence']);
             break;
           case 'trello_registry':
-            expect(result).toEqual({ boards: [expect.objectContaining({ name: 'GM Main', label_count: 1 })], member_bindings: [] });
+            expect(result).toMatchObject({ boards: [{ name: 'GM Main', missing_label_count: 41, label_ids: { asset_building: 'lbl000001' } }], pending_more: false });
+            for (const person of result.people as Record<string, unknown>[]) expect(Object.keys(person).sort()).toEqual(['active', 'is_gm', 'name', 'person_id']);
             break;
           case 'sla_policies':
             expect((result.policies as { state: string }[]).every((policy) => policy.state === 'not_set')).toBe(true);
