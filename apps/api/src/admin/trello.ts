@@ -52,7 +52,9 @@ export async function runTrelloCommand(
       if (board === undefined || stored === undefined) throw new CommandRejected('BOARD_NOT_FOUND', 'No such board');
       requireAsRead(stored, command.payload.expected_updated_at);
       const planned = planBoardLabelMap(board, command.payload.label_ids);
-      transaction.set(boardPath(boardId), { ...stored, label_ids: planned.labelIds, updated_at: now });
+      // Y03: the Admin has looked at what was renamed or deleted on Trello.
+      const { label_alerts: _alerts, ...rest } = stored;
+      transaction.set(boardPath(boardId), { ...rest, label_ids: planned.labelIds, updated_at: now });
       return { board_id: boardId, complete: planned.complete, missing_label_count: planned.missingCodes.length };
     }
     case 'set_board_active': {

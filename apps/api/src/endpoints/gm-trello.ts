@@ -4,7 +4,7 @@
 // Board names and whose default they are; no card, label or member ID.
 import { joinRequestRecord, type GmBoardsView, type GmRequestDetailDocument, type JobCardViewState, type JobTrelloView, type RequestDocument } from '@gm/contracts';
 import { isGm, planJobCards, type BoardBlock, type TrelloBoardFacts } from '@gm/domain';
-import { MAX_BOARDS, TRELLO_BOARDS, boardFactsOf, jobCardsInput, syncsToTrello, trelloLinkOf, trelloLinkPath, trelloSyncJobPath } from '../commands/trello-links';
+import { MAX_BOARDS, TRELLO_BOARDS, boardFactsOf, cardWaits, jobCardsInput, syncsToTrello, trelloLinkOf, trelloLinkPath, trelloSyncJobPath } from '../commands/trello-links';
 import { fromStored } from '../firestore/admin-store';
 import { authenticate, guarded } from './authenticate';
 import type { ApiDeps } from './deps';
@@ -38,7 +38,7 @@ export async function jobTrello(deps: Pick<ApiDeps, 'db'>, requestId: string, re
   const state = job?.get('state');
   return {
     cards: [
-      ...plan.cards.map(({ boardId }): JobTrelloView['cards'][number] => ({ board_id: boardId, board_name: nameOf(boardId), state: link.cards[boardId]?.state === 'live' ? 'on_board' : 'planned' })),
+      ...plan.cards.map(({ boardId }): JobTrelloView['cards'][number] => ({ board_id: boardId, board_name: nameOf(boardId), state: link.cards[boardId]?.state === 'live' ? 'on_board' : 'planned', ...(link.cards[boardId]?.state === 'live' ? cardWaits(link.cards[boardId]!) : {}) })),
       ...plan.blocked.map(({ boardId, reason }) => ({ board_id: boardId, board_name: nameOf(boardId), state: BLOCKED[reason] })),
     ],
     sync: state === 'scheduled' ? 'waiting' : state === 'failed' ? 'failed' : 'done',

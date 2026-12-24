@@ -16,10 +16,14 @@ import { readSlaPolicies } from '../admin/sla';
 import {
   CommandRejected,
   executeCommand,
+  isSignedByTrello,
+  readTrelloAction,
+  receiveTrelloAction,
   type CommandStore,
   type MaintenanceCatalog,
   type PeopleDirectory,
   type RoutingDirectory,
+  type TrelloWebhookConfig,
 } from '../commands/index';
 import {
   ApiError,
@@ -78,6 +82,8 @@ export interface HttpDeps {
   readonly newQrId?: () => string;
   /** TP03 (D-TP-18): absent = DEFAULT_FEATURES (repair intake off). */
   readonly features?: FeatureFlags;
+  /** Y03: absent = Trello has no address to call here. */
+  readonly trelloWebhook?: TrelloWebhookConfig;
 }
 
 
@@ -89,13 +95,16 @@ type Reply = { readonly status: number; readonly body?: unknown; readonly header
 type Handler = (context: {
   readonly token: string | undefined;
   readonly body: () => Promise<Record<string, unknown>>;
+  /** Y03: the body as it came, for a caller who signs it. Not with `body`. */
+  readonly raw: () => Promise<Buffer>;
+  readonly header: (name: string) => string | undefined;
   readonly params: readonly string[];
   readonly query: URLSearchParams;
 }) => Promise<Reply>;
 
 interface Route {
   readonly name: string;
-  readonly method: 'GET' | 'POST';
+  readonly method: 'GET' | 'POST' | 'HEAD';
   readonly pattern: RegExp;
   readonly handle: Handler;
   /** A10: a larger body for the people import (mapped rows of the whole staff list). */
@@ -104,6 +113,8 @@ interface Route {
 
 /** A10: up to MAX_IMPORT_ROWS mapped rows. */
 const PEOPLE_IMPORT_MAX_BODY_BYTES = 1024 * 1024;
+/** Y03: Trello sends the whole action; more than that is not Trello's. */
+const TRELLO_WEBHOOK_MAX_BODY_BYTES = 512 * 1024;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
 const SEGMENT = '([^/]+)';
@@ -164,7 +175,7 @@ function stringField(body: Record<string, unknown>, key: string): string {
   return value;
 }
 
-async function readJson(request: IncomingMessage, limit: number): Promise<Record<string, unknown>> {
+async function readRaw(request: IncomingMessage, limit: number): Promise<Buffer> {
   const chunks: Buffer[] = [];
   let size = 0;
   for await (const chunk of request) {
@@ -173,9 +184,13 @@ async function readJson(request: IncomingMessage, limit: number): Promise<Record
     if (size > limit) throw new ApiError(413, 'BODY_TOO_LARGE');
     chunks.push(buffer);
   }
+  return Buffer.concat(chunks);
+}
+
+function parseJson(raw: Buffer): Record<string, unknown> {
   let parsed: unknown;
   try {
-    parsed = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+    parsed = JSON.parse(raw.toString('utf8'));
   } catch {
     throw new ApiError(400, 'BODY_INVALID');
   }
@@ -185,6 +200,28 @@ async function readJson(request: IncomingMessage, limit: number): Promise<Record
 
 const actorOf = (caller: Caller) => ({ personId: caller.viewer.personId, role: caller.viewer.role });
 
+/** Y03: no sign-in — Trello proves itself with its signature over the raw body, checked before anything is read of it. */
+function trelloRoutes(deps: HttpDeps, config: TrelloWebhookConfig): readonly Route[] {
+  const pattern = /^\/api\/trello\/webhook$/;
+  return [
+    // Trello asks once whether somebody is there, when the webhook is made.
+    { name: 'trello.webhook_check', method: 'HEAD', pattern, handle: async () => ({ status: 200 }) },
+    {
+      name: 'trello.webhook',
+      method: 'POST',
+      pattern,
+      maxBodyBytes: TRELLO_WEBHOOK_MAX_BODY_BYTES,
+      async handle({ raw, header }) {
+        const body = await raw();
+        if (!isSignedByTrello(config, body, header('x-trello-webhook'))) throw new ApiError(401, 'SIGNATURE_INVALID');
+        const action = readTrelloAction(parseJson(body));
+        // Anything but an answer in time makes Trello send it again; a failure to store it should.
+        return { status: 200, body: { result: action === undefined ? 'ignored' : await receiveTrelloAction(deps.commandStore, action, deps.api.now()) } };
+      },
+    },
+  ];
+}
+
 function routes(deps: HttpDeps): readonly Route[] {
   const { api } = deps;
   const features = deps.features ?? DEFAULT_FEATURES;
@@ -193,7 +230,9 @@ function routes(deps: HttpDeps): readonly Route[] {
     if (!features.repairIntake) throw new ApiError(404, 'FEATURE_DISABLED');
   };
   const publicContacts = publicContactSource(api);
+  const { trelloWebhook } = deps;
   return [
+    ...(trelloWebhook === undefined ? [] : trelloRoutes(deps, trelloWebhook)),
     {
       // A09 / A1.3: the login page's contact box — no sign-in, no token read (the safe subset only).
       name: 'public.contact',
@@ -613,7 +652,9 @@ export function createApiHandler(deps: HttpDeps): (request: IncomingMessage, res
               token: bearer(request.headers.authorization),
               params: found.match!.slice(1),
               query: new URL(request.url ?? '/', 'http://localhost').searchParams,
-              body: () => (cached ??= readJson(request, routeLimit)),
+              body: () => (cached ??= readRaw(request, routeLimit).then(parseJson)),
+              raw: () => readRaw(request, routeLimit),
+              header: (name) => [request.headers[name]].flat()[0],
             });
           }
         }

@@ -2,6 +2,7 @@
 // Admin pages. Counts and codes only on the health page: never who a notice was for (FU-25).
 import type { Priority, TopicCode } from '@gm/domain';
 import type { Instant } from '@gm/time';
+import type { CardWaitsView } from './job-page';
 import type { SlaTargetDocument } from './sla';
 
 export interface AdminLocationView {
@@ -89,7 +90,17 @@ export interface AdminTrelloBoardView {
   readonly owner_person_ids: readonly string[];
   /** Y02: the “OSS Inbox” list; absent = OSS makes no card on this board. */
   readonly inbox_list_id?: string;
+  /** Y03: matched labels somebody renamed or deleted on Trello since the matching was saved. */
+  readonly label_alerts: readonly { readonly code: string; readonly alert: 'changed' | 'deleted' }[];
   readonly updated_at?: Instant;
+}
+
+/** Y03: a job with something on a card that waits for people (`CardWaitsView`). */
+export interface AdminTrelloAttentionView {
+  readonly request_id: string;
+  readonly request_number: string;
+  readonly summary_title: string;
+  readonly cards: readonly ({ readonly board_name: string } & CardWaitsView)[];
 }
 
 /** The GM team, whoever is bound to a Trello member, and the boards' owners. */
@@ -116,4 +127,6 @@ export interface AdminTrelloView {
   readonly pending_grants: readonly AdminPendingGrantView[];
   /** There are more open confidential jobs than were looked at. */
   readonly pending_more: boolean;
+  readonly attention: readonly AdminTrelloAttentionView[];
+  readonly attention_more: boolean;
 }

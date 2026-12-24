@@ -25,6 +25,12 @@ describe('commands retention (D-S08-6)', () => {
   });
 });
 
+describe('integration_inbox retention (Y03)', () => {
+  it('goes by itself, like the commands', () => {
+    expect(indexes.fieldOverrides).toContainEqual({ collectionGroup: 'integration_inbox', fieldPath: 'expire_at', ttl: true, indexes: [] });
+  });
+});
+
 describe('outbox retention (D-A11-6)', () => {
   it('90 days, on the same expire_at field', () => {
     expect(OUTBOX_RETENTION_MS).toBe(90 * 24 * 60 * 60 * 1000);

@@ -185,11 +185,11 @@ const RELEASED_STATUSES: readonly RequestStatus[] = OPEN_STATUSES;
  */
 export function releaseAssignment<S extends LifecycleState>(
   state: S,
-  command: { readonly personId: string; readonly now: Instant },
+  command: { readonly personId: string; readonly now: Instant; /** Why, when it is not the Admin who switched them off. */ readonly reason?: string | undefined },
 ): LifecycleResult<S> | undefined {
   if (!ownerIds(state).includes(command.personId) || !RELEASED_STATUSES.includes(state.status)) return undefined;
   const { assigneeId: previousAssigneeId, handlerId, ...rest } = state;
-  const event = { at: command.now, actorId: 'system', reason: 'ASSIGNEE_INACTIVE' };
+  const event = { at: command.now, actorId: 'system', reason: command.reason ?? 'ASSIGNEE_INACTIVE' };
   if (handlerId === command.personId) return { state: { ...rest, assigneeId: previousAssigneeId } as S, event: { kind: 'delegated', ...event, previousHandlerId: handlerId } };
   if (handlerId !== undefined) return { state: { ...rest, assigneeId: handlerId } as S, event: { kind: 'assigned', ...event, assigneeId: handlerId, previousAssigneeId: command.personId } };
   return {

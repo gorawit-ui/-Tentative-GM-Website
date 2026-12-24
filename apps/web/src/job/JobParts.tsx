@@ -201,7 +201,8 @@ function Event({ event }: { readonly event: JobEventView }) {
     <li data-testid="job-event" data-kind={event.kind}>
       <span className="gm-job-when">{formatThaiDateTime(event.at)}</span>
       <span>
-        <strong>{event.by ?? 'ระบบ'}</strong> {eventWords(event)}
+        <strong>{event.by ?? (event.from_trello === true ? 'สมาชิกบน Trello' : 'ระบบ')}</strong> {eventWords(event)}
+        {event.from_trello === true && ' (จาก Trello)'}
       </span>
       {event.text !== undefined && <p className="gm-job-quote">{event.text}</p>}
       {event.gm_text !== undefined && <p className="gm-job-quote">{event.gm_text}</p>}

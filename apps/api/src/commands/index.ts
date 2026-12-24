@@ -41,11 +41,19 @@ export {
   allBoards,
   jobCardsInput,
   syncsToTrello,
+  cardWaits,
   trelloLinkOf,
   trelloLinkPath,
+  labelAlertsOf,
+  needsAttention,
+  trelloCardPath,
+  type LabelAlert,
   type StoredCard,
+  type StoredConflict,
   type TrelloLink,
 } from './trello-links';
+export { takeIncoming, type IncomingOutcome } from './trello-incoming';
+export { isSignedByTrello, readTrelloAction, receiveTrelloAction, trelloSignature, type TrelloWebhookConfig } from './trello-webhook';
 export { commandFingerprint } from './fingerprint';
 export { OUTBOX_HEADS_COLLECTION, STATUS_NOTICE_KINDS, WAITING_PARTY_NOTICE_KINDS, latestStatusRevision, outboxHeadAfter, outboxHeadKey } from './outbox';
 export type { CommandStore, CommandTransaction, StoredData } from './transaction-port';

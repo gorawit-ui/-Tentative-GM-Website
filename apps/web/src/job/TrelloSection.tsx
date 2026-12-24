@@ -1,6 +1,7 @@
 // Y02 (D-TP-52) — the Trello cards of a job, for GM: one per board of its owners, why one is missing, and the word a
-// GM gives before a confidential job gets a card on a second board. A job in OSS never waits for any of this.
+// GM gives before a confidential job gets a card on a second board. Y03: what was changed on a card and is not in the job. A job in OSS never waits for any of this.
 import type { JobCardViewState, JobDetailView, JobTrelloView } from '@gm/contracts';
+import { trelloWaits } from './trello-waits';
 import { Problem, Section, usePageCommand } from './JobParts';
 
 const STATES: Readonly<Record<Exclude<JobCardViewState, 'planned'>, string>> = {
@@ -21,7 +22,7 @@ const PLANNED: Readonly<Record<JobTrelloView['sync'], string>> = {
 /** What is said of the job as a whole; nothing when the cards say it all. */
 function overall({ cards, sync, no_board: noBoard }: JobTrelloView): string | undefined {
   if (sync === 'failed') return 'ส่งไป Trello ไม่สำเร็จหลังลองครบทุกครั้ง งานในระบบนี้ไม่กระทบ ระบบจะลองใหม่เมื่องานนี้เปลี่ยนอีกครั้ง';
-  if (sync === 'waiting' && cards.some((card) => card.state === 'on_board')) return 'มีการเปลี่ยนแปลงที่รอส่งไป Trello';
+  if (sync === 'waiting' && cards.some((card) => card.state === 'on_board')) return 'มีการเปลี่ยนแปลงที่รอซิงก์กับ Trello';
   if (cards.length > 0) return undefined;
   return noBoard ? 'ยังไม่มีการ์ด เพราะผู้รับผิดชอบยังไม่มีบอร์ด Trello ในระบบ' : 'งานนี้ไม่มีการ์ดบน Trello';
 }
@@ -38,6 +39,11 @@ export function TrelloSection({ view, trello, onSaved }: { readonly view: JobDet
             <li key={card.board_id} data-testid="job-card-board" data-state={card.state}>
               <strong>{card.board_name}</strong>
               <span>{card.state === 'planned' ? PLANNED[trello.sync] : STATES[card.state]}</span>
+              {trelloWaits(card).map((line) => (
+                <p key={line} className="gm-notice gm-notice--warning" data-testid="card-waits">
+                  {line}
+                </p>
+              ))}
               {card.state === 'needs_confirmation' && (
                 <>
                   <span className="gm-job-when">ทุกคนบนบอร์ดจะเห็นว่ามีงานนี้ แต่เห็นแค่ “งานภายใน” กับเลขงาน ไม่เห็นชื่อเรื่องหรือรายละเอียด</span>

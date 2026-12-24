@@ -36,3 +36,15 @@ export function parseTrelloSync(raw: string | undefined, onEmulators: boolean): 
   if (on && !onEmulators) throw new Error('GM_TRELLO_SYNC=on needs the Trello adapter (Y05)');
   return on;
 }
+
+/**
+ * Y03: where Trello calls when a card changes, and the secret it signs with. Both or neither; without them there is
+ * no such address. Until Y05 only on the emulators, with made-up values.
+ */
+export function parseTrelloWebhook(raw: { readonly secret: string | undefined; readonly callbackUrl: string | undefined }, on: { readonly emulators: boolean; readonly trelloSync: boolean }): { readonly secret: string; readonly callbackUrl: string } | undefined {
+  const [secret, callbackUrl] = [raw.secret?.trim() ?? '', raw.callbackUrl?.trim() ?? ''];
+  if (secret === '' && callbackUrl === '') return undefined;
+  if (secret === '' || callbackUrl === '') throw new Error('GM_TRELLO_WEBHOOK_SECRET and GM_TRELLO_WEBHOOK_URL go together');
+  if (!on.emulators || !on.trelloSync) throw new Error('GM_TRELLO_WEBHOOK_URL needs GM_TRELLO_SYNC=on and the Trello adapter (Y05)');
+  return { secret, callbackUrl };
+}

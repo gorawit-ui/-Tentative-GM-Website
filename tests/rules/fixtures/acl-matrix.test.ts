@@ -102,6 +102,7 @@ describe('ACL matrix — shape', () => {
       'board_counters',
       'trello_boards',
       'trello_links',
+      'trello_cards',
       'gm_seen',
       'unknown_collection',
     ]) {

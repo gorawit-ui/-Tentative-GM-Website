@@ -155,6 +155,7 @@ export type {
   AdminTrelloBoardView,
   AdminPendingGrantView,
   AdminTrelloPersonView,
+  AdminTrelloAttentionView,
   AdminTrelloView,
   AdminTickView,
 } from './admin-views';
@@ -207,6 +208,7 @@ export {
   type JobNoticeView,
   type JobPageView,
   type JobTrelloView,
+  type CardWaitsView,
   type JobWaitView,
 } from './job-page';
 export { VIEWER_JOB_FIELDS, toViewerJobDocument, viewerDisclosureOf, type ViewerJobDocument } from './viewer-jobs';

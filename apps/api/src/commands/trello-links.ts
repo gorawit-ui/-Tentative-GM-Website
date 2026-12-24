@@ -3,8 +3,8 @@
 // per board with the card's ID and what OSS last wrote there. Nothing here talks to Trello: the transaction that
 // changes a job stores `scheduled_work/trello_sync-{id}`, one per job however often it changes, and the worker
 // does the rest from the job as it is then. Trello being down therefore never touches a command.
-import type { RequestRecord } from '@gm/contracts';
-import { boardProblem, isGm, planJobCards, type Actor, type JobCardLink, type JobCardsInput, type SentCard, type TrelloBoardFacts } from '@gm/domain';
+import type { CardWaitsView, RequestRecord } from '@gm/contracts';
+import { boardProblem, isGm, planJobCards, type Actor, type CardField, type CardProblem, type JobCardLink, type JobCardsInput, type SeenCard, type SentCard, type TrelloBoardFacts } from '@gm/domain';
 import type { Instant } from '@gm/time';
 import { CommandRejected, type CommandResult, type RoutingDirectory } from './execute-command';
 import { loadRequest, type RecordTransaction } from './request-change';
@@ -17,6 +17,10 @@ export const MAX_BOARDS = 20;
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 
+/** Y03: what became of a board's matched labels on Trello itself, until the Admin saves the matching again. */
+export type LabelAlert = 'changed' | 'deleted';
+export const labelAlertsOf = (data: StoredData): Readonly<Record<string, LabelAlert>> => (isRecord(data.label_alerts) ? (data.label_alerts as Record<string, LabelAlert>) : {});
+
 export const boardFactsOf = (id: string, data: StoredData | undefined): TrelloBoardFacts | undefined =>
   data === undefined
     ? undefined
@@ -24,7 +28,8 @@ export const boardFactsOf = (id: string, data: StoredData | undefined): TrelloBo
         boardId: id,
         name: String(data.name ?? ''),
         active: data.active !== false,
-        labelIds: isRecord(data.label_ids) ? (Object.fromEntries(Object.entries(data.label_ids).filter(([, value]) => typeof value === 'string')) as Record<string, string>) : {},
+        // Y03: a label deleted on Trello is matched to nothing until the Admin matches it again.
+        labelIds: isRecord(data.label_ids) ? (Object.fromEntries(Object.entries(data.label_ids).filter(([code, value]) => typeof value === 'string' && labelAlertsOf(data)[code] !== 'deleted')) as Record<string, string>) : {},
         ownerPersonIds: Array.isArray(data.owner_person_ids) ? data.owner_person_ids.filter((value): value is string => typeof value === 'string') : [],
         ...(typeof data.inbox_list_id === 'string' ? { inboxListId: data.inbox_list_id } : {}),
       };
@@ -52,7 +57,46 @@ export interface StoredCard {
   readonly details_asked?: true;
   /** What Trello did not take although the rest was written (`TRELLO_…`). */
   readonly refused?: string;
+  // Y03, the way back.
+  /** What was on the card when it was last looked at; the difference is what people did since. */
+  readonly seen?: SeenCard;
+  /** The job's revision when `sent` was written. */
+  readonly revision?: number;
+  /** What the webhook said was changed since the card was last read (`card` = it was moved or deleted): by whom, when. */
+  readonly touched?: Readonly<Partial<Record<TouchedField, StoredTouch>>>;
+  /** Steps of the job that were done on this very card: it is not told of them. */
+  readonly own_revisions?: readonly number[];
+  /** Labels or a name that cannot be read (D-TP-5): what they say waits. */
+  readonly problems?: readonly CardProblem[];
+  /** Changes the job could not follow, by reason; they stay on the card for people to settle. */
+  readonly conflicts?: readonly StoredConflict[];
+  /** Members on the card nobody is bound to. */
+  readonly unmapped_members?: number;
 }
+
+export type TouchedField = CardField | 'card';
+export interface StoredTouch {
+  readonly at: Instant;
+  readonly member_id?: string;
+}
+export interface StoredConflict {
+  readonly field: CardField;
+  readonly code: string;
+  readonly at: Instant;
+}
+
+/** Y03: which job a card is of, so a webhook finds it. API and worker only. */
+export const trelloCardPath = (cardId: string): string => `trello_cards/${cardId}`;
+
+export const cardWaits = ({ problems = [], conflicts = [], unmapped_members: unmapped = 0 }: StoredCard): CardWaitsView => ({
+  ...(problems.length === 0 ? {} : { problems }),
+  ...(conflicts.length === 0 ? {} : { waiting: conflicts.map(({ field, code }) => ({ field, code })) }),
+  ...(unmapped === 0 ? {} : { unknown_members: unmapped }),
+});
+
+/** For the Admin's list: something on a card waits for a person. */
+export const needsAttention = (cards: TrelloLink['cards']): boolean =>
+  Object.values(cards).some((card) => card.state === 'live' && Object.keys(cardWaits(card)).length > 0);
 
 export interface TrelloLink {
   readonly chosen?: { readonly board_id: string; readonly assignee_id?: string };

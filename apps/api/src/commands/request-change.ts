@@ -8,7 +8,7 @@
 //   of newly related people, focus release (D-S07-6), caller documents (auto-close job, waiting
 //   interval), the outbox, (D-A06-6) the latest status notice per recipient and (A05) the request's
 //   stale check (`scheduled_work/stale-{id}`), (M01) how its SLA stands after the change (sla.ts),
-//   (Y02) the sync of its Trello cards (trello-links.ts), and (M06) when what was typed about a technician goes (technician-purge.ts).
+//   (Y02) the sync of its Trello cards (trello-links.ts; Y03: not of a change that came from there), and (M06) when what was typed about a technician goes (technician-purge.ts).
 import {
   buildRequestProjections,
   canonicalJson,
@@ -92,8 +92,9 @@ export function historyPath(requestId: string, revision: number): string {
 
 /** `gm_history/r{revision}`: what only GM read (Part 6 §6.4: through the API), e.g. D-A04-8. */
 export function gmHistoryPath(requestId: string, revision: number): string {
-  return `${REQUESTS_COLLECTION}/${requestId}/gm_history/r${String(revision).padStart(6, '0')}`;
+  return `${gmHistoryPrefix(requestId)}r${String(revision).padStart(6, '0')}`;
 }
+const gmHistoryPrefix = (requestId: string): string => `${REQUESTS_COLLECTION}/${requestId}/gm_history/`;
 
 /** “งานภายใน X รายการ” counts confidential requests not closed or cancelled (D-S09-4). */
 function countsAsInternalOpen(record: RequestRecord): boolean {
@@ -140,8 +141,12 @@ export async function persistChange(
   context: { readonly actorId: string; readonly now: Instant; readonly routing: RoutingFacts; readonly peopleDirectory: PeopleDirectory },
 ): Promise<Persisted> {
   const { requestId, record } = loaded;
-  const { notices } = change;
   const { now, routing } = context;
+  const { fromTrello } = routing;
+  // Y03: whoever did it on Trello; the command itself was run by the system.
+  const actorId = fromTrello === undefined ? context.actorId : (fromTrello.personId ?? 'system');
+  const notices = fromTrello === undefined ? change.notices : change.notices.filter((notice) => notice.data.recipient_id !== fromTrello.personId);
+  const signed = <T extends object>(event: T) => (fromTrello === undefined ? event : { ...event, actor_id: 'system', via: 'trello', ...(fromTrello.personId === undefined ? {} : { trello_actor_id: fromTrello.personId }) });
 
   // Reads.
   const next = await withSla(transaction, { requestId, record, next: change.next, writes: change.extraWrites ?? [], labels: change.labels }, { now, workCalendar: routing.workCalendar });
@@ -154,11 +159,11 @@ export async function persistChange(
   const counter = counterDelta === 0 ? undefined : await transaction.get(BOARD_COUNTER_PATH);
   const visibilityChanged = next.is_confidential !== record.is_confidential;
   const visibility = visibilityChanged ? await transaction.get(PUBLIC_VISIBILITY_PATH) : undefined;
-  const viewers = change.history === undefined && change.commented !== true ? [] : activityViewers(next, context.actorId, next.status !== record.status);
+  const viewers = change.history === undefined && change.commented !== true ? [] : activityViewers(next, actorId, next.status !== record.status);
   const viewerStates = new Map<string, StoredData | undefined>();
   for (const personId of viewers) viewerStates.set(personId, await transaction.get(`user_state/${personId}/requests/${requestId}`));
   // The actor acted on the latest revision, so they have seen everything up to this step (D-A03-5).
-  const actorState = context.actorId === 'system' ? undefined : await transaction.get(`user_state/${context.actorId}/requests/${requestId}`);
+  const actorState = actorId === 'system' ? undefined : await transaction.get(`user_state/${actorId}/requests/${requestId}`);
   const unpinned: { readonly personId: string; readonly stored: StoredData }[] = [];
   for (const member of routing.members) {
     const profile = member.profile;
@@ -190,7 +195,7 @@ export async function persistChange(
   if (JSON.stringify(projections.gmDetail) !== JSON.stringify(splitRequestRecord(record).gmDetail)) {
     transaction.set(`${GM_REQUEST_DETAILS_COLLECTION}/${requestId}`, projections.gmDetail);
   }
-  if (change.history !== undefined) transaction.set(historyPath(requestId, next.revision), change.history);
+  if (change.history !== undefined) transaction.set(historyPath(requestId, next.revision), signed(change.history));
   if (counterDelta !== 0) {
     const previous = typeof counter?.internal_board_count === 'number' ? counter.internal_board_count : 0;
     transaction.set(BOARD_COUNTER_PATH, { internal_board_count: Math.max(0, previous + counterDelta), as_of: now });
@@ -213,7 +218,7 @@ export async function persistChange(
   // A comment names no revision: it says nothing about steps its writer had not opened yet.
   const actorCaughtUp = change.commented !== true || (actorState?.last_seen_activity_seq ?? 0) === (record.activity_seq ?? 0);
   if (actorState !== undefined) {
-    transaction.set(`user_state/${context.actorId}/requests/${requestId}`, {
+    transaction.set(`user_state/${actorId}/requests/${requestId}`, {
       ...actorState,
       activity_seq: next.activity_seq,
       ...(actorCaughtUp ? { last_seen_activity_seq: next.activity_seq } : {}),
@@ -230,8 +235,8 @@ export async function persistChange(
   const purge = technicianPurgeJob(requestId, next, now);
   if (purge !== undefined) transaction.set(technicianPurgeJobPath(requestId), purge);
   // Y02: its Trello cards follow, from the job as it is when the worker gets there.
-  if (routing.trelloSync === true && change.commented !== true && syncsToTrello(next)) transaction.set(trelloSyncJobPath(requestId), trelloSyncJobDocument(requestId, now));
-  for (const write of change.extraWrites ?? []) transaction.set(write.path, write.data);
+  if (routing.trelloSync === true && fromTrello === undefined && change.commented !== true && syncsToTrello(next)) transaction.set(trelloSyncJobPath(requestId), trelloSyncJobDocument(requestId, now));
+  for (const write of change.extraWrites ?? []) transaction.set(write.path, write.path.startsWith(gmHistoryPrefix(requestId)) ? signed(write.data) : write.data);
   for (const notice of notices) transaction.set(`${OUTBOX_COLLECTION}/${notice.id}`, outboxDocument(notice.data));
   if (head !== undefined) transaction.set(headPath, head);
   return {

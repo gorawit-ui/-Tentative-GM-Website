@@ -407,7 +407,23 @@ export {
   type PlannedCard,
   type SentCard,
 } from './trello-sync';
-export { DEFAULT_FEATURES, REPAIR_INTAKE_ADMIN_SECTIONS, REPAIR_INTAKE_AREAS, parseFeatureFlag, parseTrelloSync, type FeatureFlags } from './features';
+export {
+  afterStep,
+  cardProblems,
+  fieldsChangedBy,
+  labelField,
+  nextIncoming,
+  rememberCard,
+  seenCard,
+  type CardTouch,
+  type IncomingAction,
+  type IncomingCard,
+  type IncomingContext,
+  type IncomingJob,
+  type IncomingStep,
+  type SeenCard,
+} from './trello-incoming';
+export { DEFAULT_FEATURES, REPAIR_INTAKE_ADMIN_SECTIONS, REPAIR_INTAKE_AREAS, parseFeatureFlag, parseTrelloSync, parseTrelloWebhook, type FeatureFlags } from './features';
 export {
   MAX_BOARD_NAME_CHARS,
   isTrelloId,

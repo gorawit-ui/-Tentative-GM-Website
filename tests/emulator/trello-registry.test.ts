@@ -102,7 +102,7 @@ describe('boards and label maps', () => {
   it('registers a board, stores its label-ID map, reports how many of the master labels are still missing', async () => {
     expect(await admin('register_board', { board_id: BOARD_A, name: ' GM  Main ' })).toMatchObject({ status: 200, body: { replayed: false, result: { board_id: BOARD_A } } });
     expect((await registry()).boards).toEqual([
-      { board_id: BOARD_A, name: 'GM Main', active: true, label_ids: {}, missing_label_count: LABEL_MASTER.length, owner_person_ids: [], updated_at: NOW },
+      { board_id: BOARD_A, name: 'GM Main', active: true, label_ids: {}, missing_label_count: LABEL_MASTER.length, owner_person_ids: [], label_alerts: [], updated_at: NOW },
     ]);
     const half = await admin('set_board_label_map', { board_id: BOARD_A, label_ids: { asset_building: lid(1), asset_maintenance: lid(2) } });
     expect(half).toMatchObject({ status: 200, body: { result: { complete: false, missing_label_count: LABEL_MASTER.length - 2 } } });

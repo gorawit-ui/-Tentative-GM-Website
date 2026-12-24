@@ -269,7 +269,7 @@ function persist(
     extraWrites.push({ path: intervalPath(requestId, event.endedWaitingInterval.intervalId), data: exitedInterval(context.interval, event.endedWaitingInterval, 'cancelled') });
   }
   if (newHoldId !== undefined) {
-    const opened: HoldIntervalDocument = { interval_id: newHoldId, started_at: now, held_from_status: state.heldFromStatus ?? 'queued', opened_by_id: context.actorId };
+    const opened: HoldIntervalDocument = { interval_id: newHoldId, started_at: now, held_from_status: state.heldFromStatus ?? 'queued', opened_by_id: context.routing.fromTrello?.personId ?? context.actorId };
     extraWrites.push({ path: holdIntervalPath(requestId, newHoldId), data: opened });
     if (event.reason !== undefined) {
       extraWrites.push({ path: gmHistoryPath(requestId, next.revision), data: { kind: 'held', at: event.at, actor_id: event.actorId, revision: next.revision, reason: event.reason } });
@@ -288,7 +288,7 @@ function persist(
         ...(context.holdInterval ?? { interval_id: openHoldId, started_at: event.endedHoldInterval.startedAt, held_from_status: record.held_from_status ?? 'queued' }),
         released_at: event.endedHoldInterval.releasedAt,
         ended_by: event.kind === 'cancelled' ? 'cancelled' : 'released',
-        closed_by_id: context.actorId,
+        closed_by_id: context.routing.fromTrello?.personId ?? context.actorId,
       },
     });
   }
@@ -542,14 +542,14 @@ export async function autoCloseInTransaction(
  */
 export async function releaseAssignmentOf(
   transaction: RecordTransaction,
-  input: { readonly requestId: string; readonly personId: string; readonly now: Instant },
+  input: { readonly requestId: string; readonly personId: string; readonly now: Instant; readonly reason?: string },
   directories: LifecycleDirectories,
 ): Promise<boolean> {
   const loaded = await loadRequest(transaction, input.requestId);
   if (loaded === undefined) return false;
   const { record } = loaded;
   const interval = record.current_waiting_interval_id === undefined ? undefined : await transaction.get(intervalPath(loaded.requestId, record.current_waiting_interval_id));
-  const outcome = releaseAssignment(toLifecycleState(record, interval), { personId: input.personId, now: input.now });
+  const outcome = releaseAssignment(toLifecycleState(record, interval), { personId: input.personId, now: input.now, reason: input.reason });
   if (outcome === undefined) return false;
   const routing = await directories.routingDirectory.load(transaction);
   // D-A12-2: a GM demoted to a role that is not a GM is no longer among the routing members, so

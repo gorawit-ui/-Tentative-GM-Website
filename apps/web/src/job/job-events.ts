@@ -82,6 +82,12 @@ export function eventWords(event: JobEventView): string {
       const fields = [...new Set((event.changed_fields ?? []).map((field) => FIELDS[field] ?? 'อื่นๆ'))];
       return `แก้รายละเอียดช่าง${fields.length === 0 ? '' : `: ${fields.join(', ')}`}`;
     }
+    case 'words_changed': {
+      const fields = event.changed_fields ?? [];
+      return `แก้${[...(fields.includes('summary_title') ? ['ชื่องาน'] : []), ...(fields.includes('description') || fields.length === 0 ? ['รายละเอียด'] : [])].join('และ')}`;
+    }
+    case 'team_changed':
+      return 'เปลี่ยนป้ายทีมของงาน';
     case 'watcher_contribution':
       return 'แจ้งปัญหาเดียวกันเพิ่ม';
     default:

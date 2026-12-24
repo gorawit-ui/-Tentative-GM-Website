@@ -7,7 +7,7 @@ import { initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
 import { getStorage } from 'firebase-admin/storage';
-import { REQUEST_NUMBER_PREFIXES, parseFeatureFlag, parseTrelloSync, type DeploymentEnvironment } from '@gm/domain';
+import { REQUEST_NUMBER_PREFIXES, parseFeatureFlag, parseTrelloSync, parseTrelloWebhook, type DeploymentEnvironment } from '@gm/domain';
 import { firestoreMaintenanceCatalog } from './firestore/catalog';
 import { consoleLogger, storageUrlSigner, type StorageBucket } from './endpoints/index';
 import type { SignableBucket } from './endpoints/url-signer';
@@ -26,6 +26,10 @@ const environment = environmentOf(process.env.GM_ENVIRONMENT);
 const app = initializeApp();
 const bucket = getStorage(app).bucket(process.env.GM_ATTACHMENT_BUCKET);
 const db = getFirestore(app);
+// Y02/Y03: off unless GM_TRELLO_SYNC=on, which only the emulators take until Y05.
+const emulators = (process.env.FIRESTORE_EMULATOR_HOST ?? '') !== '';
+const trelloSync = parseTrelloSync(process.env.GM_TRELLO_SYNC, emulators);
+const trelloWebhook = parseTrelloWebhook({ secret: process.env.GM_TRELLO_WEBHOOK_SECRET, callbackUrl: process.env.GM_TRELLO_WEBHOOK_URL }, { emulators, trelloSync });
 
 const handler = createApiHandler({
   api: {
@@ -44,8 +48,8 @@ const handler = createApiHandler({
   // FU-19 (A12): the Admin's active places and areas (A11) and the brief's symptoms.
   maintenanceCatalog: firestoreMaintenanceCatalog(),
   peopleDirectory: transactionPeopleDirectory(),
-  // Y02: off unless GM_TRELLO_SYNC=on, which only the emulators take until Y05.
-  routingDirectory: transactionRoutingDirectory({ trelloSync: parseTrelloSync(process.env.GM_TRELLO_SYNC, (process.env.FIRESTORE_EMULATOR_HOST ?? '') !== '') }),
+  routingDirectory: transactionRoutingDirectory({ trelloSync }),
+  ...(trelloWebhook === undefined ? {} : { trelloWebhook }),
   // The Cloud Tasks client needs the queue, region and service account from P7-INFRA-01 (FU-20);
   // until then entries stay `pending` and the worker's tick sends them (A02 outbox recovery).
   taskQueue: { enqueue: async () => undefined },

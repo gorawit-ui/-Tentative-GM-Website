@@ -3,7 +3,7 @@
 // stored history (`history`, everyone with detail access) and what only GM read (`gm_history`) become one list of
 // events for a GM; other people never learn that there is more. An allowlist: a stored field nobody named below
 // does not leave the server.
-import type { ClosureKind, GmCategory, Priority, RequestStatus, TopicCode } from '@gm/domain';
+import type { CardField, CardProblem, ClosureKind, GmCategory, Priority, RequestStatus, TopicCode } from '@gm/domain';
 import type { HoldIntervalDocument } from './hold-intervals';
 import type { WaitingOnDocument } from './request-document';
 import type { ViewerJobDocument } from './viewer-jobs';
@@ -24,6 +24,8 @@ export interface JobEventView {
   readonly by?: string;
   /** Nobody outside the GM team knows of it. */
   readonly gm_only?: true;
+  /** Y03: done on the job's Trello card; for GM alone. Without `by`: a member nobody is bound to. */
+  readonly from_trello?: true;
   /** What was written, for everyone who may read the job; `gm_text` for GM alone. */
   readonly text?: string;
   readonly gm_text?: string;
@@ -134,11 +136,20 @@ export interface JobDetailView {
 
 /** Y02 — the job's Trello cards, one per board of its owners (D-TP-52). */
 export interface JobTrelloView {
-  readonly cards: readonly { readonly board_id: string; readonly board_name: string; readonly state: JobCardViewState }[];
+  readonly cards: readonly ({ readonly board_id: string; readonly board_name: string; readonly state: JobCardViewState } & CardWaitsView)[];
   /** `waiting` = to be written at the next round; `failed` = given up after every try. */
   readonly sync: 'done' | 'waiting' | 'failed';
   /** Nobody of this job has a board (Admin: `/admin/trello`). */
   readonly no_board: boolean;
+}
+/** Y03 — what is on a card and not in the job, for people to settle; each absent when there is none. */
+export interface CardWaitsView {
+  /** Its labels or name cannot be read (D-TP-5). */
+  readonly problems?: readonly CardProblem[];
+  /** What the job could not follow, by field, and why. */
+  readonly waiting?: readonly { readonly field: CardField; readonly code: string }[];
+  /** Members on it who are nobody in OSS yet. */
+  readonly unknown_members?: number;
 }
 /** `on_board` = the card is there; `planned` = it will be made; the rest say why there is none. */
 export type JobCardViewState = 'on_board' | 'planned' | 'needs_confirmation' | 'not_ready' | 'off' | 'lost';
@@ -172,9 +183,11 @@ export function waitedPartyName(waitingOn: unknown, names: JobNames): string | u
   return text(party?.kind === 'team' ? party.team_label : party?.name);
 }
 
-function eventOf(id: string, shared: Stored | undefined, gmOnly: Stored | undefined, names: JobNames): JobEventView {
+function eventOf(id: string, shared: Stored | undefined, gmOnly: Stored | undefined, names: JobNames, forGm: boolean): JobEventView {
   const stored = shared ?? gmOnly ?? {};
-  const words = (from: Stored | undefined) => (from === undefined ? undefined : (text(from.reason) ?? text(from.note) ?? text(from.resolution_summary)));
+  // What a person wrote; the system's own reasons are codes, for the log of the job alone.
+  const written = (value: unknown) => [text(value)].find((one) => one !== undefined && !/^[A-Z]+(_[A-Z]+)+$/.test(one));
+  const words = (from: Stored | undefined) => (from === undefined ? undefined : (written(from.reason) ?? text(from.note) ?? text(from.resolution_summary)));
   const person = (key: string) => by(stored, names, key);
   const place = (key: string) => {
     const locationId = text(stored[key]);
@@ -189,7 +202,8 @@ function eventOf(id: string, shared: Stored | undefined, gmOnly: Stored | undefi
     id,
     kind,
     at: number(stored.at) ?? number(stored.created_at) ?? 0,
-    by: by(stored, names),
+    by: by(stored, names, stored.via === 'trello' ? 'trello_actor_id' : 'actor_id'),
+    from_trello: forGm && stored.via === 'trello' ? true : undefined,
     gm_only: shared === undefined ? true : undefined,
     text: words(shared),
     gm_text: words(gmOnly),
@@ -217,7 +231,7 @@ const newestFirst = (a: { readonly at: number; readonly id: string }, b: { reado
 /** One event per change, newest first; `gmHistory` only for a GM. Both parts of one change share their ID. */
 export function jobEvents(history: ReadonlyMap<string, Stored>, gmHistory: ReadonlyMap<string, Stored> | undefined, names: JobNames): readonly JobEventView[] {
   const ids = new Set([...history.keys(), ...(gmHistory?.keys() ?? [])]);
-  return [...ids].map((id) => eventOf(id, history.get(id), gmHistory?.get(id), names)).sort(newestFirst);
+  return [...ids].map((id) => eventOf(id, history.get(id), gmHistory?.get(id), names, gmHistory !== undefined)).sort(newestFirst);
 }
 
 export function jobComments(comments: ReadonlyMap<string, Stored>, names: JobNames): readonly JobCommentView[] {
@@ -240,7 +254,7 @@ export function jobWait(stored: Stored, names: JobNames, notices?: readonly JobN
 }
 
 export function jobHold(stored: HoldIntervalDocument, names: JobNames): JobHoldView {
-  return known<JobHoldView>({ interval_id: stored.interval_id, started_at: stored.started_at, by: names.person(stored.opened_by_id), ended_at: stored.released_at });
+  return known<JobHoldView>({ interval_id: stored.interval_id, started_at: stored.started_at, by: stored.opened_by_id === 'system' ? 'สมาชิกบน Trello' : names.person(stored.opened_by_id), ended_at: stored.released_at });
 }
 
 const NOTICE_STATES: Readonly<Record<string, JobNoticeView['state']>> = { pending: 'sending', processing: 'sending', provider_accepted: 'sent', failed: 'failed', delivery_unknown: 'unknown', suppressed: 'not_sent' };

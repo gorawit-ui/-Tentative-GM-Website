@@ -6,6 +6,7 @@ import { Link } from 'react-router';
 import type { AdminPendingGrantView, AdminTrelloBoardView, AdminTrelloPersonView, AdminTrelloView } from '@gm/contracts';
 import { LABEL_MASTER } from '@gm/domain';
 import { Toast, type ToastMessage } from '../components/Toast';
+import { trelloWaits } from '../job/trello-waits';
 import { requestPath } from '../routes';
 import { adminCommand, adminErrorText, getTrello } from './api';
 import { ActiveBadge, AdminHead, ConfirmDialog, LoadFailed, Loading, useAdminData, useWide } from './common';
@@ -39,6 +40,11 @@ function Board({ board, names, onOpen, onActivate }: { readonly board: AdminTrel
               .join(', ')}
           </p>
         </details>
+      )}
+      {board.label_alerts.length > 0 && (
+        <p className="gm-notice gm-notice--warning" data-testid="label-alerts">
+          {`label ที่จับคู่ไว้ถูกแก้บน Trello: ${board.label_alerts.map(({ code, alert }) => `${LABEL_MASTER.find((label) => label.code === code)?.trelloName ?? code} (${alert === 'deleted' ? 'ถูกลบ' : 'เปลี่ยนชื่อ'})`).join(', ')} ตรวจแล้วบันทึกการจับคู่อีกครั้ง`}
+        </p>
       )}
       <p>{owners.length === 0 ? 'ยังไม่มีคนที่ใช้บอร์ดนี้เป็นบอร์ดเริ่มต้น' : `บอร์ดเริ่มต้นของ ${owners.map((id) => names.get(id) ?? id).join(', ')}`}</p>
       <p>
@@ -186,6 +192,28 @@ function Registry({ registry, reload }: { readonly registry: AdminTrelloView; re
             ))}
           </ul>
         )}
+      </section>
+
+      <section className="gm-admin-stack" aria-labelledby="trello-attention">
+        <h2 id="trello-attention">การ์ดที่รอแก้</h2>
+        <p className="gm-admin-muted">สิ่งที่คนแก้บนการ์ดแล้วระบบนำเข้างานไม่ได้ การ์ดยังอยู่ตามที่แก้ไว้ และรายการจะหายเองเมื่อแก้แล้ว</p>
+        {registry.attention.length === 0 ? (
+          <p>ไม่มีการ์ดที่รอแก้</p>
+        ) : (
+          <ul className="gm-admin-cards">
+            {registry.attention.map((job) => (
+              <li key={job.request_id} className="gm-admin-card" data-testid="card-attention">
+                <div className="gm-admin-card-head">
+                  <Link className="gm-text-link" to={requestPath(job.request_id)}>
+                    {job.request_number} {job.summary_title}
+                  </Link>
+                </div>
+                {job.cards.flatMap((card) => trelloWaits(card).map((line) => <p key={`${card.board_name} ${line}`}>{`${card.board_name}: ${line}`}</p>))}
+              </li>
+            ))}
+          </ul>
+        )}
+        {registry.attention_more && <p className="gm-notice gm-notice--warning">มีมากกว่าที่แสดงในครั้งเดียว แก้รายการข้างบนแล้วที่เหลือจะขึ้นมา</p>}
       </section>
 
       <section className="gm-admin-stack" aria-labelledby="trello-pending">

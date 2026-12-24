@@ -1,25 +1,32 @@
-// Y02 (D-TP-14/21/52/53, D-TP-65) — the `trello_sync` job of one request: its cards on Trello say what the job says
-// now, whatever happened in between. From the latest job each time, so a rerun writes nothing that is there already.
+// Y02/Y03 (D-TP-14/21/28/29/52/53, D-TP-65/66) — the `trello_sync` job of one request, both ways: first what people did
+// on its cards is taken into the job (@gm/api takeIncoming), then its cards on Trello say what the job says now,
+// whatever happened in between. From the latest job each time, so a rerun writes nothing that is there already.
+//   - The cards are read once a run, and only when the job or (so the webhook said) a card changed. What OSS writes
+//     comes back as a webhook too: the card is then as it was last seen, and nothing follows from it.
 //   - The answer of a creation is stored on its own, not under the job's lease: a card that was made is never
 //     forgotten because the job changed meanwhile. An answer that never came is looked up on the board (OSS's own
 //     line in the text) before anything is made again: Trello has no idempotency key.
 //   - A comment is marked before it is sent and told at most once; a step is never told twice.
 //   - Trello is only called between transactions. What it refuses or cannot do ends this job, which the tick tries
 //     again within bounds; the request itself is never touched. No card is ever deleted.
-import { gmHistoryPath, historyPath, allBoards, jobCardsInput, loadRequest, syncsToTrello, trelloLinkOf, trelloLinkPath, type LifecycleDirectories, type StoredCard, type TrelloLink } from '@gm/api/commands';
+import { gmHistoryPath, historyPath, allBoards, cardWaits, jobCardsInput, loadRequest, needsAttention, syncsToTrello, takeIncoming, trelloCardPath, trelloLinkOf, trelloLinkPath, type IncomingOutcome, type LifecycleDirectories, type StoredCard, type TrelloLink } from '@gm/api/commands';
 import { repairDetailsOf, type RequestRecord } from '@gm/contracts';
 import {
   JOB_LEASE_MS,
   REPAIR_TOPIC,
   DEFAULT_PRIORITY,
   cardFor,
+  cardProblems,
   cardSync,
   eventComment,
+  isOpenStatus,
   linkedRequestId,
   mentionedOwners,
   planJobCards,
+  rememberCard,
   repairDetailsComment,
   sameSentCard,
+  seenCard,
   sentCard,
   type CardChange,
   type CardContext,
@@ -48,6 +55,10 @@ const MAX_LOOKED_PAGES = 20;
 /** Trello's clock may be behind this one. */
 const CLOCK_MARGIN_MS = 5 * MINUTE_MS;
 const UNKNOWN_GM = 'ทีม GM';
+const UNKNOWN_MEMBER = 'สมาชิกบน Trello';
+/** Steps taken from the cards in one run; far more than there are things to change on a card. */
+const MAX_INCOMING_STEPS = 30;
+const GM_ROLES: readonly unknown[] = ['gm_staff', 'gm_admin'];
 
 /** The job changed while this ran: the newer sync job does the rest. */
 class Overtaken extends Error {}
@@ -58,14 +69,21 @@ interface Loaded {
   readonly boards: readonly TrelloBoardFacts[];
   /** Trello member → person, for the people of this job, now and as last written. */
   readonly directory: CardContext['directory'];
-  readonly names: ReadonlyMap<string, string>;
+  readonly gmPersonIds: readonly string[];
 }
+
+/** A card as read in this run, and what the webhook had said of it by then. */
+interface ReadCard {
+  readonly card: TrelloCard;
+  readonly touched: StoredCard['touched'];
+}
+type Refusal = Extract<IncomingOutcome, { kind: 'refused' }>;
 
 const fail = ({ kind, code }: TrelloFailure): never => {
   throw new JobFailed(code, kind === 'permanent');
 };
 
-export function trelloSyncJob(deps: TrelloSyncDeps, directories: Pick<LifecycleDirectories, 'peopleDirectory'>): JobHandler {
+export function trelloSyncJob(deps: TrelloSyncDeps, directories: LifecycleDirectories): JobHandler {
   const { store, client, webBaseUrl, now } = deps;
 
   return async (context: JobContext) => {
@@ -87,19 +105,37 @@ export function trelloSyncJob(deps: TrelloSyncDeps, directories: Pick<LifecycleD
       const { record } = loaded;
       const link = trelloLinkOf(await transaction.get(trelloLinkPath(requestId)));
       const boards = await allBoards(transaction);
-      const people = [...new Set([record.assignee_id, record.handler_id, ...record.related_person_ids, ...Object.values(link.cards).flatMap((card) => card.sent?.personIds ?? [])].filter((id) => id !== undefined))];
+      const people = [...new Set([record.assignee_id, record.handler_id, ...record.related_person_ids, ...Object.values(link.cards).flatMap((card) => [...(card.sent?.personIds ?? []), ...(card.seen?.personIds ?? [])])].filter((id) => id !== undefined))];
       const directory: Record<string, { personId: string; isGm: boolean }> = {};
+      const gmPersonIds: string[] = [];
       for (const personId of people) {
         const person = await transaction.get(`people/${personId}`);
-        if (typeof person?.trello_member_id === 'string') directory[person.trello_member_id] = { personId, isGm: true };
+        if (isGmNow(person)) gmPersonIds.push(personId);
+        if (typeof person?.trello_member_id === 'string') directory[person.trello_member_id] = { personId, isGm: isGmNow(person) };
       }
-      return { record, link, boards, directory, names: await directories.peopleDirectory.displayNames(transaction, people) };
+      return { record, link, boards, directory, gmPersonIds };
     };
+    const isGmNow = (person: StoredData | undefined) => person?.active === true && GM_ROLES.includes(person.role);
+
+    /** Whoever is on the cards or touched them, and is bound to a person. */
+    const membersOf = (memberIds: readonly string[]) =>
+      store.runTransaction(async (transaction) => {
+        const directory: Record<string, { personId: string; isGm: boolean }> = {};
+        if (transaction.list === undefined) throw new Error('this store cannot look members up');
+        for (const memberId of new Set(memberIds)) {
+          const [row] = await transaction.list('people', 'trello_member_id', memberId, 1);
+          if (row !== undefined) directory[memberId] = { personId: row.id, isGm: isGmNow(row.data) };
+        }
+        return directory;
+      });
 
     const write = (transaction: WorkerTransaction, stored: StoredData | undefined, boardId: string, card: StoredCard | undefined) => {
       const { [boardId]: _before, ...others } = trelloLinkOf(stored).cards;
       const at = now();
-      transaction.set(trelloLinkPath(requestId), { created_at: at, allowed: {}, ...stored, request_id: requestId, updated_at: at, cards: { ...others, ...(card === undefined ? {} : { [boardId]: card }) } });
+      const cards = { ...others, ...(card === undefined ? {} : { [boardId]: card }) };
+      transaction.set(trelloLinkPath(requestId), { created_at: at, allowed: {}, ...stored, request_id: requestId, updated_at: at, cards, attention: needsAttention(cards) });
+      // Y03: how the webhook finds the job of a card.
+      if (card?.state === 'live') transaction.set(trelloCardPath(card.card_id!), { request_id: requestId, board_id: boardId });
     };
     /** What is known now about one card, whoever changed the job meanwhile. */
     const save = (boardId: string, change: (card: StoredCard | undefined) => StoredCard | undefined) =>
@@ -156,31 +192,78 @@ export function trelloSyncJob(deps: TrelloSyncDeps, directories: Pick<LifecycleD
         await save(boardId, (card) => (answer.kind === 'unknown' && card !== undefined ? { ...card, unanswered: true } : undefined));
         return fail(answer);
       }
-      await save(boardId, () => ({ state: 'live', main, card_id: answer.value.cardId, sent: sentCard(job), commented_revision: revision, ...(refused === undefined ? {} : { refused }) }));
+      // As it was asked for: whatever somebody did to it since is theirs, and comes with the next look.
+      const seen = seenCard({ cardId: answer.value.cardId, boardId, name, description, labelIds, memberIds: refused === undefined ? memberIds : [], complete: false, archived: false }, on, !job.isConfidential);
+      await save(boardId, () => ({ state: 'live', main, card_id: answer.value.cardId, sent: sentCard(job), seen, revision, commented_revision: revision, ...(refused === undefined ? {} : { refused }) }));
     }
 
-    async function update(planned: PlannedCard, entry: StoredCard, job: CardJob, on: CardContext, revision: number): Promise<void> {
-      const { boardId, main } = planned;
-      const sent = sentCard(job, entry.sent);
-      const back = entry.state === 'retired';
-      if (!back && entry.main === main && entry.sent !== undefined && sameSentCard(sent, entry.sent)) return;
+    const unchanged = ({ main }: PlannedCard, entry: StoredCard, job: CardJob) => entry.state === 'live' && entry.main === main && entry.sent !== undefined && sameSentCard(sentCard(job, entry.sent), entry.sent);
+
+    /** The card, or undefined when it is not where it was: for a person to settle. */
+    async function look(boardId: string, entry: StoredCard): Promise<TrelloCard | undefined> {
       const read = await client.getCard(entry.card_id!);
-      if (!read.ok) return read.kind === 'not_found' ? lost(boardId) : fail(read);
-      // Moved to another board, its labels mean something else: for a person to settle.
-      if (read.value.boardId !== boardId) return lost(boardId);
-      const change = cardSync(job, entry.sent, read.value, on);
+      if (!read.ok && read.kind !== 'not_found') return fail(read);
+      // Moved to another board, its labels mean something else.
+      if (read.ok && read.value.boardId === boardId) return read.value;
+      await lost(boardId);
+      return undefined;
+    }
+
+    async function update(planned: PlannedCard, entry: StoredCard, job: CardJob, on: CardContext, revision: number, given: ReadCard | undefined, refusals: readonly Refusal[]): Promise<void> {
+      const { boardId, main } = planned;
+      const back = entry.state === 'retired';
+      if (given === undefined && unchanged(planned, entry, job)) return;
+      const card = given?.card ?? (await look(boardId, entry));
+      if (card === undefined) return;
+      const change = cardSync(job, entry.sent, card, on);
       let refused: string | undefined;
       if (Object.keys(change).length > 0) {
         await checked(async () => undefined);
-        const written = await writeWithMembers(change, (one) => (Object.keys(one).length === 0 ? Promise.resolve(read) : client.updateCard(entry.card_id!, one)));
+        const written = await writeWithMembers(change, (one) => (Object.keys(one).length === 0 ? Promise.resolve({ ok: true, value: card }) : client.updateCard(entry.card_id!, one)));
         if (!written.answer.ok) return written.answer.kind === 'not_found' ? lost(boardId) : fail(written.answer);
         ({ refused } = written);
       }
-      await save(boardId, (card) => {
-        const { refused: _refused, ...rest } = card ?? entry;
-        // Back on a board it had left: what happened elsewhere meanwhile is not told here.
-        return { ...rest, state: 'live', main, sent, ...(back ? { commented_revision: revision } : {}), ...(refused === undefined ? {} : { refused }) };
+      const { memberIds: _members, ...withoutMembers } = change;
+      const written: TrelloCard = { ...card, ...(refused === undefined ? change : withoutMembers) };
+      const [before, after] = [card, written].map((one) => seenCard(one, on, !job.isConfidential, entry.seen)) as [NonNullable<StoredCard['seen']>, NonNullable<StoredCard['seen']>];
+      const problems = cardProblems(written, on);
+      const mine = refusals.filter((one) => one.boardId === boardId);
+      const unmapped = written.memberIds.filter((id) => on.directory[id] === undefined).length;
+      const seen = rememberCard(back ? undefined : entry.seen, { before, after }, { refused: mine.map(({ field }) => field), problems, ended: !isOpenStatus(job.status) });
+      const at = now();
+      await save(boardId, (latest) => {
+        // A newer run looked at it meanwhile: what it saw is later than this.
+        if (latest === undefined || JSON.stringify(latest.seen) !== JSON.stringify(entry.seen)) return latest;
+        const { refused: _refused, touched, problems: _problems, conflicts, unmapped_members: _unmapped, ...rest } = latest;
+        const later = Object.fromEntries(Object.entries(touched ?? {}).filter(([field, touch]) => JSON.stringify(touch) !== JSON.stringify(given?.touched?.[field as keyof NonNullable<StoredCard['touched']>])));
+        return {
+          ...rest,
+          state: 'live',
+          main,
+          sent: sentCard(job, after),
+          seen,
+          revision,
+          // Back on a board it had left: what happened elsewhere meanwhile is not told here.
+          ...(back ? { commented_revision: revision } : {}),
+          ...(refused === undefined ? {} : { refused }),
+          ...(Object.keys(later).length === 0 ? {} : { touched: later }),
+          ...(problems.length === 0 ? {} : { problems }),
+          ...(mine.length === 0 ? {} : { conflicts: mine.map(({ field, code }) => ({ field, code, at: conflicts?.find((one) => one.field === field && one.code === code)?.at ?? at })) }),
+          ...(unmapped === 0 ? {} : { unmapped_members: unmapped }),
+        };
       });
+    }
+
+    /** Y03: what people did on the cards, one step after another, each on the latest job. */
+    async function takeIn(read: ReadonlyMap<string, ReadCard>, directory: CardContext['directory'], gmPersonIds: readonly string[]): Promise<readonly Refusal[]> {
+      const refusals: Refusal[] = [];
+      const cards = [...read.values()].map(({ card }) => card);
+      for (let step = 0; ; step += 1) {
+        if (step === MAX_INCOMING_STEPS) throw new JobFailed('TRELLO_INCOMING_ENDLESS');
+        const outcome = await checked((transaction) => takeIncoming(transaction, { requestId, cards, directory, gmPersonIds, refused: refusals.map(({ field }) => field), now: now() }, directories));
+        if (outcome.kind === 'none') return refusals;
+        if (outcome.kind === 'refused') refusals.push(outcome);
+      }
     }
 
     /** One comment, at most once: `claim` marks it before it is sent, `undo` after Trello said it was not done. */
@@ -218,6 +301,8 @@ export function trelloSyncJob(deps: TrelloSyncDeps, directories: Pick<LifecycleD
       const from = Math.max(entry.commented_revision ?? last, last - MAX_COMMENTED_STEPS);
       const steps = from >= last ? [] : await stepsAfter(from, last);
       for (const { revision, event, actorId } of steps) {
+        // Done on this very card.
+        if (entry.own_revisions?.includes(revision) === true) continue;
         const text = eventComment(event, about);
         if (text === undefined) continue;
         const told = await tell(
@@ -232,8 +317,9 @@ export function trelloSyncJob(deps: TrelloSyncDeps, directories: Pick<LifecycleD
       }
       if (from < last || entry.posting !== undefined) {
         await save(boardId, (card) => {
-          const { posting: _posting, ...rest } = card!;
-          return { ...rest, commented_revision: Math.max(last, rest.commented_revision ?? 0) };
+          const { posting: _posting, own_revisions: own = [], ...rest } = card!;
+          const later = own.filter((revision) => revision > last);
+          return { ...rest, commented_revision: Math.max(last, rest.commented_revision ?? 0), ...(later.length === 0 ? {} : { own_revisions: later }) };
         });
       }
     }
@@ -247,17 +333,17 @@ export function trelloSyncJob(deps: TrelloSyncDeps, directories: Pick<LifecycleD
           if (data !== undefined) stored.push({ revision, data });
         }
         const id = (data: StoredData, key: string) => (typeof data[key] === 'string' ? data[key] : undefined);
-        const PEOPLE = ['actor_id', 'assignee_id', 'previous_assignee_id', 'handler_id', 'previous_handler_id'];
+        const PEOPLE = ['actor_id', 'trello_actor_id', 'assignee_id', 'previous_assignee_id', 'handler_id', 'previous_handler_id'];
         const names = await directories.peopleDirectory.displayNames(transaction, [...new Set(stored.flatMap(({ data }) => PEOPLE.map((key) => id(data, key))).filter((one) => one !== undefined && one !== 'system') as string[])]);
         // D-S10-1: never an e-mail in place of a name.
         const nameOf = (personId: string | undefined) => (personId === undefined ? undefined : [names.get(personId)].find((name) => name !== undefined && !name.includes('@')) ?? UNKNOWN_GM);
         return stored.map(({ revision, data }) => {
-          const actorId = id(data, 'actor_id') ?? 'system';
+          const actorId = id(data, 'trello_actor_id') ?? id(data, 'actor_id') ?? 'system';
           const waitingOn = data.waiting_on as { readonly kind?: unknown; readonly team_label?: unknown } | undefined;
           const event: CommentEvent = {
             kind: String(data.kind),
             at: Number(data.at),
-            actor: actorId === 'system' ? undefined : nameOf(actorId),
+            actor: actorId !== 'system' ? nameOf(actorId) : data.via === 'trello' ? UNKNOWN_MEMBER : undefined,
             to: nameOf(id(data, data.kind === 'delegated' ? 'handler_id' : 'assignee_id')),
             from: nameOf(id(data, data.kind === 'delegated' ? 'previous_handler_id' : 'previous_assignee_id')),
             waitingOn: waitingOn === undefined ? undefined : { kind: String(waitingOn.kind), team: typeof waitingOn.team_label === 'string' ? waitingOn.team_label : undefined },
@@ -285,7 +371,7 @@ export function trelloSyncJob(deps: TrelloSyncDeps, directories: Pick<LifecycleD
       await checked(async () => undefined);
       const answer = await client.updateCard(entry.card_id!, { archived: true });
       if (!answer.ok) return answer.kind === 'not_found' ? lost(boardId) : fail(answer);
-      await save(boardId, (card) => ({ ...card!, state: 'retired', main: false, sent: { ...(card!.sent ?? sentCard(job)), archived: true } }));
+      await save(boardId, ({ touched: _touched, problems: _problems, conflicts: _conflicts, unmapped_members: _unmapped, own_revisions: _own, ...card } = entry) => ({ ...card, state: 'retired', main: false, sent: { ...(card.sent ?? sentCard(job)), archived: true } }));
     }
 
     try {
@@ -294,10 +380,7 @@ export function trelloSyncJob(deps: TrelloSyncDeps, directories: Pick<LifecycleD
       const active = (boardId: string) => first.boards.some((board) => board.boardId === boardId && board.active);
       for (const [boardId, entry] of Object.entries(first.link.cards)) if (entry.state === 'creating' && active(boardId)) await recover(boardId, entry);
 
-      const loaded = (await checked(load)) ?? first;
-      const { record, link, boards, directory } = loaded;
-      const plan = planJobCards(jobCardsInput(record, link), boards);
-      const jobOn = (personIds: readonly string[]): CardJob => ({
+      const jobOn = (record: RequestRecord, personIds: readonly string[]): CardJob => ({
         url,
         requestNumber: record.request_number,
         title: record.summary_title,
@@ -307,24 +390,48 @@ export function trelloSyncJob(deps: TrelloSyncDeps, directories: Pick<LifecycleD
         priority: record.priority ?? DEFAULT_PRIORITY,
         locationId: record.location_id,
         isConfidential: record.is_confidential,
-        // No field of its own in OSS (FU-79): the label HR on a card stays as the team put it.
-        teamLabels: [],
+        teamLabels: record.team_labels ?? [],
         status: record.status,
         personIds,
       });
-      const on = (boardId: string): CardContext => ({ board: boards.find((board) => board.boardId === boardId)!, directory });
+      const planOf = ({ record, link, boards }: Loaded) => planJobCards(jobCardsInput(record, link), boards);
+
+      let loaded = (await checked(load)) ?? first;
+      const read = new Map<string, ReadCard>();
+      let refusals: readonly Refusal[] = [];
+      let members: CardContext['directory'] = {};
+      const live = Object.entries(loaded.link.cards).filter(([boardId, entry]) => entry.state === 'live' && active(boardId));
+      const intended = planOf(loaded);
+      const moved = intended.retire.length > 0 || intended.cards.some((planned) => loaded.link.cards[planned.boardId]?.state === 'live' && !unchanged(planned, loaded.link.cards[planned.boardId]!, jobOn(loaded.record, planned.personIds)));
+      // All of them or none: who is on the job is told by its cards together.
+      // What the job refused before may be possible now, also when nothing the card shows has changed (waiting → working).
+      const retry = live.some(([, entry]) => entry.revision !== loaded.record.revision && Object.keys(cardWaits(entry)).length > 0);
+      if (moved || retry || live.some(([, entry]) => entry.touched !== undefined)) {
+        for (const [boardId, entry] of live) {
+          const card = await look(boardId, entry);
+          if (card !== undefined) read.set(boardId, { card, touched: entry.touched });
+        }
+        members = await membersOf([...read.values()].flatMap(({ card, touched }) => [...card.memberIds, ...Object.values(touched ?? {}).flatMap(({ member_id: id }) => (id === undefined ? [] : [id]))]));
+        const gmPersonIds = [...loaded.gmPersonIds, ...Object.values(members).flatMap(({ personId, isGm }) => (isGm ? [personId] : []))];
+        refusals = await takeIn(read, { ...loaded.directory, ...members }, gmPersonIds);
+        loaded = (await checked(load)) ?? loaded;
+      }
+
+      const { record, link, boards } = loaded;
+      const plan = planOf(loaded);
+      const on = (boardId: string): CardContext => ({ board: boards.find((board) => board.boardId === boardId)!, directory: { ...members, ...loaded.directory } });
       for (const planned of plan.cards) {
         const entry = link.cards[planned.boardId];
-        const job = jobOn(planned.personIds);
+        const job = jobOn(record, planned.personIds);
         if (entry === undefined) await create(planned, job, on(planned.boardId), record.revision);
-        else await update(planned, entry, job, on(planned.boardId), record.revision);
+        else await update(planned, entry, job, on(planned.boardId), record.revision, read.get(planned.boardId), refusals);
       }
 
       const after = (await checked(load)) ?? loaded;
       const told = [...plan.cards, ...plan.retire.map((boardId) => ({ boardId, main: false, personIds: link.cards[boardId]?.sent?.personIds ?? [] }))];
       for (const planned of told) if (after.link.cards[planned.boardId]?.state === 'live') await comment(planned, after);
       for (const planned of plan.cards) await askForDetails(planned, after);
-      for (const boardId of plan.retire) await retire(boardId, link.cards[boardId]!, jobOn([]));
+      for (const boardId of plan.retire) await retire(boardId, link.cards[boardId]!, jobOn(record, []));
       return { kind: 'done' };
     } catch (error) {
       if (error instanceof Overtaken) return { kind: 'superseded' };

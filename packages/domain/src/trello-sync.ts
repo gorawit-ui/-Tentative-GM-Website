@@ -1,14 +1,14 @@
 // Y02 — OSS → Trello, the rules (D-TP-14/16/21/30/52/53, D-TP-65), pure: which boards a job has a card on and
 // who is on each, what OSS may write on a card that is there, and the bot's comments.
 //   - A field is written only when OSS's side of it moved since the last write (`SentCard`). Where only the
-//     card moved, somebody changed it on Trello: that is for the way back (Y03), never written over here.
+//     card moved, somebody changed it on Trello: that is for the way back (./trello-incoming), never written over here.
 //   - A card is never deleted: one on a board the job has left is archived.
 //   - Of a confidential job a card is told the number and the way back, and a comment that something moved.
 import { formatThaiDateTime, type Instant } from '@gm/time';
 import type { RequestStatus } from './command-guards';
 import { cardFor, cardUpdate, descriptionText, linkedRequestId, type CardChange, type CardContext, type CardJob, type TrelloCardFacts } from './trello-card';
-import type { TrelloBoardFacts } from './trello-registry';
-import { LABEL_MASTER, cardLabelCodes } from './trello-taxonomy';
+import { resolveBoardLabels, type TrelloBoardFacts } from './trello-registry';
+import { LABEL_MASTER, cardLabelCodes, classifyCardLabels } from './trello-taxonomy';
 
 // ---- Which boards ----
 
@@ -161,9 +161,9 @@ export function sentCard(job: CardJob, before?: SentCard): SentCard {
     ...(job.isConfidential ? {} : { title: oneLine(job.title), ...(description === undefined ? {} : { description }) }),
     labelCodes: cardLabelCodes({ ...job, onHold: job.status === 'on_hold' }),
     personIds: [...new Set(job.personIds)],
-    // D-TP-28. A job cancelled after it was done stays ticked.
+    // D-TP-28. A job cancelled after it was done stays ticked; a finished card somebody archived stays so (Y03).
     complete: job.status === 'completed' || (job.status === 'cancelled' && before?.complete === true),
-    archived: job.status === 'cancelled',
+    archived: job.status === 'cancelled' || (job.status === 'completed' && before?.archived === true),
   };
 }
 
@@ -196,6 +196,11 @@ export function cardSync(job: CardJob, sent: SentCard | undefined, card: TrelloC
 
   const { labelIds } = context.board;
   const moved = new Set(LABEL_MASTER.filter(({ code }) => sent.labelCodes.includes(code) !== next.labelCodes.includes(code)).map(({ group }) => group));
+  // Two labels OSS puts back by itself: `ลับ`, which only a GM Admin takes off in OSS, and the category of a card
+  // that has a topic alone (D-TP-51).
+  if (next.isConfidential) moved.add('visibility');
+  const read = classifyCardLabels(resolveBoardLabels(context.board, card.labelIds));
+  if (read.ok && read.fillCategoryLabel !== undefined && read.category === job.category) moved.add('category');
   const settled = new Set(LABEL_MASTER.filter(({ group }) => !moved.has(group)).map(({ code }) => labelIds[code]));
   const labels = [...new Set([...card.labelIds.filter((id) => settled.has(id) || plan.labelIds.includes(id)), ...plan.labelIds.filter((id) => !settled.has(id))])];
 

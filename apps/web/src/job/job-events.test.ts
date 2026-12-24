@@ -6,7 +6,7 @@ import { eventWords } from './job-events';
 const words = (kind: string, over: Partial<JobEventView> = {}) => eventWords({ id: 'e1', kind, at: 1, by: 'คุณเอ', ...over });
 const KINDS = [
   'request_created', 'accepted', 'assigned', 'delegated', 'unassigned', 'completed', 'closed', 'not_resolved', 'cancelled', 'reopened', 'held', 'hold_released', 'coordinated', 'waiting_started', 'waiting_ended', 'followed_up',
-  'waiting_party_responded', 'related_persons_added', 'related_person_removed', 'confidential_flag_set', 'confidential_flag_removed', 'labels_changed', 'location_changed', 'repair_details_changed', 'watcher_contribution',
+  'waiting_party_responded', 'related_persons_added', 'related_person_removed', 'confidential_flag_set', 'confidential_flag_removed', 'labels_changed', 'location_changed', 'repair_details_changed', 'words_changed', 'team_changed', 'watcher_contribution',
 ];
 
 describe('eventWords', () => {
@@ -25,6 +25,10 @@ describe('eventWords', () => {
     expect(words('delegated', { to: 'คุณบี' })).toBe('จ่ายงานให้ คุณบี ทำต่อ');
     expect(words('delegated', { from: 'คุณบี' })).toBe('คุณบี ไม่ได้รับงานต่อแล้ว');
     expect(words('related_persons_added', { people: ['คุณบี', 'คุณซี'] })).toBe('เพิ่มผู้เกี่ยวข้อง: คุณบี, คุณซี');
+  });
+  it('words changed on Trello', () => {
+    expect(words('words_changed', { changed_fields: ['summary_title', 'description'] })).toBe('แก้ชื่องานและรายละเอียด');
+    expect(words('words_changed', { changed_fields: ['summary_title'] })).toBe('แก้ชื่องาน');
   });
   it('what changed, by name', () => {
     expect(words('labels_changed', { priority: 'urgent', previous_priority: 'normal' })).toBe('เปลี่ยน Priority 7 days เป็น P2 · 3 days');

@@ -136,6 +136,11 @@ export interface RoutingFacts {
   readonly workCalendar: CalendarSnapshot;
   /** Y02: OSS writes the GM team's jobs to Trello, so a changed job leaves a sync job. Absent = off. */
   readonly trelloSync?: boolean;
+  /**
+   * Y03: the change was made on a Trello card and the sync brings it in: the history says so and by whom
+   * (`personId` absent = a member nobody is bound to), they are not told of it, and no further sync job is left.
+   */
+  readonly fromTrello?: { readonly personId?: string };
 }
 
 export interface RoutingDirectory {
