@@ -34,6 +34,8 @@ export interface JobEventView {
   readonly waiting_on?: string;
   readonly priority?: string;
   readonly previous_priority?: string;
+  readonly category?: string;
+  readonly previous_category?: string;
   readonly topic?: string;
   readonly previous_topic?: string;
   readonly place?: string;
@@ -178,6 +180,8 @@ function eventOf(id: string, shared: Stored | undefined, gmOnly: Stored | undefi
     waiting_on: waitedPartyName(stored.waiting_on, names),
     priority: text(stored.priority),
     previous_priority: text(stored.previous_priority),
+    category: text(stored.category),
+    previous_category: text(stored.previous_category),
     topic: text(stored.topic),
     previous_topic: text(stored.previous_topic),
     place: place('location_id'),

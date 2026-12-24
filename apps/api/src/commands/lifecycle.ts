@@ -19,7 +19,7 @@
 // that changed and never their values (a technician's name and phone, D-TP-51). A new place is for everyone.
 // Auto-close is the same pipeline run by the worker's `auto_close` job (actor `system`): it rechecks
 // the latest state (§6.9), so it and the requester's answer close a request once.
-import { REPAIR_DETAIL_KEYS, TECHNICIANS_COLLECTION, repairDetailsDocument, repairDetailsOf, type CalendarSnapshotDocument, type HoldIntervalDocument, type LifecycleCommandEnvelope, type RequestRecord, type SetRepairDetailsPayload } from '@gm/contracts';
+import { REPAIR_DETAIL_KEYS, TECHNICIANS_COLLECTION, repairDetailsDocument, repairDetailsOf, type CalendarSnapshotDocument, type HoldIntervalDocument, type LifecycleCommandEnvelope, type RequestRecord, type SetRepairDetailsPayload, type SetRequestLabelsPayload } from '@gm/contracts';
 import {
   acceptRequest,
   assignRequest,
@@ -46,8 +46,6 @@ import {
   type EndedHoldInterval,
   type LifecycleEvent,
   type LifecycleState,
-  type Priority,
-  type TopicCode,
 } from '@gm/domain';
 import type { Instant } from '@gm/time';
 import { fromCalendarSnapshotDocument, toCalendarSnapshotDocument } from '../calendar-snapshot';
@@ -384,13 +382,13 @@ export async function runLifecycleCommand(
 async function setLabels(
   transaction: RecordTransaction,
   loaded: Loaded,
-  payload: { readonly topic?: TopicCode; readonly priority: Priority; readonly reason?: string },
+  payload: SetRequestLabelsPayload,
   context: { readonly actor: Actor; readonly now: Instant; readonly routing: RoutingFacts; readonly peopleDirectory: PeopleDirectory },
 ): Promise<Persisted> {
   const { requestId, record } = loaded;
   const { actor, now } = context;
   const before = record.priority ?? DEFAULT_PRIORITY;
-  const labels = changeLabels({ source: record.source, status: record.status, category: record.category, topic: record.topic, priority: before }, { actor, topic: payload.topic, priority: payload.priority });
+  const labels = changeLabels({ source: record.source, status: record.status, category: record.category, topic: record.topic, priority: before }, { actor, category: payload.category, topic: payload.topic, priority: payload.priority });
   const reason = payload.reason?.trim();
   const { topic: from, ...kept } = record;
   const next: RequestRecord = { ...kept, ...labels, ...advanced(record, now) };
@@ -401,6 +399,7 @@ async function setLabels(
     revision: next.revision,
     priority: labels.priority,
     previous_priority: before,
+    ...(labels.category === undefined ? {} : { category: labels.category, previous_category: record.category }),
     ...(labels.topic === undefined ? {} : { topic: labels.topic }),
     ...(from === undefined ? {} : { previous_topic: from }),
   };

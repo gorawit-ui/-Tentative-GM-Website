@@ -29,6 +29,7 @@ describe('eventWords', () => {
   it('what changed, by name', () => {
     expect(words('labels_changed', { priority: 'urgent', previous_priority: 'normal' })).toBe('เปลี่ยน Priority 7 days เป็น P2 · 3 days');
     expect(words('labels_changed', { topic: 'asset_it', priority: 'normal', previous_priority: 'normal' })).toBe('เปลี่ยนหัวข้อ ไม่ระบุ เป็น #IT & อุปกรณ์');
+    expect(words('labels_changed', { category: 'damage', previous_category: 'assets_facilities', previous_topic: 'asset_it', priority: 'normal', previous_priority: 'normal' })).toBe('เปลี่ยนหมวด ทรัพย์สิน & อาคาร เป็น Damage & Scrap และหัวข้อ #IT & อุปกรณ์ เป็น ไม่ระบุ');
     expect(words('location_changed', { place: 'FAC17', previous_place: 'FAC16' })).toBe('เปลี่ยนสถานที่จาก FAC16 เป็น FAC17');
     expect(words('repair_details_changed', { changed_fields: ['technician_name', 'technician_phone', 'repair_type', 'repair_type_text'] })).toBe('แก้รายละเอียดช่าง: ช่าง, เบอร์ช่าง, ประเภทงานซ่อม');
     expect(words('waiting_started', { waiting_on: 'ช่างแอร์' })).toBe('เริ่มรอ ช่างแอร์');

@@ -123,6 +123,8 @@ export type CardClassification =
   | {
       readonly ok: true;
       readonly category: GmCategory;
+      /** D-TP-51: the card had a topic and no category: this label is to be put on it. */
+      readonly fillCategoryLabel?: CategoryLabelCode;
       readonly topic?: TopicCode;
       readonly priority: Priority;
       /** Absent = central (ส่วนกลาง). */
@@ -136,7 +138,10 @@ export type CardClassification =
 
 const BY_CODE = new Map<string, LabelDefinition>(LABEL_MASTER.map((label) => [label.code, label]));
 
-/** What the labels of one card mean. Unknown codes are ignored; a repeated label counts once. */
+/**
+ * What the labels of one card mean. Unknown codes are ignored; a repeated label counts once. A card with a
+ * topic but no category belongs to the topic's category (D-TP-51).
+ */
 export function classifyCardLabels(codes: readonly string[]): CardClassification {
   const labels = [...new Set(codes)].map((code) => BY_CODE.get(code)).filter((label) => label !== undefined);
   const of = <G extends LabelGroup>(group: G) => labels.filter((label): label is Extract<LabelDefinition, { group: G }> => label.group === group);
@@ -144,12 +149,14 @@ export function classifyCardLabels(codes: readonly string[]): CardClassification
   const topics = of('topic');
   const priorities = of('priority');
   const locations = of('location');
-  if (categories.length === 0) return { ok: false, reasons: ['NO_CATEGORY'] };
+  if (categories.length === 0 && topics.length === 0) return { ok: false, reasons: ['NO_CATEGORY'] };
   const reasons: CardLabelProblem[] = [];
+  if (categories.length === 0 && topics.length > 1) reasons.push('NO_CATEGORY');
   if (categories.length > 1) reasons.push('MULTIPLE_CATEGORIES');
   if (topics.length > 1) reasons.push('MULTIPLE_TOPICS');
-  const [category] = categories;
   const [topic] = topics;
+  const parent = topic === undefined ? undefined : CATEGORY_LABELS.find((label) => label.category === TOPICS[topic.code].category);
+  const category = categories[0] ?? parent;
   if (categories.length === 1 && topics.length === 1 && category !== undefined && topic !== undefined && TOPICS[topic.code].category !== category.category) {
     reasons.push('TOPIC_PARENT_MISMATCH');
   }
@@ -161,6 +168,7 @@ export function classifyCardLabels(codes: readonly string[]): CardClassification
   return {
     ok: true,
     category: category.category,
+    ...(categories.length === 0 && parent !== undefined ? { fillCategoryLabel: parent.code } : {}),
     ...(topic === undefined ? {} : { topic: topic.code }),
     priority: priority?.code ?? DEFAULT_PRIORITY,
     ...(location === undefined ? {} : { locationId: location.locationId }),
@@ -168,6 +176,39 @@ export function classifyCardLabels(codes: readonly string[]): CardClassification
     teamLabels: of('team').map((label) => label.team),
     onHold: of('status').length > 0,
   };
+}
+
+export interface JobLabels {
+  readonly category: GmCategory;
+  readonly topic?: TopicCode | undefined;
+  readonly priority: Priority;
+  readonly locationId?: string | undefined;
+  readonly isConfidential: boolean;
+  readonly teamLabels: readonly string[];
+  readonly onHold: boolean;
+}
+
+/** The labels a card of this job carries, in master order. P4, and a place or team without a label, have none. */
+export function cardLabelCodes(job: JobLabels): readonly string[] {
+  const carried = (label: LabelDefinition): boolean => {
+    switch (label.group) {
+      case 'category':
+        return label.category === job.category;
+      case 'topic':
+        return label.code === job.topic;
+      case 'priority':
+        return label.code === job.priority;
+      case 'location':
+        return label.locationId === job.locationId;
+      case 'visibility':
+        return job.isConfidential;
+      case 'team':
+        return job.teamLabels.includes(label.team);
+      case 'status':
+        return job.onHold;
+    }
+  };
+  return LABEL_MASTER.filter(carried).map((label) => label.code);
 }
 
 /** D-TP-35: topics whose job titles a viewer may read; any other asset topic (or none) is counts only. */

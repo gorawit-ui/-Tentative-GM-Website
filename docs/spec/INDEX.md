@@ -37,7 +37,7 @@
 | Commands/counters/races/idempotency | [Part 6 clean](Part-6-Technical-Spec-Clean.md) | §6.6; implement [S08](../sessions/S08.md) |
 | Pure time snapshots/test examples | [Part 6 clean](Part-6-Technical-Spec-Clean.md) | §6.7; S01–S07 |
 | Renewal cycles/import/Scorecard/tick | [Part 6 clean](Part-6-Technical-Spec-Clean.md) | §6.8–6.9; B14–B24 (เขียนใหม่ตาม SC-1–SC-3; การเตือนใช้ SC-2 แทน §6.8 ข้อ 5–8) |
-| ลำดับงานหลัง Trello Pivot | [Build plan 2.3](Trello-Build-Plan-2.3.md) | ยืนยันแล้ว (`D-TP-46`); U01–U04, การ์ดงาน Round 2 (`D-TP-49`), M01, M02, M03, M05, U10, M06, U05, U06 และ U09 เสร็จ ถัดไป Y01 |
+| ลำดับงานหลัง Trello Pivot | [Build plan 2.3](Trello-Build-Plan-2.3.md) | ยืนยันแล้ว (`D-TP-46`); U01–U04, การ์ดงาน Round 2 (`D-TP-49`), M01, M02, M03, M05, U10, M06, U05, U06, U09 และ Y01 เสร็จ ถัดไป Y02 |
 | Slack/Gmail/photo/QR/search/PWA/Trello | [Part 6 clean](Part-6-Technical-Spec-Clean.md) | §6.10; Gmail sender overridden by D4; **ส่วน Trello ถูกแทนด้วย [Trello Pivot](Trello-Pivot-2026-12.md)** |
 | Query/listener/index/server aggregates/metrics | [Part 6 clean](Part-6-Technical-Spec-Clean.md) | §6.11; A19/B03–06/B11/B23 |
 | Cost/free quota/US-vs-SG buckets | [Part 6 clean](Part-6-Technical-Spec-Clean.md) | §6.12 + sources S01–S24; actual SKU/quota Tim confirms W0 |

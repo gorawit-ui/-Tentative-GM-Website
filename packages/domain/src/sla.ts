@@ -140,17 +140,18 @@ export function slaDisplayNow(sla: Pick<SlaStanding, 'clock' | 'nearAt' | 'overd
 
 /**
  * FU-61: a GM sets the topic and priority of an open job (both as they should be after it). Not GM progress,
- * so the stale clock does not move (PRD §6.4). The category stays: it decides which topics fit.
+ * so the stale clock does not move (PRD §6.4). The category stays unless another is given (Y01); it decides
+ * which topics fit, and is in the answer only when it changed.
  */
 export function changeLabels(
   job: { readonly source: 'web' | 'trello'; readonly status: RequestStatus; readonly category: GmCategory; readonly topic?: TopicCode | undefined; readonly priority: Priority },
-  command: { readonly actor: Actor; readonly topic?: TopicCode | undefined; readonly priority: Priority },
-): { readonly topic?: TopicCode; readonly priority: Priority } {
+  command: { readonly actor: Actor; readonly category?: GmCategory | undefined; readonly topic?: TopicCode | undefined; readonly priority: Priority },
+): { readonly category?: GmCategory; readonly topic?: TopicCode; readonly priority: Priority } {
   requireWritable(job);
   requireGmActor(command.actor);
   requireStatus(job, OPEN_STATUSES, 'change labels');
-  const { topic, priority } = command;
-  if (topic !== undefined && TOPICS[topic].category !== job.category) reject('TOPIC_CATEGORY_MISMATCH', 'The topic belongs to another category');
-  if (topic === job.topic && priority === job.priority) reject('LABELS_UNCHANGED', 'The topic and priority are already these');
-  return { ...(topic === undefined ? {} : { topic }), priority };
+  const { category = job.category, topic, priority } = command;
+  if (topic !== undefined && TOPICS[topic].category !== category) reject('TOPIC_CATEGORY_MISMATCH', 'The topic belongs to another category');
+  if (category === job.category && topic === job.topic && priority === job.priority) reject('LABELS_UNCHANGED', 'The labels are already these');
+  return { ...(category === job.category ? {} : { category }), ...(topic === undefined ? {} : { topic }), priority };
 }

@@ -111,6 +111,8 @@ export interface MemberDirectoryEntry {
 
 export interface CardMembersPlan {
   readonly assigneeId: string | undefined;
+  /** The job's second GM, while on the card (D-TP-59); Trello has no such thing, so never a new one. */
+  readonly handlerId: string | undefined;
   readonly relatedPersonIds: readonly string[];
   /** Confidential cards only (otherwise `undefined`): the grants that survive — never new ones. */
   readonly confidentialGrantIds: readonly string[] | undefined;
@@ -122,6 +124,8 @@ export interface CardMembersPlan {
 
 /**
  * D-TP-10: the first member who is a mapped GM is the assignee; every other mapped member is related.
+ * A job that has an owner keeps them while they are on the card, whatever the order. Taken off, a GM who was
+ * not on the job before takes over, else its second GM, else the first GM left.
  * D-TP-29: on a confidential card the sync never writes a grant — a member added on Trello is related
  * but “รอยืนยัน” until a GM confirms in OSS; confirmed grants stay while the person stays on the card.
  */
@@ -129,6 +133,8 @@ export function planCardMembers(input: {
   readonly isConfidential: boolean;
   readonly memberIds: readonly string[];
   readonly directory: Readonly<Record<string, MemberDirectoryEntry>>;
+  readonly currentAssigneeId?: string | undefined;
+  readonly currentHandlerId?: string | undefined;
   readonly currentRelatedIds: readonly string[];
   readonly currentGrantIds: readonly string[] | undefined;
   readonly requesterId: string | undefined;
@@ -140,10 +146,15 @@ export function planCardMembers(input: {
     if (entry === undefined) unmapped.push(memberId);
     else if (!people.some((person) => person.personId === entry.personId)) people.push(entry);
   }
-  const assignee = people.find((person) => person.isGm)?.personId;
-  const related = people.filter((person) => person.personId !== assignee && person.personId !== input.requesterId);
+  const { currentAssigneeId: owner, currentHandlerId: second } = input;
+  const gms = people.filter((person) => person.isGm).map((person) => person.personId);
+  const handler = gms.find((id) => id === second);
+  const successor = () => gms.find((id) => id !== second && !input.currentRelatedIds.includes(id)) ?? handler ?? gms[0];
+  const assignee = owner === undefined ? gms[0] : (gms.find((id) => id === owner) ?? successor());
+  const handlerId = handler === assignee ? undefined : handler;
+  const related = people.filter((person) => ![assignee, handlerId, input.requesterId].includes(person.personId));
   const relatedPersonIds = related.map((person) => person.personId);
-  const base = { assigneeId: assignee, relatedPersonIds, unmappedMemberIds: unmapped };
+  const base = { assigneeId: assignee, handlerId, relatedPersonIds, unmappedMemberIds: unmapped };
   if (!input.isConfidential) return { ...base, confidentialGrantIds: undefined, pendingConfirmationIds: [] };
   const granted = new Set(input.currentGrantIds ?? []);
   return {

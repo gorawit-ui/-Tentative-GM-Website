@@ -40,6 +40,7 @@ describe('the history of a job (U06)', () => {
   it('what changed: labels, place, people, the waited party, a reminder', () => {
     const one = (stored: Record<string, unknown>) => jobEvents(new Map([['r', { at: 1, actor_id: GM, ...stored }]]), undefined, NAMES)[0];
     expect(one({ kind: 'labels_changed', priority: 'urgent', previous_priority: 'normal', topic: 'a', previous_topic: 'b' })).toMatchObject({ priority: 'urgent', previous_priority: 'normal', topic: 'a', previous_topic: 'b' });
+    expect(one({ kind: 'labels_changed', category: 'damage', previous_category: 'assets_facilities', priority: 'normal', previous_priority: 'normal' })).toMatchObject({ category: 'damage', previous_category: 'assets_facilities' });
     expect(one({ kind: 'location_changed', location_id: 'fac16' })).toEqual({ id: 'r', kind: 'location_changed', at: 1, by: 'คุณgm', place: 'FAC16' });
     expect(one({ kind: 'related_persons_added', person_ids: [OTHER], granted_person_ids: [] })).toMatchObject({ people: ['คุณother'] });
     expect(one({ kind: 'related_person_removed', person_id: OTHER })).toMatchObject({ people: ['คุณother'] });

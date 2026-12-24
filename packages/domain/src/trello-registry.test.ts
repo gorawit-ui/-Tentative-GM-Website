@@ -170,6 +170,26 @@ describe('planCardMembers (D-TP-10, D-TP-29)', () => {
     expect(removed.relatedPersonIds).toEqual([]);
     expect(removed.confidentialGrantIds).toEqual([]);
   });
+  describe('a job that has its people already (D-TP-52/59)', () => {
+    const read = (memberIds: string[], people: { currentAssigneeId?: string; currentHandlerId?: string; currentRelatedIds?: string[] }) => {
+      const { assigneeId, handlerId, relatedPersonIds } = planCardMembers({ ...base, isConfidential: false, memberIds, directory, ...people });
+      return [assigneeId, handlerId, relatedPersonIds];
+    };
+    it('the owner stays while on the card, in whatever order Trello lists them', () => {
+      expect(read(['mem2', 'mem1'], { currentAssigneeId: GM1 })).toEqual([GM1, undefined, [GM2]]);
+      expect(read(['mem2', 'mem3', 'mem1'], { currentAssigneeId: GM1, currentHandlerId: GM2 })).toEqual([GM1, GM2, [STAFF]]);
+    });
+    it('the owner taken off: a GM just added takes over, else the second GM, else one already there', () => {
+      const three = { ...directory, mem4: { personId: 'gm.three@tdfb.co', isGm: true } };
+      expect(planCardMembers({ ...base, isConfidential: false, directory: three, memberIds: ['mem2', 'mem4'], currentAssigneeId: GM1, currentHandlerId: GM2 })).toMatchObject({ assigneeId: 'gm.three@tdfb.co', handlerId: GM2, relatedPersonIds: [] });
+      expect(planCardMembers({ ...base, isConfidential: false, directory: three, memberIds: ['mem4', 'mem2'], currentAssigneeId: GM1, currentHandlerId: GM2, currentRelatedIds: ['gm.three@tdfb.co'] })).toMatchObject({ assigneeId: GM2, handlerId: undefined, relatedPersonIds: ['gm.three@tdfb.co'] });
+      expect(read(['mem2', 'mem3'], { currentAssigneeId: GM1, currentRelatedIds: [GM2, STAFF] })).toEqual([GM2, undefined, [STAFF]]);
+    });
+    it('the second GM taken off, or nobody left', () => {
+      expect(read(['mem1'], { currentAssigneeId: GM1, currentHandlerId: GM2 })).toEqual([GM1, undefined, []]);
+      expect(read([], { currentAssigneeId: GM1, currentHandlerId: GM2 })).toEqual([undefined, undefined, []]);
+    });
+  });
   it('the requester is never added as related, and a person is listed once', () => {
     const plan = planCardMembers({ ...base, requesterId: STAFF, isConfidential: false, memberIds: ['mem1', 'mem3', 'mem3'], directory });
     expect(plan.relatedPersonIds).toEqual([]);

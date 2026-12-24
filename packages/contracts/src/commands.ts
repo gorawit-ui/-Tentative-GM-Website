@@ -230,8 +230,9 @@ export interface CoordinateRequestPayload extends RevisionedPayload {
   readonly note: string;
 }
 
-/** M01 / FU-61: both labels as they should be after it; no topic = none. */
+/** M01 / FU-61: topic and priority as they should be after it; no topic = none, no category = as it is (Y01). */
 export interface SetRequestLabelsPayload extends RevisionedPayload {
+  readonly category?: GmCategory;
   readonly topic?: TopicCode;
   readonly priority: Priority;
   /** Why, when the target changes with it (GM only). */
@@ -521,9 +522,10 @@ function payloadOf(type: CommandType, value: unknown): CommandEnvelope['payload'
       return { ...revisioned(payload, path), note: stringField(payload, path, 'note') };
     }
     case 'set_request_labels': {
-      const payload = strictObject(value, path, ['request_id', 'expected_revision', 'topic', 'priority', 'reason']);
+      const payload = strictObject(value, path, ['request_id', 'expected_revision', 'category', 'topic', 'priority', 'reason']);
       return {
         ...revisioned(payload, path),
+        ...optional('category', Object.hasOwn(payload, 'category') ? enumField(payload, path, 'category', GM_CATEGORY_KEYS) : undefined),
         ...optional('topic', Object.hasOwn(payload, 'topic') ? enumField(payload, path, 'topic', TOPIC_CODES) : undefined),
         priority: enumField(payload, path, 'priority', PRIORITIES),
         ...optional('reason', optionalString(payload, path, 'reason')),

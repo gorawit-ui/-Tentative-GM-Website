@@ -44,6 +44,7 @@ export {
   type ReportNotResolvedPayload,
   type RevisionedPayload,
   type SetRepairDetailsPayload,
+  type SetRequestLabelsPayload,
   type CreateGmTaskPayload,
   type CreateMaintenancePayload,
   type CreateOnBehalfPayload,

@@ -349,6 +349,7 @@ export {
   LABEL_MASTER,
   PRIORITIES,
   TOPICS,
+  cardLabelCodes,
   classifyCardLabels,
   priorityLabel,
   publicDisclosure,
@@ -356,6 +357,7 @@ export {
   type CardLabelCode,
   type CardLabelProblem,
   type CategoryLabelCode,
+  type JobLabels,
   type LabelDefinition,
   type LabelGroup,
   type LocationLabelCode,
@@ -366,6 +368,24 @@ export {
   type TopicPhase,
   type TrelloColor,
 } from './trello-taxonomy';
+export {
+  cardDifferences,
+  cardFor,
+  cardUpdate,
+  descriptionText,
+  linkedRequestId,
+  readCard,
+  type CardChange,
+  type CardContent,
+  type CardContext,
+  type CardField,
+  type CardJob,
+  type CardPeople,
+  type CardPlan,
+  type CardProblem,
+  type CardReading,
+  type TrelloCardFacts,
+} from './trello-card';
 export { DEFAULT_FEATURES, REPAIR_INTAKE_ADMIN_SECTIONS, REPAIR_INTAKE_AREAS, parseFeatureFlag, type FeatureFlags } from './features';
 export {
   MAX_BOARD_NAME_CHARS,

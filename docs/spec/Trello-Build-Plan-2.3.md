@@ -1,6 +1,6 @@
 # Build plan 2.3 — หลัง Trello Pivot (ยืนยันแล้ว 22 ธ.ค. 2569)
 
-แทนลำดับงาน A15–A27, ด่าน B และ T01–T03 ใน [SESSION-TASKS](../SESSION-TASKS.md) ตาม [Trello Pivot](Trello-Pivot-2026-12.md) §7 ขั้น 2.3 — **ผู้ใช้ยืนยันลำดับและตอบ Q-BP-1–4 “ตามที่เสนอ” แล้ว (`D-TP-46`)** ความคืบหน้า: U01 ([บันทึก](../sessions/U01.md)), U02 ([บันทึก](../sessions/U02.md)), U03 ([บันทึก](../sessions/U03.md)), U04 ([บันทึก](../sessions/U04.md)), M01 ([บันทึก](../sessions/M01.md)), M02 ([บันทึก](../sessions/M02.md)), M03 ([บันทึก](../sessions/M03.md)), M05 ([บันทึก](../sessions/M05.md)), U10 ([บันทึก](../sessions/U10.md)), M06 ([บันทึก](../sessions/M06.md)), U05 ([บันทึก](../sessions/U05.md)), U06 ([บันทึก](../sessions/U06.md)) และ U09 ([บันทึก](../sessions/U09.md)) เสร็จ; ถัดไป Y01
+แทนลำดับงาน A15–A27, ด่าน B และ T01–T03 ใน [SESSION-TASKS](../SESSION-TASKS.md) ตาม [Trello Pivot](Trello-Pivot-2026-12.md) §7 ขั้น 2.3 — **ผู้ใช้ยืนยันลำดับและตอบ Q-BP-1–4 “ตามที่เสนอ” แล้ว (`D-TP-46`)** ความคืบหน้า: U01 ([บันทึก](../sessions/U01.md)), U02 ([บันทึก](../sessions/U02.md)), U03 ([บันทึก](../sessions/U03.md)), U04 ([บันทึก](../sessions/U04.md)), M01 ([บันทึก](../sessions/M01.md)), M02 ([บันทึก](../sessions/M02.md)), M03 ([บันทึก](../sessions/M03.md)), M05 ([บันทึก](../sessions/M05.md)), U10 ([บันทึก](../sessions/U10.md)), M06 ([บันทึก](../sessions/M06.md)), U05 ([บันทึก](../sessions/U05.md)), U06 ([บันทึก](../sessions/U06.md)), U09 ([บันทึก](../sessions/U09.md)) และ Y01 ([บันทึก](../sessions/Y01.md)) เสร็จ; ถัดไป Y02
 
 กติกาเดิมคงอยู่: หนึ่งแถว = หนึ่ง session 2–4 ชม.รวม test (ใหญ่กว่านั้นแยกก่อนเริ่ม), DoD ท้าย SESSION-TASKS, test-first, emulator เท่านั้น, ไม่สร้าง resource บริษัทหรือ deploy โดยไม่อนุมัติ ยังไม่ใส่วันที่ (เริ่มใช้งานปี 2570, `D-TP-26`)
 
@@ -34,7 +34,7 @@
 
 | ID | Depends | งาน | Acceptance เฉพาะงาน | แทน |
 |---|---|---|---|---|
-| Y01 | TP05 | interface Trello + ตัวจำลอง; แปลงการ์ด ↔ ฟิลด์ (pure); คำสั่งแก้หัวข้อ/priority (FU-61) | จับ label ด้วย ID; การ์ดผิดกติกาเข้ากล่อง “ยังไม่ระบุประเภท”; เติมหมวดจากหัวข้อเมื่อไม่มีหมวด (`D-TP-51`) | T01 |
+| Y01 ✓ | TP05 | interface Trello + ตัวจำลอง; แปลงการ์ด ↔ ฟิลด์ (pure); คำสั่งแก้หัวข้อ/priority (FU-61) | จับ label ด้วย ID; การ์ดผิดกติกาเข้ากล่อง “ยังไม่ระบุประเภท”; เติมหมวดจากหัวข้อเมื่อไม่มีหมวด (`D-TP-51`) | T01 |
 | Y02 | Y01,U10 | OSS → Trello: สร้าง/แก้การ์ด, comment `[OSS]` (`D-TP-16/21/53`), การ์ดหนึ่งใบต่อบอร์ดของเจ้าของ (`D-TP-52`), ID list “OSS Inbox” ต่อบอร์ด | retry ได้ผลเดียว; Trello ล่มงานใน OSS ไม่หาย; ไม่ลบถาวร | T02 |
 | Y03 | Y02 | Trello → OSS: webhook | HMAC, dedupe action ID, fetch ล่าสุด, ไม่วนลูป; กติกา `D-TP-28/29`; สมาชิกส่งครบชุด | T02 |
 | Y04 | Y03 | สร้าง/archive จาก Trello + reconcile รายคืน | cursor/batch ใน tick เดิม; รันซ้ำไม่สร้างซ้ำ; ไม่ดึงการ์ดที่ไม่ติดหมวด | T02 |

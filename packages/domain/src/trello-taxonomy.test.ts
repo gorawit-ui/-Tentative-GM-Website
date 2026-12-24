@@ -4,10 +4,12 @@ import {
   LABEL_MASTER,
   PRIORITIES,
   TOPICS,
+  cardLabelCodes,
   classifyCardLabels,
   priorityLabel,
   publicDisclosure,
   type CardLabelCode,
+  type TopicCode,
 } from './index';
 
 const classify = (...codes: CardLabelCode[]) => classifyCardLabels(codes);
@@ -67,6 +69,23 @@ describe('classifyCardLabels: the label set of one card (D-TP-5, §3)', () => {
       ok: true, category: 'employee_activities', priority: 'normal', isConfidential: false, teamLabels: [], onHold: false,
     });
   });
+  it('no category but one topic: the topic’s own category, and the label to put on the card (D-TP-51)', () => {
+    expect(classify('asset_maintenance', 'urgent')).toEqual({
+      ok: true, category: 'assets_facilities', fillCategoryLabel: 'asset_building', topic: 'asset_maintenance', priority: 'urgent', isConfidential: false, teamLabels: [], onHold: false,
+    });
+    for (const [topic, { category }] of Object.entries(TOPICS)) {
+      const read = classify(topic as CardLabelCode);
+      expect(read).toMatchObject({ ok: true, category });
+      if (read.ok) expect(classify(read.fillCategoryLabel!, topic as CardLabelCode)).toMatchObject({ ok: true, category, topic });
+    }
+  });
+  it('no category and several topics is not guessed, and is not a card to ignore either', () => {
+    expect(classify('asset_it', 'asset_cleaning')).toEqual({ ok: false, reasons: ['NO_CATEGORY', 'MULTIPLE_TOPICS'] });
+    expect(classify('asset_it', 'urgent', 'important')).toEqual({ ok: false, reasons: ['MULTIPLE_PRIORITIES'] });
+  });
+  it('without a category or topic the other labels do not matter: not synced', () => {
+    expect(classify('urgent', 'important', 'fac16', 'wh300')).toEqual({ ok: false, reasons: ['NO_CATEGORY'] });
+  });
   it('no category → not synced (NO_CATEGORY)', () => {
     expect(classify('urgent', 'fac16')).toEqual({ ok: false, reasons: ['NO_CATEGORY'] });
     expect(classify()).toEqual({ ok: false, reasons: ['NO_CATEGORY'] });
@@ -81,6 +100,23 @@ describe('classifyCardLabels: the label set of one card (D-TP-5, §3)', () => {
   });
   it('a label repeated is counted once; order does not matter', () => {
     expect(classify('fac16', 'asset_building', 'asset_building', 'fac16')).toMatchObject({ ok: true, category: 'assets_facilities', locationId: 'loc-fac16' });
+  });
+});
+
+describe('cardLabelCodes: the labels a job should carry', () => {
+  it('reads back as the same job, for every category, topic, priority, site and flag', () => {
+    const sites = LABEL_MASTER.flatMap((label) => (label.group === 'location' ? [label.locationId] : []));
+    const jobs = [
+      ...GM_CATEGORY_KEYS.map((category) => ({ category })),
+      ...Object.entries(TOPICS).map(([topic, { category }]) => ({ category, topic: topic as TopicCode })),
+      ...PRIORITIES.map((priority) => ({ category: 'damage' as const, priority })),
+      ...sites.map((locationId) => ({ category: 'damage' as const, locationId })),
+      { category: 'damage' as const, isConfidential: true, teamLabels: ['HR'], onHold: true },
+    ].map((job) => ({ priority: 'normal' as const, isConfidential: false, teamLabels: [], onHold: false, ...job }));
+    for (const job of jobs) expect(classifyCardLabels(cardLabelCodes(job))).toEqual({ ok: true, ...job });
+  });
+  it('P4, a place without a label and another team have none (D-TP-7)', () => {
+    expect(cardLabelCodes({ category: 'damage', priority: 'normal', locationId: 'loc-new', isConfidential: false, teamLabels: ['ACC'], onHold: false })).toEqual(['damage_scrap']);
   });
 });
 

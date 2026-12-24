@@ -271,6 +271,24 @@ describe('set_request_labels (FU-61)', () => {
     expect(await board(id)).toMatchObject({ elapsed_ms: 3 * HOUR, due_at: h(27) });
   });
 
+  it('another category (FU-61): everywhere at once, the target with it, and out of what the company reads', async () => {
+    await policies([cell()]);
+    const id = await newTask();
+    expect(await readDoc(harness.db, `viewer_jobs/${id}`)).toMatchObject({ category: 'assets_facilities' });
+    await ok(h(2), id, 'set_request_labels', { category: 'government_compliance', topic: 'gov_fda', priority: 'urgent' });
+    for (const path of ['requests', 'request_summaries', 'gm_request_summaries']) expect(await readDoc(harness.db, `${path}/${id}`), path).toMatchObject({ category: 'government_compliance' });
+    expect(await readDoc(harness.db, `viewer_jobs/${id}`)).toBeUndefined();
+    expect(await board(id)).toBeUndefined();
+    const last = [...(await readCollection(harness.db, `requests/${id}/history`)).values()].find((event) => event.kind === 'labels_changed');
+    expect(last).toMatchObject({ category: 'government_compliance', previous_category: 'assets_facilities', topic: 'gov_fda', previous_topic: 'asset_maintenance' });
+    // Back again without a topic; a change that is only of the priority names no category.
+    await ok(h(3), id, 'set_request_labels', { category: 'assets_facilities', priority: 'urgent' });
+    await ok(h(4), id, 'set_request_labels', { priority: 'normal' });
+    expect(await readDoc(harness.db, `gm_request_summaries/${id}`)).toMatchObject({ category: 'assets_facilities', priority: 'normal' });
+    expect(await readDoc(harness.db, `gm_request_summaries/${id}`)).not.toHaveProperty('topic');
+    expect(await readDoc(harness.db, `requests/${id}/history/r000004`)).not.toHaveProperty('category');
+  });
+
   it('refuses a topic of another category, no change, an employee, and an old revision', async () => {
     const id = await newTask();
     const same = { topic: 'asset_maintenance', priority: 'urgent' };

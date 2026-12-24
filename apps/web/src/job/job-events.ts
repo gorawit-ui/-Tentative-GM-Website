@@ -1,8 +1,10 @@
 // U06 (UI-07) — one event of a job's history in words. Who and when stand next to it; what was written goes under it.
-import { TOPICS, priorityLabel, type Priority, type TopicCode } from '@gm/domain';
+import { TOPICS, priorityLabel, type GmCategory, type Priority, type TopicCode } from '@gm/domain';
 import type { JobEventView } from '@gm/contracts';
+import { categoryName } from '../components/Badges';
 
 const topicName = (topic: string | undefined) => (topic === undefined ? 'ไม่ระบุ' : (TOPICS[topic as TopicCode]?.trelloName ?? topic));
+const categoryWords = (category: string | undefined) => (category === undefined ? 'ไม่ระบุ' : categoryName(category as GmCategory));
 const priorityName = (priority: string | undefined) => (priority === undefined ? 'ไม่ระบุ' : (priorityLabel(priority as Priority) ?? priority));
 
 const CLOSED: Readonly<Record<string, string>> = { requester_confirmed: 'ยืนยันว่าเรียบร้อย ปิดงานแล้ว', auto_closed: 'ปิดงานอัตโนมัติ เพราะครบเวลายืนยัน', gm_closed: 'ปิดงาน' };
@@ -17,8 +19,9 @@ const FIELDS: Readonly<Record<string, string>> = {
   technician_phone: 'เบอร์ช่าง',
 };
 
-function labelChange({ topic, previous_topic, priority, previous_priority }: JobEventView): string {
+function labelChange({ category, previous_category, topic, previous_topic, priority, previous_priority }: JobEventView): string {
   const parts = [
+    ...(category === previous_category ? [] : [`หมวด ${categoryWords(previous_category)} เป็น ${categoryWords(category)}`]),
     ...(topic === previous_topic ? [] : [`หัวข้อ ${topicName(previous_topic)} เป็น ${topicName(topic)}`]),
     ...(priority === previous_priority ? [] : [` Priority ${priorityName(previous_priority)} เป็น ${priorityName(priority)}`]),
   ];

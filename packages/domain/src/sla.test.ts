@@ -95,6 +95,13 @@ describe('changing topic and priority', () => {
     expect(changeLabels(job, { actor: GM, topic: 'asset_maintenance', priority: 'urgent' })).toEqual({ topic: 'asset_maintenance', priority: 'urgent' });
     expect(changeLabels({ ...job, topic: 'asset_it' }, { actor: GM, priority: 'normal' })).toEqual({ priority: 'normal' });
   });
+  it('another category, with a topic of its own or none (FU-61)', () => {
+    expect(changeLabels({ ...job, topic: 'asset_it' }, { actor: GM, category: 'government_compliance', topic: 'gov_fda', priority: 'normal' })).toEqual({ category: 'government_compliance', topic: 'gov_fda', priority: 'normal' });
+    expect(changeLabels({ ...job, topic: 'asset_it' }, { actor: GM, category: 'damage', priority: 'normal' })).toEqual({ category: 'damage', priority: 'normal' });
+    expect(changeLabels(job, { actor: GM, category: 'assets_facilities', priority: 'urgent' })).toEqual({ priority: 'urgent' });
+    expect(codeOf(() => changeLabels({ ...job, topic: 'asset_it' }, { actor: GM, category: 'damage', topic: 'asset_it', priority: 'normal' }))).toBe('TOPIC_CATEGORY_MISMATCH');
+    expect(codeOf(() => changeLabels(job, { actor: GM, category: 'assets_facilities', priority: 'normal' }))).toBe('LABELS_UNCHANGED');
+  });
   it.each([
     ['GM_ONLY', job, { actor: STAFF, priority: 'urgent' }],
     ['TOPIC_CATEGORY_MISMATCH', job, { actor: GM, topic: 'gov_fda', priority: 'normal' }],
