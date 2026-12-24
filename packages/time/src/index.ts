@@ -12,7 +12,7 @@ export {
 } from './calendar';
 export { addBusinessDuration, addDuration, businessDuration } from './business-time';
 export { STALE_AFTER_MS, autoCloseDue, isAutoCloseDue, staleDueAt, staleState, typedContactPurgeAt, type StaleState } from './lifecycle-clocks';
-export { businessDateBucket, nextWorkingMorning, type BusinessDateBucket } from './business-date';
+export { businessDateBucket, nextWorkingMorning, workingMorningOn, type BusinessDateBucket } from './business-date';
 export { bangkokDateOf, presenceExpiresAt, startOfNextBangkokDay } from './presence-clock';
 export { BOARD_RECENT_WINDOW_MS, boardCutoffRefreshDue, boardRecentCutoff } from './board-window';
 export { MINUTE_MS, addElapsed } from './elapsed';

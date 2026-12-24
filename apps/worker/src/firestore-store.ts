@@ -25,6 +25,10 @@ export function adminWorkerStore(db: Firestore, options: { readonly maxAttempts?
             if (transaction.listAll === undefined) throw new Error('this store cannot list');
             return transaction.listAll(collection, limit);
           },
+          query: (collection, filters, limit) => {
+            if (transaction.query === undefined) throw new Error('this store cannot query');
+            return transaction.query(collection, filters, limit);
+          },
         }),
       ),
     async due(collection, state, now, limit, after) {

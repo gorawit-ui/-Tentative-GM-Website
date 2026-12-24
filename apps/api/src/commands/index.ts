@@ -60,5 +60,5 @@ export { cancelDeleted, takeIncoming, type IncomingOutcome } from './trello-inco
 export { TRELLO_UNCLASSIFIED, takeCard, trelloCardJobDocument, trelloCardJobPath, trelloUnclassifiedPath, type TakeCardOutcome, type UnclassifiedCard } from './trello-intake';
 export { isSignedByTrello, readTrelloAction, receiveTrelloAction, trelloSignature, type TrelloWebhookConfig } from './trello-webhook';
 export { commandFingerprint } from './fingerprint';
-export { OUTBOX_HEADS_COLLECTION, STATUS_NOTICE_KINDS, WAITING_PARTY_NOTICE_KINDS, latestStatusRevision, outboxHeadAfter, outboxHeadKey } from './outbox';
-export type { CommandStore, CommandTransaction, StoredData } from './transaction-port';
+export { OUTBOX_HEADS_COLLECTION, STATUS_NOTICE_KINDS, WAITING_PARTY_NOTICE_KINDS, latestStatusRevision, outboxHeadAfter, outboxHeadKey, outboxId } from './outbox';
+export type { CommandStore, CommandTransaction, QueryFilter, StoredData } from './transaction-port';

@@ -31,8 +31,10 @@
 // settle transaction keeps the app's state (`integration_state/slack_app`) for the Admin health
 // (FU-25): `app_error` from the first such answer, `ok` again at the next Slack send that goes through
 // — read only when Slack answered one of these two, written only when it changes.
+// M04 (D-TP-70): a GM's morning digest is an entry of a person and a date, not of a request: its own claim reads that
+// person's open requests as they are now; the channel, the back-off, the e-mail fallback and the settling are the same.
 import { OUTBOX_HEADS_COLLECTION, STATUS_NOTICE_KINDS, WAITING_PARTY_NOTICE_KINDS, intervalPath, latestStatusRevision } from '@gm/api/commands';
-import { requesterNoticeFields, requesterNoticeStateOf, type RequestRecord } from '@gm/contracts';
+import { gmProfileOf, requesterNoticeFields, requesterNoticeStateOf, type RequestRecord } from '@gm/contracts';
 import {
   DELIVERY_LEASE_MS,
   channelAppStateAfter,
@@ -40,6 +42,7 @@ import {
   claimDelivery,
   isDeliveryState,
   isGmRole,
+  isOnLeave,
   requesterNoticeAfter,
   settleDelivery,
   type RequesterNoticeObservation,
@@ -47,9 +50,10 @@ import {
   type DeliverySettlement,
   type DeliveryState,
 } from '@gm/domain';
-import { addElapsed, type Instant } from '@gm/time';
-import type { OutboundMessage } from './adapters';
+import { addElapsed, bangkokDateOf, type Instant } from '@gm/time';
+import type { OutboundMessage, RequestMessage } from './adapters';
 import type { WorkerDeps } from './deps';
+import { DIGEST_EVENT_KIND, readDigest } from './digest';
 import type { StoredData, WorkerTransaction } from './store';
 
 export const OUTBOX_COLLECTION = 'outbox';
@@ -150,13 +154,13 @@ function displayName(person: StoredData | undefined): string | undefined {
  * D-A07-1: the names and notes a general request's message may show, read in the claim transaction
  * (before any write). A confidential request reads none of them.
  */
-async function personalParts(transaction: WorkerTransaction, entry: Entry, request: StoredData): Promise<Partial<OutboundMessage>> {
+async function personalParts(transaction: WorkerTransaction, entry: Entry, request: StoredData): Promise<Partial<RequestMessage>> {
   const actor = entry.actorId === undefined ? undefined : await transaction.get(`people/${entry.actorId}`);
   const interval =
     SHOWS_INTERVAL_NOTE.has(entry.eventKind) && entry.waitingIntervalId !== undefined
       ? await transaction.get(intervalPath(entry.requestId, entry.waitingIntervalId))
       : undefined;
-  const parts: { -readonly [K in keyof OutboundMessage]?: OutboundMessage[K] } = {};
+  const parts: { -readonly [K in keyof RequestMessage]?: RequestMessage[K] } = {};
   const name = displayName(actor);
   if (NAMES_ACTOR.has(entry.eventKind) && name !== undefined) parts.actorName = name;
   if (entry.eventKind === 'waiting_party_responded' && name !== undefined) {
@@ -278,11 +282,73 @@ function writeBadge(transaction: WorkerTransaction, badge: BadgeDocuments, obser
 
 type Claim =
   | { readonly kind: 'done'; readonly result: DispatchResult }
-  | { readonly kind: 'send'; readonly message: OutboundMessage; readonly entry: Entry; readonly attempts: number; readonly attemptedAt: Instant };
+  | {
+      readonly kind: 'send';
+      readonly message: OutboundMessage;
+      readonly recipientId: string;
+      /** A notice to the requester: what became of it shows on the request (A06). */
+      readonly requesterEntry?: Entry;
+      readonly attempts: number;
+      readonly attemptedAt: Instant;
+    };
+
+/** Who it goes to now and how (A1.2), read when it is sent. */
+function channelOf(person: StoredData | undefined, recipientId: string): Pick<OutboundMessage, 'channel' | 'address'> | undefined {
+  const slackUserId = text(person?.slack_user_id);
+  const channel = chooseDeliveryChannel(person === undefined ? undefined : { active: person.active === true, ...(slackUserId === undefined ? {} : { slackUserId }) });
+  // Person IDs are the lowercase company e-mail (D-S08-4).
+  return channel === undefined ? undefined : { channel, address: channel === 'slack' ? (slackUserId ?? '') : recipientId };
+}
+
+/** The entry while one attempt is running: a lease, so no other worker sends it. */
+function startAttempt(transaction: WorkerTransaction, path: string, stored: StoredData, attempt: { readonly attempts: number; readonly leaseId: string; readonly channel: OutboundMessage['channel']; readonly now: Instant }): void {
+  const leaseUntil = addElapsed(attempt.now, DELIVERY_LEASE_MS);
+  transaction.set(path, {
+    ...withoutAttempt(stored),
+    state: 'processing',
+    attempts: attempt.attempts,
+    lease_id: attempt.leaseId,
+    lease_until: leaseUntil,
+    // While processing, “due” means “lease over”: the tick's sweep finds a send whose worker died.
+    next_attempt_at: leaseUntil,
+    delivery_channel: attempt.channel,
+    last_attempt_at: attempt.now,
+  });
+}
+
+async function claimDigest(transaction: WorkerTransaction, path: string, outboxId: string, stored: StoredData, now: Instant, leaseId: string): Promise<Claim> {
+  const state = stateOf(stored);
+  const recipientId = text(stored.recipient_id);
+  const businessDate = text(stored.business_date);
+  const nextAttemptAt = stored.next_attempt_at;
+  if (state === undefined || recipientId === undefined || businessDate === undefined || typeof nextAttemptAt !== 'number') return { kind: 'done', result: 'skipped' };
+  const decision = claimDelivery({ state, next_attempt_at: nextAttemptAt, ...(typeof stored.lease_until === 'number' ? { lease_until: stored.lease_until } : {}) }, now);
+  if (decision.kind === 'skip') return { kind: 'done', result: 'skipped' };
+  const settle = (settlement: DeliverySettlement, attemptedAt: Instant): Claim => {
+    transaction.set(path, { ...settledEntry(stored, settlement, attemptedAt), last_attempt_at: attemptedAt });
+    return { kind: 'done', result: resultOf(settlement) };
+  };
+  if (decision.kind === 'lease_expired') return settle({ state: 'delivery_unknown', errorCode: 'LEASE_EXPIRED' }, typeof stored.last_attempt_at === 'number' ? stored.last_attempt_at : now);
+  // Yesterday's news: today has a digest of its own.
+  if (bangkokDateOf(now) !== businessDate) return settle({ state: 'suppressed', errorCode: 'DIGEST_OUTDATED' }, now);
+  const person = await transaction.get(`people/${recipientId}`);
+  // D-TP-30: the GM team only, by the role in people as it is now (D-A10-1).
+  if (person?.active !== true || !isGmRole(person.role)) return settle({ state: 'suppressed', errorCode: 'NO_ACCESS' }, now);
+  // As with “แจ้ง GM ทุกคน” (D-S07-3); back at work, that day's digest has all of it.
+  if (isOnLeave(gmProfileOf(recipientId, await transaction.get(`gm_profiles/${recipientId}`)), now)) return settle({ state: 'suppressed', errorCode: 'ON_LEAVE' }, now);
+  const groups = await readDigest(transaction, recipientId, now);
+  if (groups.length === 0) return settle({ state: 'suppressed', errorCode: 'NOTHING_TO_TELL' }, now);
+  const to = channelOf(person, recipientId);
+  if (to === undefined) return settle({ state: 'failed', errorCode: 'NO_CHANNEL' }, now);
+  const attempts = (Number.isSafeInteger(stored.attempts) ? (stored.attempts as number) : 0) + 1;
+  startAttempt(transaction, path, stored, { attempts, leaseId, channel: to.channel, now });
+  return { kind: 'send', recipientId, attempts, attemptedAt: now, message: { outboxId, ...to, eventKind: DIGEST_EVENT_KIND, digest: { businessDate, groups } } };
+}
 
 async function claim(transaction: WorkerTransaction, path: string, outboxId: string, now: Instant, leaseId: string): Promise<Claim> {
   const stored = await transaction.get(path);
   if (stored === undefined) return { kind: 'done', result: 'skipped' };
+  if (stored.event_kind === DIGEST_EVENT_KIND) return claimDigest(transaction, path, outboxId, stored, now, leaseId);
   const entry = parseEntry(stored);
   if (entry === undefined) {
     // Not something this worker wrote; leave it for a person rather than guess.
@@ -328,33 +394,20 @@ async function claim(transaction: WorkerTransaction, path: string, outboxId: str
   // A03 / U1: watching alone gives no access to a confidential request, so its watchers hear nothing.
   if (entry.audience === 'watcher' && request.is_confidential !== false) return stop({ state: 'suppressed', errorCode: 'NO_ACCESS' });
   if (waitingStop !== undefined) return stop({ state: 'suppressed', errorCode: waitingStop });
-  const slackUserId = text(person?.slack_user_id);
-  const channel = chooseDeliveryChannel(person === undefined ? undefined : { active: person.active === true, ...(slackUserId === undefined ? {} : { slackUserId }) });
+  const to = channelOf(person, entry.recipientId);
   // A1.2: no channel → the GM contacts the person; the entry says why (“ผู้ขอยังไม่ได้รับแจ้ง”).
-  if (channel === undefined) return stop({ state: 'failed', errorCode: 'NO_CHANNEL' });
+  if (to === undefined) return stop({ state: 'failed', errorCode: 'NO_CHANNEL' });
   const attempts = entry.attempts + 1;
-  const leaseUntil = addElapsed(now, DELIVERY_LEASE_MS);
-  transaction.set(path, {
-    ...withoutAttempt(stored),
-    state: 'processing',
-    attempts,
-    lease_id: leaseId,
-    lease_until: leaseUntil,
-    // While processing, “due” means “lease over”: the tick's sweep finds a send whose worker died.
-    next_attempt_at: leaseUntil,
-    delivery_channel: channel,
-    last_attempt_at: now,
-  });
+  startAttempt(transaction, path, stored, { attempts, leaseId, channel: to.channel, now });
   return {
     kind: 'send',
-    entry,
+    recipientId: entry.recipientId,
+    ...(entry.audience === 'requester' ? { requesterEntry: entry } : {}),
     attempts,
     attemptedAt: now,
     message: {
       outboxId,
-      channel,
-      // Person IDs are the lowercase company e-mail (D-S08-4).
-      address: channel === 'slack' ? (slackUserId ?? '') : entry.recipientId,
+      ...to,
       eventKind: entry.eventKind,
       audience: entry.audience,
       requestId: entry.requestId,
@@ -395,15 +448,16 @@ export async function dispatchOutbox(deps: WorkerDeps, outboxId: string): Promis
     // D-A08-6: nor anyone, the app itself is refused → e-mail too, or no one hears anything.
     fallbackCode = outcome.code ?? 'SLACK_NOT_MAPPED';
     deps.log.warn(outcome.kind === 'unavailable' ? 'notification.slack_app_error' : 'notification.slack_unmapped', { outbox_id: outboxId, code: fallbackCode });
-    message = { ...message, channel: 'email', address: claimed.entry.recipientId };
+    message = { ...message, channel: 'email', address: claimed.recipientId };
     outcome = await send(deps, message);
   }
   const settlement = settleDelivery(claimed.attempts, outcome, deps.now());
   const result = await deps.store.runTransaction(async (transaction) => {
     const stored = await transaction.get(path);
     if (stored === undefined || stored.state !== 'processing' || stored.lease_id !== leaseId) return 'lease_lost' as const;
-    const observation = claimed.entry.audience === 'requester' ? observationOf(claimed.entry, settlement, deps.now()) : undefined;
-    const badge = observation === undefined ? undefined : await readBadge(transaction, claimed.entry.requestId);
+    const { requesterEntry } = claimed;
+    const observation = requesterEntry === undefined ? undefined : observationOf(requesterEntry, settlement, deps.now());
+    const badge = requesterEntry === undefined || observation === undefined ? undefined : await readBadge(transaction, requesterEntry.requestId);
     const appState =
       slackOutcome?.kind === 'accepted' || slackOutcome?.kind === 'unavailable'
         ? channelAppStateAfter(await transaction.get(SLACK_APP_STATE_PATH), slackOutcome, deps.now())

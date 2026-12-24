@@ -210,7 +210,9 @@ test.describe('ปฏิทินบริษัท (§13.4)', () => {
     await expect(check.getByText('พฤหัสบดี 31 ธ.ค. 2569')).toBeVisible();
     await expect(check.getByText('วันสิ้นปี (ตัวอย่าง)')).toBeVisible();
     await expect(check.getByText('ศุกร์ 1 ม.ค. 2570')).toBeVisible();
-    await expect(page.getByLabel('เวลาส่งการเตือน (Asia/Bangkok)')).toHaveValue('09:00');
+    // M04: one time for the GM team's morning digest and for reminders put off from a closed day.
+    await expect(page.getByRole('form', { name: 'เวลาส่งข้อความตอนเช้า' })).toContainText('GM แต่ละคนได้สรุปงานของตัวเอง');
+    await expect(page.getByLabel('เวลาส่ง (Asia/Bangkok)')).toHaveValue('09:00');
     await expectLayout(page);
   });
 

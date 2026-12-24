@@ -88,7 +88,7 @@ export const COMMAND_EXPIRY_FIELD = 'expire_at';
 export const OUTBOX_RETENTION_MS = 90 * 24 * 60 * 60 * 1000;
 
 /** The stored outbox entry: its data plus the time the TTL policy may delete it. */
-export function outboxDocument(data: { readonly created_at: Instant }): Record<string, unknown> {
+export function outboxDocument<Data extends { readonly created_at: Instant }>(data: Data): Record<string, unknown> {
   return { ...data, [COMMAND_EXPIRY_FIELD]: data.created_at + OUTBOX_RETENTION_MS };
 }
 

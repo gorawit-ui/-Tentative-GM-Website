@@ -137,6 +137,7 @@ describe('every notice kind: number, short Thai headline, public title, what to 
     const notice = composeNotice({ ...base, eventKind: 'waiting_requested', audience: 'waiting_party', actorName: 'ป๊อป & ทีม', waitingNote: GM_NOTE }, BASE);
     expect(notice).toEqual({
       number: 'GM-0427',
+      linkLabel: 'เปิดงาน',
       headline: 'ป๊อป & ทีม (ทีม GM) รอการดำเนินการจากคุณ',
       lines: [TITLE, `หมายเหตุ: ${GM_NOTE}`, ANSWER],
       link: `${BASE}/requests/req-0427`,
@@ -152,7 +153,7 @@ describe('D-A08-5: a button name is quoted “ ” as on the screen, so people f
   ] as const)('%s', (_label, change, button) => {
     for (const confidential of [false, true]) {
       const notice = composeNotice({ ...base, ...change, confidential }, BASE);
-      expect(notice.lines.filter((line) => line.includes(` กด ${button} ในลิงก์`))).toHaveLength(1);
+      expect(notice.lines.filter((line) => String(line).includes(` กด ${button} ในลิงก์`))).toHaveLength(1);
       expect(notice.lines.join('\n')).not.toContain("'");
     }
   });

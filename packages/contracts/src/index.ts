@@ -200,6 +200,7 @@ export {
   gmSlaSummary,
   slaFactsOf,
   slaStandingDocument,
+  slaStandingOf,
   slaTargetDocument,
   slaTargetOf,
   waitingIntervalsForSla,

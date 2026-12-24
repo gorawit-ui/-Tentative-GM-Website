@@ -120,6 +120,17 @@ export function slaFactsOf(record: RequestRecord, waits: Iterable<StoredWait>, h
   };
 }
 
+/** The other way: a stored summary (instants as numbers) for the domain's `slaDisplayNow`. */
+export function slaStandingOf({ clock, near_at: nearAt, due_at: dueAt, overdue_at: overdueAt, sla_breached_at: breachedAt }: GmSlaSummary): SlaStanding {
+  return {
+    clock,
+    ...(nearAt === undefined ? {} : { nearAt }),
+    ...(dueAt === undefined ? {} : { dueAt }),
+    ...(overdueAt === undefined ? {} : { overdueAt }),
+    ...(breachedAt === undefined ? {} : { breachedAt }),
+  };
+}
+
 /** `gm_request_summaries/{id}.sla`; absent = “ยังไม่กำหนด SLA”. */
 export function gmSlaSummary(record: Pick<RequestRecord, 'sla_standing' | 'sla_breached_at'>): GmSlaSummary | undefined {
   if (record.sla_standing === undefined) return undefined;

@@ -14,7 +14,7 @@ import { lifecycleOutbox, newRequestOutbox } from '../../apps/api/src/commands/o
 import { adminCommandStore } from '../../apps/api/src/firestore/admin-store';
 import { transactionPeopleDirectory, transactionRoutingDirectory } from '../../apps/api/src/firestore/directories';
 import { createApiHandler } from '../../apps/api/src/http/app';
-import { disabledAdapter, localAdapter, type NotificationAdapter, type OutboundMessage } from '../../apps/worker/src/adapters';
+import { disabledAdapter, localAdapter, type NotificationAdapter, type OutboundMessage, type RequestMessage } from '../../apps/worker/src/adapters';
 import type { WorkerDeps } from '../../apps/worker/src/deps';
 import { adminWorkerStore } from '../../apps/worker/src/firestore-store';
 import { createWorkerHandler, workerOperations } from '../../apps/worker/src/http';
@@ -49,11 +49,11 @@ let logs: LogCapture;
 let now = NOW;
 
 const local = localAdapter(consoleWorkerLogger);
-const sends: OutboundMessage[] = [];
+const sends: RequestMessage[] = [];
 let behaviour: (message: OutboundMessage) => Promise<DeliveryOutcome> = (message) => local.send(message);
 const adapter: NotificationAdapter = {
   send: (message) => {
-    sends.push(message);
+    sends.push(message as RequestMessage);
     return behaviour(message);
   },
 };

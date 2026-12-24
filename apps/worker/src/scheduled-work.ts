@@ -18,6 +18,7 @@ import {
 } from '@gm/domain';
 import { addElapsed, type Instant } from '@gm/time';
 import type { WorkerDeps } from './deps';
+import { dispatchOutbox } from './outbox-dispatch';
 import type { StoredData, WorkerTransaction } from './store';
 
 export const SCHEDULED_WORK_COLLECTION = 'scheduled_work';
@@ -40,6 +41,8 @@ export interface JobContext {
   runChecked<T>(work: (transaction: WorkerTransaction, request: StoredData | undefined) => Promise<T>): Promise<CheckedRun<T>>;
   /** A05: a page of open request IDs (the recompute after a calendar change only). */
   openRequests(after: string | undefined, limit: number, statuses?: readonly string[]): Promise<readonly string[]>;
+  /** M04: sends an outbox entry the job has written, now instead of at the next tick, through the one dispatcher. */
+  dispatch(outboxId: string): Promise<void>;
 }
 
 export type JobHandler = (context: JobContext) => Promise<JobOutcome>;
@@ -129,6 +132,9 @@ export async function runJob(deps: WorkerDeps, jobId: string): Promise<JobResult
     job,
     now: deps.now(),
     openRequests: (after, limit, statuses) => deps.store.openRequests(after, limit, statuses),
+    dispatch: async (outboxId) => {
+      await dispatchOutbox(deps, outboxId);
+    },
     runChecked: (work) =>
       deps.store.runTransaction(async (transaction) => {
         const current = await transaction.get(path);

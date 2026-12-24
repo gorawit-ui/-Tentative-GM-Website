@@ -6,13 +6,15 @@
 // its kind, the instruction and the link: never the title, a note, a person's name or an outside
 // party. The renderer only receives the fields below, so the typed description, comments, photos,
 // signed URLs and GM-only notes cannot reach a message. Pure: no I/O, no clock.
+// M04: the morning digest is the one message about many requests; the same limits hold for each of them.
 // `composeNotice` gives the plain parts (Slack and e-mail, A08); `renderNotice` the Slack mrkdwn.
-import { formatThaiDateTime } from '@gm/time';
-import type { OutboundMessage } from './adapters';
+import type { DigestGroup, DigestGroupKey } from '@gm/domain';
+import { formatThaiDate, formatThaiDateTime } from '@gm/time';
+import type { RequestMessage } from './adapters';
 
 export interface NoticeContent {
   readonly eventKind: string;
-  readonly audience: OutboundMessage['audience'];
+  readonly audience: RequestMessage['audience'];
   readonly requestId: string;
   readonly requestNumber: string;
   /** True when the request is confidential now or was when the notice was queued (C3). */
@@ -35,14 +37,32 @@ export interface NoticeContent {
   readonly responseNote?: string;
 }
 
+/** M04 (D-TP-70): one GM's morning digest, of many requests instead of one. */
+export interface DigestNotice {
+  readonly digest: {
+    /** The working day it is for (`YYYY-MM-DD`). */
+    readonly businessDate: string;
+    readonly groups: readonly DigestGroup[];
+  };
+}
+
+/** One of several requests in a message, with its own link. */
+export interface NoticeItem {
+  readonly number: string;
+  readonly text: string;
+  readonly link: string;
+}
+
 /** The plain parts of a notice; each channel lays them out (Slack mrkdwn, e-mail subject + body). */
 export interface ComposedNotice {
+  /** The request number; of a digest, its name and date. */
   readonly number: string;
   /** The short Thai line after the number. */
   readonly headline: string;
   /** Between the headline and the link: title, note, auto-close time, what to press. */
-  readonly lines: readonly string[];
+  readonly lines: readonly (string | NoticeItem)[];
   readonly link: string;
+  readonly linkLabel: string;
 }
 
 export interface RenderedNotice {
@@ -53,6 +73,18 @@ export interface RenderedNotice {
 }
 
 const LINK_LABEL = 'เปิดงาน';
+const HOME_LABEL = 'เปิดหน้าแรก';
+/** M04: the same words as on the home page and the job cards. */
+const DIGEST_WORDS: Readonly<Record<DigestGroupKey, { readonly name: string; readonly when: string }>> = {
+  over: { name: 'เกิน SLA', when: 'เกินตั้งแต่' },
+  near: { name: 'ใกล้ครบ SLA', when: 'ครบ' },
+  today: { name: 'ครบ SLA วันนี้', when: 'ครบ' },
+  stale: { name: 'ไม่ขยับเกิน 3 วันทำการ', when: 'อัปเดตล่าสุด' },
+};
+/** C3: what a confidential request's line says instead of its title. */
+const DIGEST_CONFIDENTIAL_TEXT = 'ดูรายละเอียดในระบบ';
+/** Of each kind; the home page has the rest. */
+const MAX_DIGEST_JOBS = 10;
 /** A long board title is cut so the message stays short. */
 const MAX_TITLE_CHARS = 100;
 /** D-A07-1: a note is shown up to 200 characters. */
@@ -171,7 +203,30 @@ export function requestLink(webBaseUrl: string, requestId: string): string {
   return `${webBaseUrl.replace(/\/+$/, '')}/requests/${encodeURIComponent(requestId)}`;
 }
 
-export function composeNotice(content: NoticeContent, webBaseUrl: string): ComposedNotice {
+function composeDigest({ businessDate, groups }: DigestNotice['digest'], webBaseUrl: string): ComposedNotice {
+  const lines = groups.flatMap(({ key, jobs }) => [
+    '',
+    DIGEST_WORDS[key].name,
+    ...jobs.slice(0, MAX_DIGEST_JOBS).map(
+      (job): NoticeItem => ({
+        number: job.number,
+        text: job.isConfidential ? DIGEST_CONFIDENTIAL_TEXT : [oneLine(job.title, MAX_TITLE_CHARS), `${DIGEST_WORDS[key].when} ${formatThaiDateTime(job.at)}`].filter((part) => part !== undefined).join(' · '),
+        link: requestLink(webBaseUrl, job.requestId),
+      }),
+    ),
+    ...(jobs.length > MAX_DIGEST_JOBS ? [`และอีก ${jobs.length - MAX_DIGEST_JOBS} งาน`] : []),
+  ]);
+  return {
+    number: `สรุปงาน ${formatThaiDate(businessDate)}`,
+    headline: groups.map(({ key, jobs }) => `${DIGEST_WORDS[key].name} ${jobs.length}`).join(' · '),
+    lines,
+    link: `${webBaseUrl.replace(/\/+$/, '')}/`,
+    linkLabel: HOME_LABEL,
+  };
+}
+
+export function composeNotice(content: NoticeContent | DigestNotice, webBaseUrl: string): ComposedNotice {
+  if ('digest' in content) return composeDigest(content.digest, webBaseUrl);
   const notice = content.confidential ? withoutPrivateParts(content) : content;
   const headline = headlineOf(notice);
   if (headline === undefined) throw new RangeError(`no template for event kind ${JSON.stringify(notice.eventKind)}`);
@@ -181,6 +236,7 @@ export function composeNotice(content: NoticeContent, webBaseUrl: string): Compo
     headline,
     lines: [...(title === undefined ? [] : [title]), ...linesOf(notice)],
     link: requestLink(webBaseUrl, notice.requestId),
+    linkLabel: LINK_LABEL,
   };
 }
 
@@ -189,12 +245,13 @@ function escapeSlack(text: string): string {
   return text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 }
 
-/** Slack mrkdwn: `*number* headline`, the lines, `<link|เปิดงาน>`. */
+/** Slack mrkdwn: `*number* headline`, the lines (a request among several: `• <link|number> text`), `<link|เปิดงาน>`. */
 export function slackText(notice: ComposedNotice): string {
-  return [`*${escapeSlack(notice.number)}* ${escapeSlack(notice.headline)}`, ...notice.lines.map(escapeSlack), `<${notice.link}|${LINK_LABEL}>`].join('\n');
+  const lines = notice.lines.map((line) => (typeof line === 'string' ? escapeSlack(line) : `• <${line.link}|${escapeSlack(line.number)}> ${escapeSlack(line.text)}`));
+  return [`*${escapeSlack(notice.number)}* ${escapeSlack(notice.headline)}`, ...lines, `<${notice.link}|${notice.linkLabel}>`].join('\n');
 }
 
-export function renderNotice(content: NoticeContent, webBaseUrl: string): RenderedNotice {
+export function renderNotice(content: NoticeContent | DigestNotice, webBaseUrl: string): RenderedNotice {
   const notice = composeNotice(content, webBaseUrl);
   return { headline: notice.headline, link: notice.link, text: slackText(notice) };
 }

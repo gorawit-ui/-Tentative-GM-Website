@@ -236,16 +236,16 @@ function ReminderTime({ calendar, onSaved }: { readonly calendar: AdminCalendarV
         try {
           await adminCommand('set_reminder_time', { working_morning_time: time });
           setError(undefined);
-          await onSaved('บันทึกเวลาแล้ว ใช้กับการเตือนครั้งถัดไป');
+          await onSaved('บันทึกเวลาแล้ว ใช้กับข้อความครั้งถัดไป');
         } catch (failure) {
           setError(adminErrorText(failure));
         }
       }}
     >
-      <h2 id="reminder-heading">เวลาส่งการเตือนที่เลื่อนจากวันปิด</h2>
-      <p className="gm-admin-muted">กด “ติดตามแล้ว + เตือน” ในวันหยุดหรือวันปิด ระบบจะส่งการเตือนเวลานี้ของวันทำการถัดไป{calendar.working_morning_time_is_default ? ' (ค่าเริ่มต้น)' : ''}</p>
+      <h2 id="reminder-heading">เวลาส่งข้อความตอนเช้า</h2>
+      <p className="gm-admin-muted">ทุกวันทำการ GM แต่ละคนได้สรุปงานของตัวเองที่เกิน SLA ใกล้ครบ ครบวันนี้ หรือไม่ขยับเกิน 3 วันทำการ และการเตือนที่กดไว้ในวันหยุดจะส่งเวลาเดียวกันนี้ของวันทำการถัดไป{calendar.working_morning_time_is_default ? ' (ใช้ค่าเริ่มต้นอยู่)' : ''}</p>
       <label className="gm-field gm-field--narrow">
-        <span>เวลาส่งการเตือน (Asia/Bangkok)</span>
+        <span>เวลาส่ง (Asia/Bangkok)</span>
         <input className="gm-input" type="time" value={time} onChange={(event) => setTime(event.target.value)} required />
       </label>
       {error !== undefined && (

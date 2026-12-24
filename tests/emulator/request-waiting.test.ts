@@ -15,7 +15,7 @@ import { CommandRejected, type MaintenanceCatalog } from '../../apps/api/src/com
 import { adminCommandStore } from '../../apps/api/src/firestore/admin-store';
 import { transactionPeopleDirectory, transactionRoutingDirectory } from '../../apps/api/src/firestore/directories';
 import { createApiHandler } from '../../apps/api/src/http/app';
-import { localAdapter, type NotificationAdapter, type OutboundMessage } from '../../apps/worker/src/adapters';
+import { localAdapter, type NotificationAdapter, type RequestMessage } from '../../apps/worker/src/adapters';
 import type { WorkerDeps } from '../../apps/worker/src/deps';
 import { adminWorkerStore } from '../../apps/worker/src/firestore-store';
 import { consoleWorkerLogger } from '../../apps/worker/src/log';
@@ -93,7 +93,7 @@ let baseUrl = '';
 let now = MON;
 let ids = 0;
 const tokens = new Map<string, string>();
-const sends: OutboundMessage[] = [];
+const sends: RequestMessage[] = [];
 
 function setNow(instant: number): void {
   now = instant;
@@ -103,7 +103,7 @@ function setNow(instant: number): void {
 const local = localAdapter(consoleWorkerLogger);
 const adapter: NotificationAdapter = {
   send: (message): Promise<DeliveryOutcome> => {
-    sends.push(message);
+    sends.push(message as RequestMessage);
     return local.send(message);
   },
 };

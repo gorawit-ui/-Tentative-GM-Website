@@ -3,7 +3,7 @@
 // `gm_request_summaries`, which only the GM team may read (Rules), so confidential jobs are included here
 // and marked — nothing in this file is for a viewer (their list is `viewer_jobs`, U07).
 import type { Instant } from '@gm/time';
-import { boardSection, isOnLiveBoard } from './board';
+import { boardSection, isOnLiveBoard, type BoardFacts } from './board';
 import type { RequestStatus } from './command-guards';
 import type { GmCategory } from './request-creation';
 import { ownerIds } from './lifecycle';
@@ -79,7 +79,7 @@ export function matchesBoardFilter(card: BoardCard, filter: BoardFilter, me: str
 /** Working order; `on_hold` is an open status of its own (D-TP-38), closed ones last. */
 export const BOARD_STATUS_ORDER = ['queued', 'in_progress', 'waiting', 'on_hold', 'completed', 'cancelled'] as const satisfies readonly RequestStatus[];
 
-const isOpen = (card: BoardCard, now: Instant) => boardSection(card, now) === 'open';
+const isOpen = (card: BoardFacts, now: Instant) => boardSection(card, now) === 'open';
 
 /** Open: the most urgent first, then the oldest. Closed: awaiting confirmation first, then the latest. */
 export function compareCards(a: BoardCard, b: BoardCard): number {
@@ -157,6 +157,6 @@ export function boardTotals(cards: readonly BoardCard[], now: Instant, me: strin
 }
 
 /** U4: the stored flag, or its threshold passed since the last write (the worker may not have run yet). */
-export function isStaleNow(card: BoardCard, now: Instant): boolean {
+export function isStaleNow(card: Pick<BoardCard, 'status' | 'closedAt' | 'cancelledAt' | 'stale' | 'staleThresholdAt'>, now: Instant): boolean {
   return isOpen(card, now) && (card.stale || (card.staleThresholdAt !== undefined && now > card.staleThresholdAt));
 }

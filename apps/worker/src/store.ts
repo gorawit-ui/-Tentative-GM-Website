@@ -1,5 +1,6 @@
 // A02 — the worker's storage port. The Firestore Admin SDK adapter is firestore-store.ts; tests run
 // it on the emulator. Rule of Firestore transactions: every read before the first write.
+import type { QueryFilter } from '@gm/api/commands';
 import type { Instant } from '@gm/time';
 
 /** A stored document as plain data (instants as epoch milliseconds). */
@@ -15,6 +16,8 @@ export interface WorkerTransaction {
   list?(collection: string, field: string, value: string, limit: number): Promise<readonly { readonly id: string; readonly data: StoredData }[]>;
   /** Y02: every document of a small collection (the Trello boards), at most `limit`. A read. */
   listAll?(collection: string, limit: number): Promise<readonly { readonly id: string; readonly data: StoredData }[]>;
+  /** M04: the documents matching every filter (one GM's open requests), at most `limit`. A read. */
+  query?(collection: string, filters: readonly QueryFilter[], limit: number): Promise<readonly { readonly id: string; readonly data: StoredData }[]>;
 }
 
 export interface DueDocument {

@@ -31,7 +31,7 @@ const deps: WorkerDeps = {
   newLeaseId: () => randomUUID(),
   log: consoleWorkerLogger,
   // Y02: no Trello here, so no `trello_sync` handler: the adapter comes with Y05 (the API leaves no such job until then).
-  // A03 auto-close, A05 stale + presence reset; the rest arrive with their tasks (B09 digest, B15 renewal…).
+  // A03 auto-close, A05 stale + presence reset; M04 digest; the rest arrive with their tasks (B15 renewal…).
   jobHandlers: workerJobHandlers({ peopleDirectory: transactionPeopleDirectory(), routingDirectory: transactionRoutingDirectory() }),
 };
 startServer({

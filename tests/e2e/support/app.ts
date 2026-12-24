@@ -112,11 +112,14 @@ export async function keepLocal(context: BrowserContext): Promise<{ readonly blo
   return { blocked, gapi };
 }
 
-/** Console errors and uncaught exceptions of the app page. */
+/** Console errors and uncaught exceptions of the app page; a resource that failed says which one (never its query). */
 export function watchErrors(page: Page): string[] {
   const problems: string[] = [];
   page.on('console', (message) => {
-    if (message.type() === 'error') problems.push(message.text());
+    if (message.type() !== 'error') return;
+    const { url } = message.location();
+    const failed = message.text().startsWith('Failed to load resource') && URL.canParse(url) ? ` ${new URL(url).host}${new URL(url).pathname}` : '';
+    problems.push(`${message.text()}${failed}`);
   });
   page.on('pageerror', (error) => problems.push(error.message));
   return problems;
