@@ -63,10 +63,6 @@ service cloud.firestore {
       allow get: if corporateSignIn() && resource != null && isActive(accessOf());
       allow list: if corporateSignIn() && boundedList() && isActive(accessOf());
     }
-    match /gm_profile_summaries/{personId} {
-      allow get: if corporateSignIn() && isActive(accessOf());
-      allow list: if corporateSignIn() && boundedList() && isActive(accessOf());
-    }
     match /locations/{locationId} {
       allow get: if corporateSignIn() && isActive(accessOf());
       allow list: if corporateSignIn() && boundedList() && isActive(accessOf());
@@ -121,6 +117,11 @@ service cloud.firestore {
       allow get: if corporateSignIn() && isGm(accessOf());
       allow list: if corporateSignIn() && boundedList() && isGm(accessOf());
     }
+    // U08 (D-TP-69): presence, leave and the pinned job of each GM, live on the GM home page; every write is the API's.
+    match /gm_profiles/{personId} {
+      allow get: if corporateSignIn() && isGm(accessOf());
+      allow list: if corporateSignIn() && boundedList() && isGm(accessOf());
+    }
     // M06 (Q-TP-17): technicians' names and phones; every write is the API's.
     match /technicians/{technicianId} {
       allow get: if corporateSignIn() && isGm(accessOf());
@@ -146,7 +147,7 @@ service cloud.firestore {
       allow get: if corporateSignIn() && uid == request.auth.uid;
     }
 
-    // Everything else (people, gm_profiles, calendars, sla_policies, settings, dashboards,
+    // Everything else (people, gm_profile_summaries, calendars, sla_policies, settings, dashboards,
     // scorecards, commands, outbox, scheduled_work, system_counters, imports, integration_*,
     // request children and unknown paths) has no rule and is denied.
   }

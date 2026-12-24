@@ -7,6 +7,7 @@
 //   calendars/company   timezone, open_weekdays, holidays (ค.ศ.), holiday_names, revision
 //   settings/notifications  working_morning_time (FU-30, D-S06-2)
 //   sla_policies/{topic}--{priority}                  (M01, ./sla.ts)
+//   content_pages/contact|team                        (U08, ./content.ts)
 //   trello_boards/{id}  + people.trello_member_id     (TP05, ./trello.ts)
 import type { AdminCommand } from '@gm/contracts';
 import {
@@ -34,6 +35,7 @@ import {
 import type { Instant } from '@gm/time';
 import { CommandRejected } from '../commands/execute-command';
 import type { CommandStore, CommandTransaction, StoredData } from '../commands/transaction-port';
+import { saveContent } from './content';
 import { addPerson, setPersonActive, setPersonRole, updatePerson } from './people';
 import { runOnce, type StandaloneOutcome, type StandaloneResult } from './run-once';
 import { setSlaPolicies } from './sla';
@@ -233,6 +235,9 @@ async function run(transaction: CommandTransaction, command: AdminCommand, conte
     case 'set_board_inbox':
     case 'set_person_trello_member':
       return runTrelloCommand(transaction, command, now);
+    case 'save_prelogin_contacts':
+    case 'save_team_page':
+      return saveContent(transaction, command, now);
     case 'set_sla_policies':
       return setSlaPolicies(transaction, command.payload, { actorId: context.actor.personId, now });
     case 'set_reminder_time': {

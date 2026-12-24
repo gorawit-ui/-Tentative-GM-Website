@@ -4,13 +4,13 @@
 // from formatThaiDateTime only (FU-36, D-A07-2).
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
-import type { AdminSection, Role } from '@gm/domain';
-import { formatThaiDateTime } from '@gm/time';
+import type { Role } from '@gm/domain';
 import { Icon, type IconName } from '../components/Icon';
 import { PageState } from '../components/PageState';
-import { ADMIN_LABELS, ROLE_LABELS } from '../labels';
+import { ROLE_LABELS } from '../labels';
 import { features } from '../features';
-import { BOARD_PATH, HOME_PATH, MAINTENANCE_PATH, MY_REQUESTS_PATH, REPAIR_PATH, TEAM_PATH } from '../routes';
+import { GmHomePage } from '../home/GmHomePage';
+import { HOME_PATH, MY_REQUESTS_PATH, REPAIR_PATH, TEAM_PATH } from '../routes';
 import { ViewerHome } from '../viewer/ViewerHome';
 
 function PageHead({ title, children }: { readonly title: string; readonly children?: ReactNode }) {
@@ -40,14 +40,12 @@ interface QuickLink {
   readonly text: string;
 }
 const TEAM_LINK: QuickLink = { to: TEAM_PATH, icon: 'users', title: 'ติดต่อทีม GM', text: 'หาเจ้าของเรื่องได้ตรงคน' };
-const MAINTENANCE_LINK: QuickLink = { to: MAINTENANCE_PATH, icon: 'building', title: 'งานซ่อมบำรุง', text: 'ดูตามสถานที่' };
 /** Phase A with the repair intake on (D-TP-18). */
 const INTAKE_LINKS: readonly QuickLink[] = [
   { to: REPAIR_PATH, icon: 'repair', title: 'แจ้งซ่อม', text: 'เริ่มเรื่องได้ใน 4 ขั้น' },
   { to: MY_REQUESTS_PATH, icon: 'list', title: 'คำขอของฉัน', text: 'ดูความคืบหน้าและยืนยันงาน' },
   TEAM_LINK,
 ];
-const GM_LINKS: readonly QuickLink[] = [{ to: BOARD_PATH, icon: 'board', title: 'งานของทีม', text: 'งานเปิดทั้งหมดตามสถานะ' }, MAINTENANCE_LINK, TEAM_LINK];
 
 function QuickLinks({ links }: { readonly links: readonly QuickLink[] }) {
   return (
@@ -82,23 +80,9 @@ export function ViewerHomePage({ name }: { readonly name: string }) {
   );
 }
 
-/** The GM team's; U08 fills it. */
-export function HomePage({ name }: { readonly name: string }) {
-  const now = Date.now();
-  return (
-    <>
-      <PageHead title="วันนี้ทีม GM กำลังทำอะไร">
-        <p>
-          {name} ·{' '}
-          <time dateTime={new Date(now).toISOString()} data-testid="today">
-            {formatThaiDateTime(now)}
-          </time>
-        </p>
-      </PageHead>
-      <QuickLinks links={features.repairIntake ? INTAKE_LINKS : GM_LINKS} />
-      <NotReady what="งานเปิด งานของฉัน และงานที่ใกล้ครบกำหนด จะแสดงที่นี่" />
-    </>
-  );
+/** U08. The menu already has every page; the shortcuts are for the repair form, while it is switched on. */
+export function HomePage() {
+  return <GmHomePage quickLinks={features.repairIntake ? <QuickLinks links={INTAKE_LINKS} /> : undefined} />;
 }
 
 export function PlaceholderPage({ title, what, children }: { readonly title: string; readonly what: string; readonly children?: ReactNode }) {
@@ -125,21 +109,6 @@ export function FormPage({ title, what }: { readonly title: string; readonly wha
       </div>
     </>
   );
-}
-
-export const ADMIN_PAGE_TEXT: Readonly<Record<AdminSection, string>> = {
-  locations: 'สถานที่ 5 แห่งและบริเวณย่อย การเปิด/ปิดใช้งาน',
-  qr: 'เลือกสถานที่/บริเวณแล้วสร้าง QR ที่ผูกกับบริเวณนั้น',
-  users: 'รายชื่อพนักงาน role และสถานะการจับคู่ Slack',
-  calendars: 'ปฏิทินบริษัท จันทร์–ศุกร์ และวันหยุด',
-  content: 'เนื้อหาติดต่อทีม GM / FAQ และช่องทางติดต่อก่อนเข้าสู่ระบบ',
-  sla: 'กรอบเวลาของแต่ละหัวข้อและความเร่ง ค่าที่เติมไว้ต้องกดยืนยันก่อนเปิดใช้',
-  trello: 'บอร์ด Trello ป้ายกำกับ และการจับคู่สมาชิก Trello กับรายชื่อพนักงาน',
-  health: 'เวลา tick ล่าสุด สถานะแอป Slack งานที่ล้มเหลว และการแจ้งเตือนที่ส่งไม่ได้',
-};
-
-export function AdminPage({ section }: { readonly section: AdminSection }) {
-  return <PlaceholderPage title={ADMIN_LABELS[section]} what={ADMIN_PAGE_TEXT[section]} />;
 }
 
 function BackHome() {

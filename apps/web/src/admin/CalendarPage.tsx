@@ -4,9 +4,10 @@
 // API refuses it again. A change counts for open requests within 15 minutes (the next tick, D-A05-3)
 // and never changes the SLA snapshot of an existing request. Mobile: holidays listed by month;
 // desktop: a month view of the year beside the list. All dates come from @gm/time.
-import { useId, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import type { AdminCalendarView } from '@gm/contracts';
-import { BUDDHIST_ERA_OFFSET, CALENDAR_CE_YEARS, THAI_MONTHS, THAI_WEEKDAYS, bangkokDateOf, datesOfMonth, formatThaiDate, isoDateFromThaiInput, toBuddhistYear, type ThaiDateInputError } from '@gm/time';
+import { CALENDAR_CE_YEARS, THAI_MONTHS, THAI_WEEKDAYS, bangkokDateOf, datesOfMonth, formatThaiDate, isoDateFromThaiInput, toBuddhistYear } from '@gm/time';
+import { ThaiDateFields, fieldsOf, inputError, type DateFields } from '../components/ThaiDateFields';
 import { adminCommand, adminErrorText, getCalendar } from './api';
 import { AdminHead, ConfirmDialog, LoadFailed, Loading, SaveLine, useAdminData, useWide, type Saved } from './common';
 
@@ -14,64 +15,13 @@ const SAVED_TEXT = 'บันทึกแล้ว มีผลภายใน 1
 const PILOT_FROM = '2026-12-01';
 const PILOT_TO = '2027-01-31';
 
-function inputError(error: ThaiDateInputError, beYear: string): string {
-  switch (error) {
-    case 'YEAR_MISSING':
-      return 'กรอกปี พ.ศ. เป็นตัวเลข เช่น 2570';
-    case 'YEAR_LOOKS_CE':
-      return `ปี ${beYear.trim()} ดูเหมือนเป็น ค.ศ. กรอกเป็น พ.ศ. เช่น ${Number(beYear) + BUDDHIST_ERA_OFFSET}`;
-    case 'YEAR_OUT_OF_RANGE':
-      return `ปี พ.ศ. ต้องอยู่ระหว่าง ${toBuddhistYear(CALENDAR_CE_YEARS.first)}–${toBuddhistYear(CALENDAR_CE_YEARS.last)}`;
-    case 'DATE_INVALID':
-      return 'ไม่มีวันที่นี้ในปฏิทิน ตรวจวันที่และเดือน';
-  }
-}
-
-interface DateFields {
-  readonly day: string;
-  readonly month: string;
-  readonly beYear: string;
-}
-
-const fieldsOf = (iso: string): DateFields => ({ day: String(Number(iso.slice(8, 10))), month: String(Number(iso.slice(5, 7))), beYear: String(toBuddhistYear(Number(iso.slice(0, 4)))) });
-
 /** Day / month / year (พ.ศ.) / name, with the preview of what will be stored. */
 function HolidayFields({ fields, name, onChange, onName, idPrefix }: { readonly fields: DateFields; readonly name: string; readonly onChange: (next: DateFields) => void; readonly onName: (next: string) => void; readonly idPrefix: string }) {
-  const monthId = useId();
   const parsed = isoDateFromThaiInput(fields);
   const touched = fields.beYear.trim() !== '' && fields.day.trim() !== '';
-  const yearProblem = !parsed.ok && touched && parsed.error !== 'DATE_INVALID';
   return (
     <>
-      <div className="gm-holiday-date">
-        <label className="gm-field">
-          <span>วันที่</span>
-          <input className="gm-input" inputMode="numeric" value={fields.day} maxLength={2} onChange={(event) => onChange({ ...fields, day: event.target.value })} required />
-        </label>
-        <div className="gm-field">
-          <label htmlFor={monthId}>เดือน</label>
-          <select id={monthId} className="gm-input" value={fields.month} onChange={(event) => onChange({ ...fields, month: event.target.value })}>
-            {THAI_MONTHS.map((month, index) => (
-              <option key={month} value={String(index + 1)}>
-                {month}
-              </option>
-            ))}
-          </select>
-        </div>
-        <label className="gm-field">
-          <span>ปี (พ.ศ.)</span>
-          <input
-            className="gm-input"
-            inputMode="numeric"
-            value={fields.beYear}
-            maxLength={4}
-            aria-invalid={yearProblem ? 'true' : undefined}
-            aria-describedby={`${idPrefix}-preview`}
-            onChange={(event) => onChange({ ...fields, beYear: event.target.value })}
-            required
-          />
-        </label>
-      </div>
+      <ThaiDateFields fields={fields} onChange={onChange} previewId={`${idPrefix}-preview`} />
       <label className="gm-field">
         <span>ชื่อวันหยุด</span>
         <input className="gm-input" value={name} maxLength={60} onChange={(event) => onName(event.target.value)} placeholder="เช่น วันขึ้นปีใหม่" required />

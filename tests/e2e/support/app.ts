@@ -2,7 +2,7 @@
 // sign-in window (the fixture accounts are listed there), keep the browser on this machine, and the
 // layout measures every page is checked with.
 import { fileURLToPath } from 'node:url';
-import { expect, type BrowserContext, type Locator, type Page } from '@playwright/test';
+import { expect, type BrowserContext, type Locator, type Page, type Request } from '@playwright/test';
 import { fixtureAuthUsers, type FixtureAuthUser } from './emulator';
 
 export type AccountKey = 'requester' | 'viewer' | 'gm' | 'admin' | 'disabled' | 'offboard' | 'logout' | 'new' | 'first' | 'joiner' | 'outsider' | 'lookalike';
@@ -17,6 +17,73 @@ const LOCAL_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]']);
 
 const GAPI_SHIM = fileURLToPath(new URL('./gapi-shim.js', import.meta.url));
 
+interface ListenChannel {
+  readonly url: URL;
+  readonly page: Page | undefined;
+  /** The next request number and the next message number of the channel. */
+  rid: number;
+  ofs: number;
+}
+
+/**
+ * Takes the listeners of pages that are gone off the Firestore emulator. It never notices that a browser left: it
+ * keeps every later change for each old listener until its memory is full, and then the whole run stands still
+ * (U08). Closing the channel does not help, only `removeTarget` does. A listener is taken off only after its page
+ * was closed or replaced, so no test sees a difference.
+ */
+function endOldListeners(context: BrowserContext): void {
+  const open = new Map<string, ListenChannel>();
+  const targets = new Map<Page | undefined, Set<number>>();
+  const pageOf = (request: Request): Page | undefined => {
+    try {
+      return request.frame().page();
+    } catch {
+      return undefined;
+    }
+  };
+  const end = (sids: readonly string[]) => {
+    for (const sid of sids) {
+      const channel = open.get(sid);
+      const ids = [...(targets.get(channel?.page) ?? [])];
+      open.delete(sid);
+      if (channel === undefined || ids.length === 0) continue;
+      const { url } = channel;
+      url.searchParams.set('RID', String(channel.rid));
+      for (const name of ['TYPE', 'CI']) url.searchParams.delete(name);
+      const body = new URLSearchParams({ count: String(ids.length), ofs: String(channel.ofs) });
+      ids.forEach((id, index) => body.set(`req${index}___data__`, JSON.stringify({ database: url.searchParams.get('database'), removeTarget: id })));
+      // The emulator may be on its way out itself.
+      void fetch(url, { method: 'POST', body, signal: AbortSignal.timeout(5_000) }).then((answer) => answer.arrayBuffer()).catch(() => undefined);
+    }
+  };
+  const sidsOf = (page: Page) => [...open].filter(([, channel]) => channel.page === page).map(([sid]) => sid);
+  context.on('request', (request) => {
+    const url = new URL(request.url());
+    if (url.pathname.endsWith('/google.firestore.v1.Firestore/Listen/channel')) {
+      const page = pageOf(request);
+      const body = new URLSearchParams(request.postData() ?? '');
+      for (const [name, value] of body) {
+        const id = name.endsWith('___data__') ? (JSON.parse(value) as { addTarget?: { targetId?: number } }).addTarget?.targetId : undefined;
+        if (id !== undefined) targets.set(page, (targets.get(page) ?? new Set()).add(id));
+      }
+      const sid = url.searchParams.get('SID');
+      if (sid === null) return;
+      const channel = open.get(sid) ?? { url, page, rid: 1, ofs: 1 };
+      channel.rid = Math.max(channel.rid, (Number(url.searchParams.get('RID')) || 0) + 1);
+      channel.ofs = Math.max(channel.ofs, Number(body.get('ofs')) + Number(body.get('count')));
+      open.set(sid, channel);
+      return;
+    }
+    if (!request.isNavigationRequest()) return;
+    const page = pageOf(request);
+    if (page === undefined || request.frame() !== page.mainFrame()) return;
+    const old = sidsOf(page);
+    if (old.length > 0) page.once('domcontentloaded', () => end(old));
+  });
+  context.on('page', (page) => page.once('close', () => end(sidsOf(page))));
+  context.once('close', () => end([...open.keys()]));
+}
+
 /**
  * Only this machine: the built app, the local API and the emulators. Anything else (e.g. the emulator
  * sign-in window's web fonts) is refused and remembered, so a test can say the app itself reached no
@@ -26,6 +93,7 @@ const GAPI_SHIM = fileURLToPath(new URL('./gapi-shim.js', import.meta.url));
 export async function keepLocal(context: BrowserContext): Promise<{ readonly blocked: string[]; readonly gapi: string[] }> {
   const blocked: string[] = [];
   const gapi: string[] = [];
+  endOldListeners(context);
   await context.route(
     (url) => !LOCAL_HOSTS.has(url.hostname) && url.protocol !== 'data:' && url.protocol !== 'blob:',
     async (route) => {

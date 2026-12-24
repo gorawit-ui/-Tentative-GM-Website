@@ -19,6 +19,8 @@ export type CardCommand =
   | 'followed_up'
   | 'assign'
   | 'repair_details'
+  // U08: about the GM's own profile, not the job.
+  | 'focus'
   // U06: only on the job's own page.
   | 'hold_reason'
   | 'remind'
@@ -32,6 +34,7 @@ const ACCEPT: CardAction = { key: 'accept', label: 'รับงาน' };
 const TAKE_OVER: CardAction = { key: 'take_over', label: 'รับแทน' };
 const HOLD: CardAction = { key: 'hold', label: 'พักงาน' };
 const ASSIGN: CardAction = { key: 'assign', label: 'มอบหมาย' };
+const FOCUS: CardAction = { key: 'focus', label: 'ปักว่ากำลังทำ' };
 
 // One array per case, so a card that did not change is not drawn again.
 const NONE: readonly CardAction[] = [];
@@ -43,8 +46,11 @@ const BY_STATUS: Readonly<Partial<Record<RequestStatus, readonly CardAction[]>>>
   on_hold: [{ key: 'release', label: 'ทำต่อ' }, ASSIGN],
 };
 
+/** U08 (F07): “กำลังทำตอนนี้” of the home page, offered on the GM's own jobs in progress. */
+const MY_WORK: readonly CardAction[] = [...BY_STATUS.in_progress!, FOCUS];
+
 /** M05: a #ซ่อมบำรุง job also has its details; one array per list of the others. */
-const withRepairDetails = new Map([QUEUED, QUEUED_FOR_ANOTHER, ...Object.values(BY_STATUS)].map((list) => [list, [...list, { key: 'repair_details', label: 'รายละเอียดช่าง' }]] as const));
+const withRepairDetails = new Map([QUEUED, QUEUED_FOR_ANOTHER, MY_WORK, ...Object.values(BY_STATUS)].map((list) => [list, [...list, { key: 'repair_details', label: 'รายละเอียดช่าง' }]] as const));
 
 /** The commands of a card, the usual one first. A finished job is reopened from its own page (U06). */
 export function cardActions(card: GmCard, me: string): readonly CardAction[] {
@@ -55,6 +61,7 @@ export function cardActions(card: GmCard, me: string): readonly CardAction[] {
 function statusActions(card: GmCard, me: string): readonly CardAction[] {
   if (card.revision === undefined) return NONE;
   if (card.status === 'queued') return card.assigneeId === undefined || ownerIds(card).includes(me) ? QUEUED : QUEUED_FOR_ANOTHER;
+  if (card.status === 'in_progress' && ownerIds(card).includes(me)) return MY_WORK;
   return BY_STATUS[card.status] ?? NONE;
 }
 
@@ -73,7 +80,7 @@ export function pageActions(card: GmCard, me: string, job: { readonly coordinate
     case 'queued':
       return [statusActions(card, me)[0]!, hold, ...more];
     case 'in_progress':
-      return [{ key: 'complete', label: 'เสร็จแล้ว' }, { key: 'wait', label: 'รอผู้อื่น' }, ...coordinate, hold, ...more];
+      return [{ key: 'complete', label: 'เสร็จแล้ว' }, { key: 'wait', label: 'รอผู้อื่น' }, ...coordinate, hold, ...(ownerIds(card).includes(me) ? [FOCUS] : []), ...more];
     case 'waiting':
       return [{ key: 'resume', label: 'กลับมาทำ' }, { key: 'followed_up', label: 'ติดตามแล้ว' }, ...(job.canRemind && !card.partyResponded ? [{ key: 'remind', label: 'ส่งเตือนอีกครั้ง' }] : []), { key: 'change_party', label: 'เปลี่ยนฝ่ายที่รอ' }, ...coordinate, ...more];
     case 'on_hold':
@@ -95,6 +102,8 @@ export interface DirectCommand {
   readonly type: string;
   readonly payload: Readonly<Record<string, unknown>>;
   readonly done: string | ((answer: CommandAnswer) => string);
+  /** U08: changes the GM's own profile (`/api/gm/profile`), so the card has no new revision to wait for. */
+  readonly profile?: true;
 }
 
 export function directCommand(key: string, card: GmCard): DirectCommand | undefined {
@@ -108,6 +117,8 @@ export function directCommand(key: string, card: GmCard): DirectCommand | undefi
       return { type: 'release_hold', payload, done: `ปล่อยงาน ${card.number} ให้ทำต่อแล้ว` };
     case 'resume':
       return { type: 'resume_work', payload, done: `งาน ${card.number} กลับมาทำต่อแล้ว` };
+    case 'focus':
+      return { type: 'set_focus', payload: { request_id: card.requestId }, profile: true, done: `ปักงาน ${card.number} เป็นงานที่กำลังทำแล้ว ทีม GM เห็นในหน้าภาพรวม` };
     case 'followed_up':
       return { type: 'follow_up', payload, done: `บันทึกว่าติดตามงาน ${card.number} แล้ว ไม่ได้ส่งข้อความเตือน` };
     case 'remind':
@@ -146,6 +157,7 @@ export interface Failure {
 }
 
 export const COMMAND_WORDS: Readonly<Record<string, string>> = {
+  FOCUS_NOT_IN_PROGRESS: 'งานนี้ไม่ได้กำลังดำเนินการแล้ว จึงปักไม่ได้',
   INVALID_TRANSITION: 'สถานะของงานนี้ทำคำสั่งนี้ไม่ได้แล้ว',
   TAKEOVER_CONFIRMATION_REQUIRED: 'งานนี้มอบหมายให้ GM คนอื่นอยู่ เลือก “รับแทน” ในเมนูของการ์ด',
   ASSIGNEE_NOT_AVAILABLE: 'คนนี้ไม่ได้เป็น GM ที่ใช้งานอยู่แล้ว เลือกคนอื่น',

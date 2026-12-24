@@ -18,6 +18,7 @@ import {
   stringField,
   type JsonObject,
 } from './strict';
+import { TEAM_LISTS, contentListField, type ContentEntry, type TeamPage } from './content-pages';
 import type { SlaTargetDocument } from './sla';
 
 export const ADMIN_COMMAND_TYPES = [
@@ -47,6 +48,8 @@ export const ADMIN_COMMAND_TYPES = [
   'set_board_inbox',
   'set_person_trello_member',
   'set_sla_policies',
+  'save_prelogin_contacts',
+  'save_team_page',
 ] as const;
 export type AdminCommandType = (typeof ADMIN_COMMAND_TYPES)[number];
 
@@ -91,7 +94,10 @@ export type AdminCommand =
   | { readonly command_id: string; readonly type: 'set_board_inbox'; readonly payload: { readonly board_id: string; readonly list_id?: string } }
   /** D-TP-10 / FU-54: which Trello member is this person (absent = clear). */
   | { readonly command_id: string; readonly type: 'set_person_trello_member'; readonly payload: { readonly person_id: string; readonly trello_member_id?: string } }
-  | { readonly command_id: string; readonly type: 'set_sla_policies'; readonly payload: { readonly policies: readonly SlaPolicyPayload[] } };
+  | { readonly command_id: string; readonly type: 'set_sla_policies'; readonly payload: { readonly policies: readonly SlaPolicyPayload[] } }
+  /** U08 (FU-39): the whole list, or the whole page, as it should be; `expected_updated_at` as for a board. */
+  | { readonly command_id: string; readonly type: 'save_prelogin_contacts'; readonly payload: { readonly contacts: readonly ContentEntry<'prelogin_contacts'>[]; readonly expected_updated_at?: number } }
+  | { readonly command_id: string; readonly type: 'save_team_page'; readonly payload: TeamPage & { readonly expected_updated_at?: number } };
 
 /** M01 (D-TP-15/33): one cell of the SLA table, always whole — nothing is filled in for the Admin here. */
 export interface SlaPolicyPayload extends SlaTargetDocument {
@@ -283,6 +289,20 @@ function payloadOf(type: AdminCommandType, value: unknown): AdminCommand['payloa
     }
     case 'set_sla_policies':
       return { policies: slaPoliciesField(strictObject(value, path, ['policies']), path) };
+    case 'save_prelogin_contacts': {
+      const payload = strictObject(value, path, ['contacts', 'expected_updated_at']);
+      return { contacts: contentListField(payload, path, 'prelogin_contacts', 'contacts'), ...asRead(payload, path) };
+    }
+    case 'save_team_page': {
+      const payload = strictObject(value, path, [...TEAM_LISTS, 'expected_updated_at']);
+      return {
+        duties: contentListField(payload, path, 'duties'),
+        contacts: contentListField(payload, path, 'contacts'),
+        links: contentListField(payload, path, 'links'),
+        faq: contentListField(payload, path, 'faq'),
+        ...asRead(payload, path),
+      };
+    }
     case 'set_reminder_time': {
       const payload = strictObject(value, path, ['working_morning_time']);
       const time = stringField(payload, path, 'working_morning_time');

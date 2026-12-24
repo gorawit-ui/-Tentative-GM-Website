@@ -46,6 +46,8 @@ describe('parseAdminCommand', () => {
       'set_board_inbox',
       'set_person_trello_member',
       'set_sla_policies',
+      'save_prelogin_contacts',
+      'save_team_page',
     ]);
   });
 

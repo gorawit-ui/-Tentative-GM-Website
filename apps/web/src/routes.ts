@@ -34,6 +34,7 @@ export const adminPath = (section: AdminSection) => `/admin/${section}`;
 export const locationPath = (locationId: string) => `/admin/locations/${encodeURIComponent(locationId)}`;
 export const qrPrintPath = (qrId: string) => `/admin/qr/${qrId}/print`;
 /** A10: the people CSV import steps. */
+export const CONTENT_PATH = '/admin/content';
 export const PEOPLE_IMPORT_PATH = '/admin/users/import';
 
 /** The path each menu entry links to. */

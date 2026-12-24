@@ -118,6 +118,7 @@ export {
 export {
   INTERNAL_WORK_LABEL,
   NO_CURRENT_WORK_LABEL,
+  clearFocus,
   currentWork,
   releaseFocusIfNotInProgress,
   setFocus,
@@ -196,6 +197,7 @@ export {
   type MaintenancePlace,
   type MaintenanceTopic,
 } from './maintenance-view';
+export { HOME_LISTS, homeView, type HomeList, type HomeLoad, type HomeView } from './home-view';
 export {
   canAttachToRequest,
   canContributeAsWatcher,

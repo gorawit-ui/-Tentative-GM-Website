@@ -77,6 +77,14 @@ export function setFocus<P extends GmProfile>(
   };
 }
 
+/** U08: the GM takes their own pin off; nothing pinned = nothing changes. */
+export function clearFocus<P extends GmProfile>(profile: P, command: { readonly actor: Actor; readonly now: Instant }): { readonly profile: P; readonly event?: FocusEvent } {
+  requireProfileOwner(command.actor, profile);
+  const { focusRequestId, ...rest } = profile;
+  if (focusRequestId === undefined) return { profile };
+  return { profile: rest as P, event: { kind: 'focus_released', at: command.now, personId: profile.personId, requestId: focusRequestId } };
+}
+
 /**
  * D-S07-6: unpin as soon as the pinned request leaves in_progress — waiting for someone else, back
  * in the queue, completed (also while awaiting confirmation) or cancelled. Resuming work does not

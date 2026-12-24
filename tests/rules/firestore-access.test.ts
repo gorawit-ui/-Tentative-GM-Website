@@ -129,7 +129,7 @@ describe('exact corporate e-mail: verified Google sign-in @tdfb.co only', () => 
   it.each(WRONG_SIGN_IN.map((probe) => [probe.name, probe] as const))('%s is denied', async (_name, probe) => {
     const db = probeDb(probe);
     await assertFails(db.doc(`viewer_jobs/${VIEWER_TITLE_REQUEST_ID}`).get());
-    await assertFails(db.collection('gm_profile_summaries').limit(MAX_LIST_LIMIT).get());
+    await assertFails(db.collection('locations').limit(MAX_LIST_LIMIT).get());
   });
 
   it('a role claim in the token does not make a requester GM (the access document decides)', async () => {
@@ -273,7 +273,7 @@ describe('D-S10-4: every list query is bounded — no limit or a limit above 200
   const LISTS: readonly (readonly [SubjectKey, string])[] = [
     ['employee', 'viewer_jobs'],
     ['gm_staff', 'request_summaries'],
-    ['employee', 'gm_profile_summaries'],
+    ['gm_staff', 'gm_profiles'],
     ['employee', 'locations'],
     ['employee', `user_state/${personOf('employee')}/requests`],
     ['gm_staff', 'gm_request_summaries'],

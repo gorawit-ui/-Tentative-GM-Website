@@ -1,10 +1,10 @@
 // U04 (D-TP-50) — `GET /api/gm/members`: who a GM can give a request to: the active GMs (the role in
-// people, D-A10-1) with their presence now, so the sheet can say who is on leave before the choice (A3).
+// people, D-A10-1) with their presence now, so the sheet can say who is on leave before the choice (A3); U08: the names of the home page.
 // GM only. A name, never an e-mail in its place (D-S10-1); the command decides again when it is sent.
-import { UNKNOWN_PERSON_DISPLAY_NAME, isPersonId, type PersonDisplay } from '@gm/contracts';
+import { UNKNOWN_PERSON_DISPLAY_NAME, gmProfileOf, isPersonId, type PersonDisplay } from '@gm/contracts';
 import { effectivePresence, isGm, type PresenceKind } from '@gm/domain';
 import { fromStored } from '../firestore/admin-store';
-import { MAX_GM_MEMBERS, gmProfileOf } from '../firestore/directories';
+import { MAX_GM_MEMBERS } from '../firestore/directories';
 import { authenticate, guarded } from './authenticate';
 import type { ApiDeps } from './deps';
 import { ApiError } from './errors';

@@ -7,6 +7,7 @@ import { MAINTENANCE_CATEGORY, canOpenArea, navigationFor, type Role } from '@gm
 import { features } from './features';
 import { AREA_LABELS } from './labels';
 import { CalendarPage } from './admin/CalendarPage';
+import { ContentPage } from './admin/ContentPage';
 import { HealthPage } from './admin/HealthPage';
 import { LocationDetailPage, LocationsPage } from './admin/LocationsPage';
 import { PeopleImportPage } from './admin/PeopleImportPage';
@@ -16,6 +17,7 @@ import { TrelloPage } from './admin/TrelloPage';
 import { UsersPage } from './admin/UsersPage';
 import { BoardPage } from './board/BoardPage';
 import { HistoryPage } from './board/HistoryPage';
+import { TeamPage } from './content/TeamPage';
 import { CreateTaskSheet } from './create/CreateTaskSheet';
 import { JobPage } from './job/JobPage';
 import { MaintenancePage } from './maintenance/MaintenancePage';
@@ -23,7 +25,7 @@ import { TechniciansPage } from './maintenance/TechniciansPage';
 import { ViewerMaintenancePage } from './maintenance/ViewerMaintenancePage';
 import { AccountStatePage } from './pages/AccountStatePage';
 import { RepairPage } from './repair/RepairPage';
-import { AdminPage, FormPage, ForbiddenPage, HomePage, NotFoundPage, PlaceholderPage, ViewerHomePage } from './pages/AppPages';
+import { FormPage, ForbiddenPage, HomePage, NotFoundPage, PlaceholderPage, ViewerHomePage } from './pages/AppPages';
 import { LoginPage } from './pages/LoginPage';
 import { BOARD_PATH, routeOf, type AppRoute } from './routes';
 import { safeReturnPath } from './session';
@@ -58,7 +60,7 @@ function Page({ route, role, name }: { readonly route: AppRoute; readonly role: 
   if (!canOpenArea({ role, enabled: true }, route.area, features)) return <ForbiddenPage role={role} />;
   switch (route.area) {
     case 'home':
-      return isGm(role) ? <HomePage name={name} /> : <ViewerHomePage name={name} />;
+      return isGm(role) ? <HomePage /> : <ViewerHomePage name={name} />;
     case 'my_requests':
       return <PlaceholderPage title="คำขอของฉัน" what="งานที่ฉันขอ และงานที่เกี่ยวข้องกับฉัน พร้อมจุด “มีอัปเดตใหม่”" />;
     case 'repair':
@@ -83,13 +85,13 @@ function Page({ route, role, name }: { readonly route: AppRoute; readonly role: 
       // M03: two pages, two sources — what a viewer may not see is never sent to them (D-TP-44).
       return isGm(role) ? <MaintenancePage /> : <ViewerMaintenancePage />;
     case 'team':
-      return <PlaceholderPage title="ติดต่อทีม GM" what="หน้าที่ของทีม GM ช่องทางติดต่อ FAQ และลิงก์บริการเดิม" />;
+      return <TeamPage admin={role === 'gm_admin'} />;
     case 'admin':
       return <AdminSectionPage route={route} />;
   }
 }
 
-/** A11, A10, M02, U09: the Admin pages that exist; content stays “ยังไม่เปิดใช้งาน”. */
+/** A11, A10, M02, U08, U09: the Admin pages. */
 function AdminSectionPage({ route }: { readonly route: Extract<AppRoute, { area: 'admin' }> }) {
   // TP03 (D-TP-18): with the repair intake off there are no area or QR pages (places stay).
   if (!features.repairIntake && (route.section === 'qr' || (route.section === 'locations' && route.itemId !== undefined))) return <NotFoundPage />;
@@ -108,8 +110,8 @@ function AdminSectionPage({ route }: { readonly route: Extract<AppRoute, { area:
       return <SlaPage />;
     case 'trello':
       return <TrelloPage />;
-    default:
-      return <AdminPage section={route.section} />;
+    case 'content':
+      return <ContentPage />;
   }
 }
 

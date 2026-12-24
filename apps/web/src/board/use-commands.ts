@@ -1,15 +1,21 @@
 // U04 (A20, D-TP-50) — running the commands of the board's cards. A card says “กำลังบันทึก…” until the live
 // board shows the saved revision and moves only when that arrives: nothing is shown as done before it is.
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { postCommand } from '../api-client';
+import { postCommand, postTo } from '../api-client';
 import type { ToastMessage } from '../components/Toast';
 import { directCommand, failureOf, isSheetKind, type DirectCommand, type SheetKind } from './actions';
 import type { GmCard } from './gm-card';
-import { CommandSender } from './send-command';
+import { CommandSender, type PostCommand } from './send-command';
 
 /** The live board normally shows a saved change at once; when it is offline the card stops waiting. */
 const SHOWN_WITHIN_MS = 5_000;
 const NOT_SAVED_YET = Number.POSITIVE_INFINITY;
+
+/** U08: the GM's own profile has no revision; “any” lets the card go at once. */
+export const postProfile: PostCommand = async (body) => {
+  const { result } = await postTo<object>('/api/gm/profile', body);
+  return result === undefined ? {} : { result: { ...result, revision: 0 } };
+};
 
 export interface OpenSheet {
   readonly kind: SheetKind;
@@ -24,6 +30,8 @@ export interface CardCommands {
   readonly run: (key: string, card: GmCard) => void;
   /** A sheet saved its command. */
   readonly saved: (card: GmCard, revision: number, text: string) => void;
+  /** What became of something else on the same page (U08), in the same place. */
+  readonly say: (tone: ToastMessage['tone'], text: string, retry?: () => void) => void;
   readonly closeSheet: () => void;
   readonly closeToast: () => void;
 }
@@ -69,8 +77,9 @@ export function useCardCommands(cards: readonly GmCard[]): CardCommands {
   const send = useCallback(
     async (card: GmCard, command: DirectCommand) => {
       if (waitingFor.current.has(card.requestId)) return;
-      const sender = senders.current.get(card.requestId) ?? new CommandSender(postCommand);
-      senders.current.set(card.requestId, sender);
+      const key = `${command.profile === true ? 'profile:' : ''}${card.requestId}`;
+      const sender = senders.current.get(key) ?? new CommandSender(command.profile === true ? postProfile : postCommand);
+      senders.current.set(key, sender);
       mark(card.requestId, NOT_SAVED_YET);
       setToast(undefined);
       try {
@@ -111,5 +120,5 @@ export function useCardCommands(cards: readonly GmCard[]): CardCommands {
 
   const closeSheet = useCallback(() => setSheet(undefined), []);
   const closeToast = useCallback(() => setToast(undefined), []);
-  return { saving, sheet, toast, run, saved, closeSheet, closeToast };
+  return { saving, sheet, toast, run, saved, say, closeSheet, closeToast };
 }

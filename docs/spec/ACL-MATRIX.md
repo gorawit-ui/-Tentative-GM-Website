@@ -10,7 +10,7 @@
 - **การเขียนจาก client** (create / update / delete) ปฏิเสธทุก collection ทุก role — ทุกการเปลี่ยนแปลงผ่าน API ซึ่งตรวจสิทธิ์ด้วยกติกา domain ชุดเดียวกัน (Admin SDK ข้าม Rules)
 - **อ่าน**: `get` = เปิด document หนึ่งรายการ, `list` = query ทั้ง collection โดยไม่กรอง (Rules ไม่กรองผลให้) และ**ต้องมี limit ไม่เกิน 200** ไม่มี limit หรือเกินถูกปฏิเสธทุก collection (D-S10-4) หน้า “ดูทั้งหมด” แบ่งหน้าละ 50
 - บัญชีต้อง login ด้วย Google อีเมล @tdfb.co ที่ verified (ตรวจหลังแปลงเป็นตัวพิมพ์เล็ก TDFB.CO จึงเป็นโดเมนเดียวกัน ส่วนโดเมนหน้าตาคล้ายถูกปฏิเสธ, D-S10-5) และ `access/{uid}.enabled` = true; role อ่านจาก `access/{uid}` ไม่ใช่ custom claim
-- ขนาด matrix: 16 role × 57 collection/path × 5 operation = 4560 ช่อง อนุญาต 281 ช่อง ที่เหลือปฏิเสธ
+- ขนาด matrix: 16 role × 57 collection/path × 5 operation = 4560 ช่อง อนุญาต 261 ช่อง ที่เหลือปฏิเสธ
 
 ## สิทธิ์พื้นฐาน: ทุกบัญชีที่ใช้งานได้
 
@@ -22,7 +22,6 @@
 | `viewer_jobs/{id} ของงานที่เห็นแค่จำนวน (ไม่มี document)` | list | — | งานที่เห็นแค่จำนวน (เช่น งานทรัพย์สินไม่มีหัวข้อ) ไม่มี document: เปิดด้วย ID ตรงถูกปฏิเสธทุก role (TP04); list collection ได้ตามแถวบน |
 | `viewer_jobs/{id} ของงานลับ / #HR & Payroll (ไม่มี document)` | list | — | งานลับ/#HR & Payroll ไม่มี document: เปิดด้วย ID ตรงถูกปฏิเสธทุก role (TP04) |
 | `access/{uid ของตัวเอง}` | get | — | access ของตัวเองเท่านั้น (บัญชีที่ปิดใช้งานก็อ่านได้ เพื่อให้หน้าเว็บบอกว่าถูกปิด, D-S09-6) |
-| `gm_profile_summaries/{person_id}` | get, list | — | สถานะที่อยู่/งานที่กำลังทำของ GM (งานลับแสดง “งานภายใน”): ทุกบัญชีที่ใช้งานได้ |
 | `user_state/{person_id ของตัวเอง}/requests/{id}` | get, list | — | สถานะอ่านแล้วของตัวเองเท่านั้น |
 | `locations/{id}` | get, list | — | ข้อมูลอ้างอิง: ทุกบัญชีที่ใช้งานได้ (§6.4) |
 | `areas/{id}` | get, list | — | ข้อมูลอ้างอิง: ทุกบัญชีที่ใช้งานได้ (§6.4) |
@@ -114,6 +113,7 @@
 | `gm_request_details/{id}` | get, list | — | รายชื่อ watcher, หมายเหตุธงลับ (D-S09-5) และรายละเอียดช่างรวมชื่อ/เบอร์ (M05, D-TP-51): GM เท่านั้น |
 | `people_picker/{person_id}` | get, list | — | ชื่อ อีเมล และทีมสำหรับช่องเลือกคน: GM เท่านั้น เพราะช่องเลือกคนมีแค่ในงานของ GM (D-ACL-1) |
 | `technicians/{technician_id}` | get, list | — | ทะเบียนช่าง (ชื่อ เบอร์ LINE): GM เท่านั้น เขียนผ่าน API (M06, Q-TP-17) |
+| `gm_profiles/{person_id}` | get, list | — | สถานะที่อยู่ วันลา และงานที่ปักว่ากำลังทำของ GM แต่ละคน: GM เท่านั้น เขียนผ่าน API (U08, D-TP-69) |
 | `board_counters/public` | get | — | ตัวเลข “งานภายใน X รายการ” (งานลับที่ยังเปิด, D-S09-4): GM เท่านั้นตั้งแต่ TP04 (D-TP-35 งานลับไม่นับแม้ในจำนวน); get document public เท่านั้น ไม่ list (D-ACL-3) |
 | `renewal_items/{id}` | get, list | — | ทะเบียนต่ออายุ: GM เท่านั้น |
 | `renewal_items/{id}/cycles/{cycle_id}` | get, list | — | รอบต่ออายุ: GM เท่านั้น |
@@ -132,6 +132,7 @@
 | `gm_request_details/{id}` | get, list | — | รายชื่อ watcher, หมายเหตุธงลับ (D-S09-5) และรายละเอียดช่างรวมชื่อ/เบอร์ (M05, D-TP-51): GM เท่านั้น |
 | `people_picker/{person_id}` | get, list | — | ชื่อ อีเมล และทีมสำหรับช่องเลือกคน: GM เท่านั้น เพราะช่องเลือกคนมีแค่ในงานของ GM (D-ACL-1) |
 | `technicians/{technician_id}` | get, list | — | ทะเบียนช่าง (ชื่อ เบอร์ LINE): GM เท่านั้น เขียนผ่าน API (M06, Q-TP-17) |
+| `gm_profiles/{person_id}` | get, list | — | สถานะที่อยู่ วันลา และงานที่ปักว่ากำลังทำของ GM แต่ละคน: GM เท่านั้น เขียนผ่าน API (U08, D-TP-69) |
 | `board_counters/public` | get | — | ตัวเลข “งานภายใน X รายการ” (งานลับที่ยังเปิด, D-S09-4): GM เท่านั้นตั้งแต่ TP04 (D-TP-35 งานลับไม่นับแม้ในจำนวน); get document public เท่านั้น ไม่ list (D-ACL-3) |
 | `renewal_items/{id}` | get, list | — | ทะเบียนต่ออายุ: GM เท่านั้น |
 | `renewal_items/{id}/cycles/{cycle_id}` | get, list | — | รอบต่ออายุ: GM เท่านั้น |
@@ -191,7 +192,6 @@ watcher คือคนที่กด “แจ้งปัญหาเดี�
 - `viewer_jobs/{id} ของงานที่เห็นแค่จำนวน (ไม่มี document)` (list) — งานที่เห็นแค่จำนวน (เช่น งานทรัพย์สินไม่มีหัวข้อ) ไม่มี document: เปิดด้วย ID ตรงถูกปฏิเสธทุก role (TP04); list collection ได้ตามแถวบน
 - `viewer_jobs/{id} ของงานลับ / #HR & Payroll (ไม่มี document)` (list) — งานลับ/#HR & Payroll ไม่มี document: เปิดด้วย ID ตรงถูกปฏิเสธทุก role (TP04)
 - `access/{uid ของตัวเอง}` (get) — access ของตัวเองเท่านั้น (บัญชีที่ปิดใช้งานก็อ่านได้ เพื่อให้หน้าเว็บบอกว่าถูกปิด, D-S09-6)
-- `gm_profile_summaries/{person_id}` (get, list) — สถานะที่อยู่/งานที่กำลังทำของ GM (งานลับแสดง “งานภายใน”): ทุกบัญชีที่ใช้งานได้
 - `user_state/{person_id ของตัวเอง}/requests/{id}` (get, list) — สถานะอ่านแล้วของตัวเองเท่านั้น
 - `locations/{id}` (get, list) — ข้อมูลอ้างอิง: ทุกบัญชีที่ใช้งานได้ (§6.4)
 - `areas/{id}` (get, list) — ข้อมูลอ้างอิง: ทุกบัญชีที่ใช้งานได้ (§6.4)
@@ -277,8 +277,10 @@ API ใช้ Admin SDK จึงข้าม Rules ทุก endpoint ตรว
 | ฟอร์มสร้างงาน GM ทับหน้าที่เปิดอยู่ — ทีม GM (U05) | GM Staff / GM Admin | `locations/{id}` · list: เลือกสถานที่ที่เปิดใช้ อ่านครั้งเดียวเมื่อเปิดฟอร์ม<br>`people_picker/{person_id}` · list: ช่องผู้เกี่ยวข้อง อ่านเมื่อเปิดส่วน “เพิ่มเติม” เท่านั้น | รายชื่อ GM ที่ใช้งานอยู่และใครลา (GET /api/gm/members)<br>Y02: บอร์ด Trello ที่เลือกได้ (GET /api/gm/boards) ว่างเมื่อยังไม่เปิดซิงก์<br>สร้างงานผ่านคำสั่ง create_gm_task (POST /api/commands) | — |
 | งานซ่อมบำรุง /maintenance — คนนอกทีม GM (M03) | ทุกบัญชีที่ใช้งานได้ นอกทีม GM | `viewer_jobs/{id} (งานที่เปิดชื่อได้)` · list: งานเปิดของหมวดทรัพย์สิน & อาคารที่เปิดชื่อได้ ทีละ 50 อ่านครั้งเดียว ไม่ใช่ listener<br>`locations/{id}` · list: ชื่อและลำดับสถานที่ | จำนวนงานเปิดที่เห็นแค่จำนวนของหมวดนี้ (GET /api/viewer/counts) — งานลับไม่อยู่ในรายการและไม่นับ | — |
 | หน้าแรกของคนนอกทีม GM (U07) | ทุกบัญชีที่ใช้งานได้ นอกทีม GM | `viewer_jobs/{id} (งานที่เปิดชื่อได้)` · list: งานเปิดที่เปิดชื่อได้ (ไม่เกิน 200) ใช้นับตามสถานที่/หมวดและค้นหา + 5 งานที่อัปเดตล่าสุด อ่านครั้งเดียว ไม่ใช่ listener<br>`locations/{id}` · list: ชื่อและลำดับสถานที่ | จำนวนงานเปิดที่เห็นแค่จำนวน ต่อหมวด (GET /api/viewer/counts) — งานลับ/#HR & Payroll ไม่อยู่ในตัวเลขใด | — |
-| หน้าแรก — ทีม GM ตอนนี้ และบอร์ดย่อ (UI-02) | ทุกบัญชีที่ใช้งานได้ | `gm_profile_summaries/{person_id}` · list: presence และงานที่กำลังทำแบบปลอดภัย (งานลับเป็น “งานภายใน”)<br>`viewer_jobs/{id} (งานที่เปิดชื่อได้)` · list: บอร์ดย่อ: การ์ดล่าสุดของงานที่เปิดชื่อได้ (TP04) | TP04: จำนวนงานที่เห็นแค่จำนวน ต่อหมวด (GET /api/viewer/counts); “งานภายใน X รายการ” (board_counters) เฉพาะ GM<br>ชื่อ/เลขงานลับที่ GM กำลังทำ เฉพาะผู้ดูที่มีสิทธิ์ (endpoint ส่วนบุคคล ตรวจ ACL, §6.4.1)<br>เจ้าของ profile เปลี่ยน presence/ลา ผ่าน command | — |
-| หน้าแรก — แถบ “มี X งานรอคุณยืนยัน” (UI-02) | ผู้ขอ (ทุกบัญชีที่ใช้งานได้) | — | จำนวนงานที่ requester_id = ฉัน, status = completed และยังไม่มี closed_at (Part 2 Addendum) จาก endpoint ส่วนบุคคลเดียวกับคำขอของฉัน (D-S10-2) | — |
+| ภาพรวม / — งาน และทีม GM ตอนนี้ (UI-02, U08) | GM Staff / GM Admin | `gm_request_summaries/{id}` · list: listener 4 ชุดเดียวกับบอร์ด GM ตัวเลขทุกกล่องนับจากการ์ดชุดนี้จึงตรงกับบอร์ด<br>`gm_profiles/{person_id}` · list: listener: สถานะที่อยู่ วันลา และงานที่ปักของ GM (ไม่เกิน 200)<br>`locations/{id}` · list: ชื่อสถานที่<br>`people_picker/{person_id}` · list: ช่องเลือกคนใน sheet ของคำสั่ง (เหมือนบอร์ด GM)<br>`gm_request_details/{id}` · get: รายละเอียดช่างของงาน #ซ่อมบำรุง อ่านเมื่อเปิด sheet เท่านั้น | ชื่อ GM ที่ใช้งานอยู่ (GET /api/gm/members) และปฏิทินบริษัท (GET /api/gm/calendar)<br>เปลี่ยนสถานะที่อยู่/วันลา/งานที่ปัก ของตัวเองเท่านั้น (POST /api/gm/profile)<br>คำสั่งบนการ์ดผ่าน /api/commands | — |
+| ติดต่อทีม GM /team (UI-09, U08) | ทุกบัญชีที่ใช้งานได้ | `content_pages/{id}` · get: content_pages/team: หน้าที่ ช่องทางติดต่อ ลิงก์ และ FAQ ที่ GM Admin พิมพ์เอง อ่านครั้งเดียว | — | — |
+| จัดการเนื้อหา /admin/content (UI-12 §13.5, U08) | GM Admin | `content_pages/{id}` · get: content_pages/contact (ก่อนเข้าสู่ระบบ) และ content_pages/team (หลังเข้าสู่ระบบ) แยกคนละเอกสาร | บันทึกผ่าน POST /api/admin/commands (save_prelogin_contacts, save_team_page) | — |
+| หน้าแรก — แถบ “มี X งานรอคุณยืนยัน” (UI-02) — ยังไม่ทำจนกว่าจะมีหน้าคำขอของฉัน (FU-84) | ผู้ขอ (ทุกบัญชีที่ใช้งานได้) | — | จำนวนงานที่ requester_id = ฉัน, status = completed และยังไม่มี closed_at (Part 2 Addendum) จาก endpoint ส่วนบุคคลเดียวกับคำขอของฉัน (D-S10-2) | — |
 | คำขอของฉัน — แท็บที่ฉันขอ (UI-06) | ทุกบัญชีที่ใช้งานได้ | `user_state/{person_id ของตัวเอง}/requests/{id}` · list: รายการงานของฉัน (relation type) และ last_seen_activity_seq สำหรับจุด “มีอัปเดตใหม่” | สรุปการ์ดของแต่ละงาน (สถานะ ผู้รับผิดชอบ รอใคร กำหนดยืนยัน) — API ตรวจ ACL ปัจจุบันก่อนคืน (§6.4 แถว user_state) | — |
 | คำขอของฉัน — แท็บเกี่ยวข้องกับฉัน รวมงานที่ติดตาม (UI-06) | ทุกบัญชีที่ใช้งานได้ | `user_state/{person_id ของตัวเอง}/requests/{id}` · list: งานที่ฉันเป็น related หรือ watcher (relation type) | งานที่ติดตาม: “ติดตามอยู่ — ดูข้อมูลสรุป” จาก GET /api/me/requests (TP04: request_summaries เป็นของ GM แล้ว; หน้านี้อยู่หลังสวิตช์ฟอร์มแจ้งซ่อม, D-TP-18)<br>สรุปการ์ดของงานที่ฉันเป็น related — API ตรวจ ACL ปัจจุบัน (งานลับเฉพาะเมื่อได้รับการยืนยัน, D-ACL-2) | — |
 | รายละเอียดงาน /requests/{id} — ทีม GM (UI-07, U06) | GM Staff / GM Admin | `gm_request_summaries/{id}` · get: listener ของงานเดียวที่เปิดอยู่: สถานะ ผู้รับผิดชอบ SLA และ revision ที่คำสั่งใช้<br>`gm_request_details/{id}` · get: รายละเอียดช่างของงาน #ซ่อมบำรุง (รวมงานที่จบแล้ว) อ่านเมื่อเปิดหน้าและเมื่องานเปลี่ยน ไม่ใช่ listener<br>`technicians/{technician_id}` · get: ช่างในทะเบียนที่งานนี้เลือกไว้ คนเดียว<br>`locations/{id}` · list: ชื่อสถานที่ใน sheet มอบหมาย<br>`people_picker/{person_id}` · list: ช่องเลือกคนใน sheet รอผู้อื่น/เปลี่ยนฝ่ายที่รอ | ทั้งหน้า (GET /api/requests/{id}/page): รายละเอียด คอมเมนต์ ประวัติรวม gm_history ช่วงรอ ช่วงพัก ผลการแจ้ง Slack<br>อ่านถึงไหนแล้ว (POST /api/requests/{id}/gm-seen, GET /api/gm/seen) สำหรับ “มีอัปเดตใหม่” บนบอร์ด<br>ทุกคำสั่งและคอมเมนต์ผ่าน /api/commands | — |

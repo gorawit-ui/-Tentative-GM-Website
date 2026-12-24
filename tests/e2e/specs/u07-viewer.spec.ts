@@ -233,7 +233,7 @@ test('GM: may open the job list and sees what everyone else sees; their own home
   await publish(word, [['ซ่อมไฟหน้าอาคาร', { location_id: 'loc-wh300' }]]);
   const secret = await seedJob(`UG${word}`, 1, `งานลับ ${word}`, { is_confidential: true, viewer_disclosure: 'excluded' });
   await signInToShell(page, 'gm');
-  await expect(page.getByRole('heading', { level: 1, name: 'วันนี้ทีม GM กำลังทำอะไร' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'ภาพรวมงาน GM' })).toBeVisible();
   await expect(page.getByTestId('place-card')).toHaveCount(0);
   await page.goto('/jobs');
   await search(page).fill(word);

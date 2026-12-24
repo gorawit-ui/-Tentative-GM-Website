@@ -22,6 +22,10 @@ describe('cardActions', () => {
   });
   it('the other open statuses', () => {
     expect(offered({ status: 'in_progress' })).toEqual(['เสร็จ', 'รอผู้อื่น', 'พักงาน', 'มอบหมาย']);
+    // U08: “กำลังทำตอนนี้” on the GM's own jobs, one array for all of them.
+    for (const mine of [{ assignee_id: 'me' }, { assignee_id: 'other', handler_id: 'me' }]) expect(offered({ status: 'in_progress', ...mine })).toEqual(['เสร็จ', 'รอผู้อื่น', 'พักงาน', 'มอบหมาย', 'ปักว่ากำลังทำ']);
+    expect(offered({ status: 'in_progress', assignee_id: 'other' })).not.toContain('ปักว่ากำลังทำ');
+    expect(cardActions(card({ status: 'in_progress', assignee_id: 'me' }), 'me')).toBe(cardActions(card({ status: 'in_progress', assignee_id: 'me', topic: 'asset_it' }), 'me'));
     expect(offered({ status: 'waiting' })).toEqual(['กลับมาทำ', 'ติดตามแล้ว', 'มอบหมาย']);
     expect(offered({ status: 'on_hold' })).toEqual(['ทำต่อ', 'มอบหมาย']);
   });
@@ -63,7 +67,7 @@ describe('pageActions (U06)', () => {
   it('the usual next step first, cancelling last, and a way back from a finished job', () => {
     expect(on({})).toEqual(['รับงาน', 'พักไว้ (Hold)', 'มอบหมาย', 'เปลี่ยนหัวข้อ / Priority', 'ยกเลิกงาน']);
     expect(on({ assignee_id: 'other' })[0]).toBe('รับแทน');
-    expect(on({ status: 'in_progress', assignee_id: 'me' })).toEqual(['เสร็จแล้ว', 'รอผู้อื่น', 'ประสานงานแล้ว', 'พักไว้ (Hold)', 'เปลี่ยนผู้รับผิดชอบ', 'เปลี่ยนหัวข้อ / Priority', 'ยกเลิกงาน']);
+    expect(on({ status: 'in_progress', assignee_id: 'me' })).toEqual(['เสร็จแล้ว', 'รอผู้อื่น', 'ประสานงานแล้ว', 'พักไว้ (Hold)', 'ปักว่ากำลังทำ', 'เปลี่ยนผู้รับผิดชอบ', 'เปลี่ยนหัวข้อ / Priority', 'ยกเลิกงาน']);
     expect(on({ status: 'on_hold' })[0]).toBe('ทำต่อ');
     expect(on({ status: 'completed' })).toEqual(['เปิดงานกลับ']);
     expect(on({ status: 'cancelled' })).toEqual(['เปิดงานกลับ']);
@@ -110,6 +114,6 @@ describe('failureOf', () => {
   });
   it('never the title of the job (C3)', () => {
     for (const code of ['REVISION_CONFLICT', 'ALREADY_ACCEPTED', 'NETWORK', 'ASSIGNEE_NOT_AVAILABLE', 'SOMETHING_ELSE']) expect(failed(code, 409, { status: 'waiting', revision: 2 }).text).not.toContain(base.summary_title);
-    for (const key of ['accept', 'hold', 'release', 'resume', 'followed_up']) expect(directCommand(key, card())?.done).not.toContain(base.summary_title);
+    for (const key of ['accept', 'hold', 'release', 'resume', 'followed_up', 'focus']) expect(directCommand(key, card())?.done).not.toContain(base.summary_title);
   });
 });

@@ -7,6 +7,7 @@ import {
   ACL_OPERATIONS,
   ACTIVE_SUBJECTS,
   GENERAL_REQUEST_ID,
+  GM_SUBJECTS,
   RESOURCES,
   SAMPLE_REQUESTS,
   SECRET_REQUEST_ID,
@@ -142,6 +143,10 @@ describe('ACL matrix — default deny', () => {
     expect(matrixCells().filter((cell) => cell.subject.key === key && cell.expected === 'allow')).toEqual([]);
   });
 
+  it('U08 (D-TP-69): where a GM is, their leave and their pinned job — the GM team only, and nobody writes it from the browser', () => {
+    for (const subject of SUBJECT_KEYS) for (const operation of ACL_OPERATIONS) expect(decide(subject, 'gm_profiles', operation), `${subject} ${operation}`).toBe(GM_SUBJECTS.includes(subject) && ['get', 'list'].includes(operation) ? 'allow' : 'deny');
+  });
+
   it('an inactive account can only read its own access document', () => {
     expect(
       matrixCells()
@@ -150,14 +155,14 @@ describe('ACL matrix — default deny', () => {
     ).toEqual(['access.self:get']);
   });
 
-  it('subcollections, people, full GM profiles, aggregates and server collections: nobody, not even GM Admin', () => {
+  it('subcollections, people, the unused GM profile summaries, aggregates and server collections: nobody, not even GM Admin', () => {
     for (const key of [
       'requests.history',
       'requests.comments',
       'requests.gm_history',
       'requests.waiting_intervals',
       'people',
-      'gm_profiles',
+      'gm_profile_summaries',
       'dashboard_public',
       'dashboard_gm',
       'scorecards',

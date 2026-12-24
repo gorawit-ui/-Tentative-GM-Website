@@ -4,7 +4,8 @@
 // tick is kept. The pinned request is untouched. The UI already shows the effective presence from
 // the expiry, so the reset only keeps the stored value from going stale. Reads the GM list and their
 // profiles once a day (a handful of documents).
-import { gmPeople, gmProfileOf } from '@gm/api/directories';
+import { gmPeople } from '@gm/api/directories';
+import { gmProfileOf } from '@gm/contracts';
 import { resetPresence } from '@gm/domain';
 import type { JobHandler } from '../scheduled-work';
 

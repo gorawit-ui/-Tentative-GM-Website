@@ -25,6 +25,8 @@ export function telHref(phone: string): string {
 
 export const MAX_CONTACT_URL_CHARS = 500;
 const PHONE_NUMBER = /^\+?[0-9][0-9 -]{2,19}$/;
+/** The phone number of a contact: a plain one, so that it can be called. */
+export const isContactPhone = (text: string): boolean => PHONE_NUMBER.test(text);
 // `https://` + a DNS host (no user:password@, no IP-less tricks) + optional port + path/query/fragment.
 const HTTPS_LINK = /^https:\/\/([a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+)(:[0-9]{1,5})?([/?#].*)?$/i;
 const NOT_IN_LINK = /[\s\u0000-\u001f\u007f\\<>"`]/;

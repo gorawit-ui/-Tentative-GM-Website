@@ -6,7 +6,7 @@
 // no-store; errors carry a code (and a field path for contract errors), never request data. The log
 // line per request has the route name, status and code only.
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { ContractRejected, adminCommandNeedsRepairIntake, commandNeedsRepairIntake, parseAdminCommand, parseCommand, parsePeopleImportBody, parseTechnicianCommand } from '@gm/contracts';
+import { ContractRejected, adminCommandNeedsRepairIntake, commandNeedsRepairIntake, parseAdminCommand, parseCommand, parseGmProfileCommand, parsePeopleImportBody, parseTechnicianCommand } from '@gm/contracts';
 import { DEFAULT_FEATURES, LifecycleRejected, RequestRejected, requireGmActor, requireGmAdmin, type DeploymentEnvironment, type FeatureFlags } from '@gm/domain';
 import { executeAdminCommand } from '../admin/commands';
 import { randomAreaId, randomQrId } from '../admin/ids';
@@ -57,6 +57,7 @@ import { readViewerCounts } from '../endpoints/viewer';
 import { readWorkCalendar } from '../endpoints/work-calendar';
 import { route as healthRoute } from '../routes';
 import { executeTechnicianCommand } from '../technicians/commands';
+import { executeGmProfileCommand } from '../gm/profile-commands';
 import { corsDecision } from './cors';
 
 /** Post-commit hand-off of new outbox entries to the worker (Cloud Tasks in production, A02). */
@@ -113,6 +114,8 @@ interface Route {
 
 /** A10: up to MAX_IMPORT_ROWS mapped rows. */
 const PEOPLE_IMPORT_MAX_BODY_BYTES = 1024 * 1024;
+/** U08: every field of the team page full, in Thai. */
+const ADMIN_COMMAND_MAX_BODY_BYTES = 256 * 1024;
 /** Y03: Trello sends the whole action; more than that is not Trello's. */
 const TRELLO_WEBHOOK_MAX_BODY_BYTES = 512 * 1024;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -143,6 +146,7 @@ const CONFLICT_CODES = new Set([
   'AREA_HAS_QR',
   'HOLIDAY_EXISTS',
   'SLA_POLICY_CHANGED',
+  'CONTENT_CHANGED',
   'BOARD_CHANGED',
   // A10: the last active GM Admin stays; a person already on the list.
   'LAST_GM_ADMIN',
@@ -342,6 +346,8 @@ function routes(deps: HttpDeps): readonly Route[] {
       name: 'admin.commands',
       method: 'POST',
       pattern: /^\/api\/admin\/commands$/,
+      // U08: the whole team page is one command.
+      maxBodyBytes: ADMIN_COMMAND_MAX_BODY_BYTES,
       async handle({ token, body }) {
         const actor = actorOf(await authenticate(api, token));
         requireGmAdmin(actor);
@@ -546,6 +552,18 @@ function routes(deps: HttpDeps): readonly Route[] {
         const actor = actorOf(await authenticate(api, token));
         requireGmActor(actor);
         const outcome = await executeTechnicianCommand(deps.commandStore, parseTechnicianCommand(await body()), { actor, now: api.now(), newId: randomAreaId });
+        return { status: 200, body: { replayed: outcome.replayed, result: outcome.result } };
+      },
+    },
+    {
+      // U08 (F07): a GM's own presence and pin; read live through the Rules.
+      name: 'gm.profile',
+      method: 'POST',
+      pattern: /^\/api\/gm\/profile$/,
+      async handle({ token, body }) {
+        const actor = actorOf(await authenticate(api, token));
+        requireGmActor(actor);
+        const outcome = await executeGmProfileCommand(deps.commandStore, parseGmProfileCommand(await body()), { actor, now: api.now() });
         return { status: 200, body: { replayed: outcome.replayed, result: outcome.result } };
       },
     },

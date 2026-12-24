@@ -304,8 +304,9 @@ test('every closed and cancelled job: 50 at a time, as of a time, not live; only
   const old = await seedJob(prefix, 1, 'งานที่ปิดเดือนก่อน', { status: 'completed', completed_at: ago(33 * DAY), closed_at: ago(30 * DAY) });
   const paging = test.info().project.name === 'desktop-1440x900';
   if (paging) await seedJobs(Array.from({ length: 53 }, (_, index) => 100 + index).map((serial) => [prefix, serial, `งานยกเลิกเก่า ${serial}`, { status: 'cancelled', cancelled_at: ago(60 * DAY + serial * HOUR) }]));
-  const targets = boardTargets(page);
   await signInToShell(page, 'gm');
+  // From here on: the home page, where the sign-in ends, listens to the board too (U08).
+  const targets = boardTargets(page);
   await page.goto('/board/history?status=completed');
   await expect(page.getByRole('heading', { level: 1, name: 'งานที่ปิดแล้ว' })).toBeVisible();
   await expect(page.getByText(/^ข้อมูล ณ .* น\.$/)).toBeVisible();

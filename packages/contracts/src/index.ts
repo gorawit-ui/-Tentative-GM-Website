@@ -145,7 +145,23 @@ export {
   type RequestDetailDocument,
   type RequestProjections,
 } from './projections';
-export { MAX_CONTACT_URL_CHARS, contactUrlHref, telHref, type PublicContact, type PublicContactResponse } from './public-contact';
+export { MAX_CONTACT_URL_CHARS, contactUrlHref, isContactPhone, telHref, type PublicContact, type PublicContactResponse } from './public-contact';
+export {
+  CONTENT_LISTS,
+  PRELOGIN_PAGE_PATH,
+  TEAM_LISTS,
+  TEAM_PAGE_PATH,
+  contentEntryOf,
+  contentListOf,
+  contentProblem,
+  fieldRulesOf,
+  teamPageOf,
+  type ContentEntry,
+  type ContentList,
+  type ContentProblem,
+  type TeamPage,
+} from './content-pages';
+export { GM_PROFILES_COLLECTION, GM_PROFILE_COMMAND_TYPES, gmProfileOf, parseGmProfileCommand, withGmProfile, type GmProfileCommand, type GmProfileFieldsDocument } from './gm-profile';
 export { ADMIN_COMMAND_TYPES, adminCommandNeedsRepairIntake, parseAdminCommand, type AdminCommand, type AdminCommandType, type SlaPolicyPayload } from './admin-commands';
 export type {
   AdminAreaView,

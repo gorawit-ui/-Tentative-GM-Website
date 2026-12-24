@@ -33,6 +33,27 @@ function ContactLabel({ contact }: { readonly contact: PublicContact }) {
   );
 }
 
+/** Also on “ติดต่อทีม GM” (U08). */
+export function ContactList({ contacts, className }: { readonly contacts: readonly PublicContact[]; readonly className: string }) {
+  return (
+    <ul className={className}>
+      {contacts.map((contact, index) => (
+        <li key={`${index}-${contact.label}`}>
+          <ContactLabel contact={contact} />
+          {contact.name !== undefined && <span>{contact.name}</span>}
+          {contact.phone !== undefined && (
+            <a className="gm-link gm-text-link text-brand-fg font-semibold" href={telHref(contact.phone)}>
+              <Icon name="phone" />
+              {contact.phone}
+            </a>
+          )}
+          {contact.detail !== undefined && <span className="gm-contact-detail">{contact.detail}</span>}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 /** A1.3 on the login page; A12 (FU-21) reuses it, titled for a signed-in person, when the form cannot take a request. */
 export function ContactBox({ title = 'ไม่มีบัญชีบริษัท? แจ้งทีม GM', intro = 'ทีม GM จะช่วยเปิดเรื่องให้ ติดต่อได้ตามช่องทางด้านล่าง ไม่ต้องเข้าสู่ระบบ' }: { readonly title?: string; readonly intro?: string } = {}) {
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
@@ -79,21 +100,7 @@ export function ContactBox({ title = 'ไม่มีบัญชีบริษ
       )}
       {load.kind === 'ready' && load.contacts.length === 0 && <p>ผู้ดูแลยังไม่ได้ตั้งช่องทางติดต่อสำหรับหน้านี้</p>}
       {load.kind === 'ready' && load.contacts.length > 0 && (
-        <ul className="gm-contact-list">
-          {load.contacts.map((contact, index) => (
-            <li key={`${index}-${contact.label}`}>
-              <ContactLabel contact={contact} />
-              {contact.name !== undefined && <span>{contact.name}</span>}
-              {contact.phone !== undefined && (
-                <a className="gm-link gm-text-link text-brand-fg font-semibold" href={telHref(contact.phone)}>
-                  <Icon name="phone" />
-                  {contact.phone}
-                </a>
-              )}
-              {contact.detail !== undefined && <span className="gm-contact-detail">{contact.detail}</span>}
-            </li>
-          ))}
-        </ul>
+        <ContactList contacts={load.contacts} className="gm-contact-list" />
       )}
     </section>
   );

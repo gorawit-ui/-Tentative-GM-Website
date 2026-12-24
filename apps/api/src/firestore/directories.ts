@@ -7,8 +7,8 @@
 //   calendars/company           timezone, open_weekdays, holidays    (P7-ADMIN-04, A11)
 //   settings/notifications      working_morning_time (FU-30, A11)
 // Missing routing settings or company calendar refuse the command rather than guess (fail closed).
-import { isPersonId } from '@gm/contracts';
-import { REQUEST_TYPES, type GmMember, type GmProfile, type PresenceStatus, type RoutingSettings } from '@gm/domain';
+import { gmProfileOf, isPersonId } from '@gm/contracts';
+import { REQUEST_TYPES, type GmMember, type RoutingSettings } from '@gm/domain';
 import { isLocalTimeOfDay, snapshotCalendar, type CalendarSnapshot, type IsoWeekday } from '@gm/time';
 import { CommandRejected, type PeopleDirectory, type ReadTransaction, type RoutingDirectory } from '../commands/execute-command';
 import type { StoredData } from '../commands/transaction-port';
@@ -37,25 +37,6 @@ export function transactionPeopleDirectory(): PeopleDirectory {
       }
       return teams;
     },
-  };
-}
-
-function presenceOf(stored: StoredData | undefined): PresenceStatus {
-  const status = stored?.presence_status as { kind?: unknown; location_id?: unknown } | undefined;
-  if (status?.kind === 'at_location' && typeof status.location_id === 'string') return { kind: 'at_location', locationId: status.location_id };
-  if (status?.kind === 'off_site' || status?.kind === 'on_leave') return { kind: status.kind };
-  return { kind: 'unspecified' };
-}
-
-/** `gm_profiles/{person_id}` as the domain profile (also used by the worker's presence reset, A05). */
-export function gmProfileOf(personId: string, stored: StoredData | undefined): GmProfile | undefined {
-  if (stored === undefined) return undefined;
-  return {
-    personId,
-    presenceStatus: presenceOf(stored),
-    ...(typeof stored.presence_updated_at === 'number' ? { presenceUpdatedAt: stored.presence_updated_at } : {}),
-    ...(typeof stored.leave_ends_on === 'string' ? { leaveEndsOn: stored.leave_ends_on } : {}),
-    ...(typeof stored.focus_request_id === 'string' ? { focusRequestId: stored.focus_request_id } : {}),
   };
 }
 
