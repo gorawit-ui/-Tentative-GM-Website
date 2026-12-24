@@ -20,7 +20,7 @@ import { StatusName } from '../components/Badges';
 import { Icon, type IconName } from '../components/Icon';
 import { PageState } from '../components/PageState';
 import { Toast } from '../components/Toast';
-import { searchedAt, useListMemory } from '../components/list-memory';
+import { searchedAt, useKeptState, useListMemory } from '../components/list-memory';
 import { useMinWidth } from '../components/use-min-width';
 import { CreateTaskLink } from '../create/CreateTaskLink';
 import { STATUS_LABELS } from '../labels';
@@ -62,8 +62,9 @@ interface CardContext {
   readonly unread: (card: GmCard) => boolean;
 }
 
-function Jobs({ group, context, label }: { readonly group: BoardGroup; readonly context: CardContext; readonly label: string }) {
-  const [all, setAll] = useState(false);
+/** `id`: this group's own on the page, for what is remembered of it. */
+function Jobs({ id, group, context, label }: { readonly id: string; readonly group: BoardGroup; readonly context: CardContext; readonly label: string }) {
+  const [all, setAll] = useKeptState(`${id}:all`, false);
   const cards = cardsOf(group);
   const shown = all ? cards : cards.slice(0, GROUP_PREVIEW);
   return (
@@ -100,6 +101,7 @@ const awaitingCount = (group: BoardGroup) => (group.key === 'completed' ? cardsO
 
 /** A group of the list, person and place views: its heading opens and closes it. */
 function Group({
+  id,
   group,
   heading,
   label,
@@ -108,6 +110,7 @@ function Group({
   startOpen,
   footer,
 }: {
+  readonly id: string;
   readonly group: BoardGroup;
   readonly heading: ReactNode;
   readonly label: string;
@@ -116,7 +119,7 @@ function Group({
   readonly startOpen: boolean;
   readonly footer?: ReactNode;
 }) {
-  const [open, setOpen] = useState(startOpen);
+  const [open, setOpen] = useKeptState(`${id}:open`, startOpen);
   const bodyId = useId();
   const awaiting = awaitingCount(group);
   const empty = group.cards.length === 0 && footer === undefined;
@@ -143,7 +146,7 @@ function Group({
         <div id={bodyId} className="gm-group-body" hidden={!open}>
           {open && (
             <>
-              <Jobs group={group} context={context} label={label} />
+              <Jobs id={id} group={group} context={context} label={label} />
               {footer}
             </>
           )}
@@ -167,7 +170,7 @@ const statusTone = (status: string) => `status-${status.replaceAll('_', '-')}`;
 /** Column view (A19): the open statuses side by side; the closed ones are folded until 1536px. */
 function Columns({ groups, context }: { readonly groups: readonly BoardGroup[]; readonly context: CardContext }) {
   const five = useMinWidth(1536);
-  const [unfolded, setUnfolded] = useState<string>();
+  const [unfolded, setUnfolded] = useKeptState<string | undefined>('columns:unfolded', undefined);
   const lane = (group: BoardGroup) => {
     const status = group.key as RequestStatus;
     const awaiting = awaitingCount(group);
@@ -178,7 +181,7 @@ function Columns({ groups, context }: { readonly groups: readonly BoardGroup[]; 
           <span className="gm-group-count">{group.cards.length} งาน</span>
           {awaiting > 0 && <span className="gm-group-awaiting">รอยืนยัน {awaiting}</span>}
         </h2>
-        {group.cards.length === 0 ? <p className="gm-lane-empty">ไม่มีงาน</p> : <Jobs group={group} context={context} label={STATUS_LABELS[status]} />}
+        {group.cards.length === 0 ? <p className="gm-lane-empty">ไม่มีงาน</p> : <Jobs id={`columns:${group.key}`} group={group} context={context} label={STATUS_LABELS[status]} />}
         {isClosedKey(group.key) && closedFooter(group.key)}
       </section>
     );
@@ -312,10 +315,12 @@ export function BoardPage() {
               : group.key === BOARD_NONE
                 ? 'ส่วนกลาง'
                 : (placeNames.get(group.key) ?? 'ไม่ทราบสถานที่');
+          // A status asked for in the filter opens by itself.
+          const id = `${shownView}:${group.key}:${filter.status ?? ''}`;
           return (
             <Group
-              // A status asked for in the filter opens by itself.
-              key={`${shownView}:${group.key}:${filter.status ?? ''}`}
+              key={id}
+              id={id}
               group={group}
               label={byStatus ? STATUS_LABELS[status] : name}
               heading={byStatus ? <StatusName status={status} /> : name}

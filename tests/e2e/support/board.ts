@@ -2,7 +2,7 @@
 // The four projects share one emulator: each test uses its own prefix in the job number and finds its jobs
 // with the search box.
 import { expect, type Page } from '@playwright/test';
-import { emulatorTarget, writeDocument, writeDocuments, type FixtureData } from './emulator';
+import { emulatorTarget, removeDocument, writeDocument, writeDocuments, type FixtureData } from './emulator';
 
 export const HOUR = 3_600_000;
 export const DAY = 24 * HOUR;
@@ -18,6 +18,11 @@ export async function seedJob(prefix: string, serial: number, title: string, ove
   const { job, data } = jobFixture(prefix, serial, title, over);
   await writeDocument(emulatorTarget(), 'gm_request_summaries', job.id, data);
   return job;
+}
+
+/** Off the boards again: they load 200 open jobs, and all specs of a run share them. */
+export async function removeJobs(jobs: readonly Pick<Job, 'id'>[]): Promise<void> {
+  for (const { id } of jobs) for (const collection of ['gm_request_summaries', 'viewer_jobs']) await removeDocument(emulatorTarget(), collection, id);
 }
 
 /** Many jobs at once, as in one commit. */

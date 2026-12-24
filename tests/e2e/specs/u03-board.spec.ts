@@ -243,7 +243,16 @@ test('the filter: a draft until “แสดงผล”, chips that can be remo
 /** Firestore listen targets of the board's collection that are open now, from what the page sends. */
 function boardTargets(page: Page): Set<number> {
   const open = new Set<number>();
+  // Another address ends every listener of the page before, and its SDK has no time to say so. That page may still open
+  // some until the new one is there (G01). A move inside the app loads nothing, so it clears nothing.
+  let leaving = false;
+  page.on('framenavigated', (frame) => {
+    if (frame !== page.mainFrame() || !leaving) return;
+    leaving = false;
+    open.clear();
+  });
   page.on('request', (request) => {
+    if (request.isNavigationRequest() && request.frame() === page.mainFrame()) leaving = true;
     if (!request.url().includes('/Listen/channel') || request.method() !== 'POST') return;
     for (const [, value] of new URLSearchParams(request.postData() ?? '')) {
       if (!value.startsWith('{')) continue;

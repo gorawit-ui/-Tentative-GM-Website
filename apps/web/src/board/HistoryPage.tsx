@@ -5,6 +5,7 @@ import { Link } from 'react-router';
 import { boardHistoryQuery, type BoardHistoryStatus } from '@gm/contracts';
 import { formatThaiDateTime, type Instant } from '@gm/time';
 import { Icon } from '../components/Icon';
+import { useListMemory } from '../components/list-memory';
 import { PageState } from '../components/PageState';
 import { BOARD_PATH, boardHistoryPath } from '../routes';
 import { JobCard } from './JobCard';
@@ -26,6 +27,7 @@ export function HistoryPage({ status }: { readonly status: BoardHistoryStatus })
   const [busy, setBusy] = useState(true);
   const [failed, setFailed] = useState(false);
   const latest = useRef(0);
+  useListMemory(loaded !== undefined, undefined);
 
   const read = useCallback(
     async (after?: { readonly cards: readonly GmCard[]; readonly cursor: Cursor; readonly asOf: Instant }) => {
@@ -89,6 +91,8 @@ export function HistoryPage({ status }: { readonly status: BoardHistoryStatus })
         </div>
       )}
       {loaded !== undefined && cards.length === 0 && <PageState scene="no-jobs" title={`ยังไม่มี${TITLES[status]}`} />}
+      {/* A card's title is a third-level heading: the list needs one above it (G01). */}
+      {cards.length > 0 && <h2 className="gm-sr-only">รายการ{TITLES[status]}</h2>}
       {cards.length > 0 && (
         <ul className="gm-jobs" data-testid="history-list">
           {cards.map((card) => (

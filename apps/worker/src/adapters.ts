@@ -68,8 +68,13 @@ export function localAdapter(log: WorkerLogger, webBaseUrl: string = DEFAULT_WEB
   };
 }
 
+/**
+ * A channel that is not approved (yet). Slack: it reaches nobody, so the dispatcher uses the company e-mail in the same
+ * attempt (A1.2) — a Slack ID in the directory must not leave a person untold while only e-mail is on (G01). E-mail is
+ * the last one: nobody is told, and the entry says why.
+ */
 export function disabledAdapter(): NotificationAdapter {
-  return { send: async () => ({ kind: 'permanent', code: 'CHANNEL_DISABLED' }) };
+  return { send: async ({ channel }) => ({ kind: channel === 'slack' ? 'unmapped' : 'permanent', code: 'CHANNEL_DISABLED' }) };
 }
 
 export function notificationAdapter(mode: NotificationMode, log: WorkerLogger, options?: { readonly webBaseUrl: string }): NotificationAdapter {

@@ -18,6 +18,7 @@ import { ReadFailed, useRead } from '../board/sheet-parts';
 import { useBoardFeed, useBoardNames, useUnread } from '../board/use-board';
 import { postProfile, useCardCommands, type CardCommands } from '../board/use-commands';
 import { Icon } from '../components/Icon';
+import { useKeptState, useListMemory } from '../components/list-memory';
 import { PageState } from '../components/PageState';
 import { Toast } from '../components/Toast';
 import { CreateTaskLink } from '../create/CreateTaskLink';
@@ -50,8 +51,10 @@ export function GmHomePage({ quickLinks }: { readonly quickLinks?: ReactNode }) 
   const { places, calendar } = useBoardNames();
   const members = useRead(readGmMembers);
   const team = useGmProfiles();
-  const [chosen, setChosen] = useState<HomeList>('mine');
-  const [all, setAll] = useState(false);
+  // Back from a job: the same list, as long as it was, at the same place (G01).
+  const [chosen, setChosen] = useKeptState<HomeList>('home:list', 'mine');
+  const [all, setAll] = useKeptState('home:all', false);
+  useListMemory(board.ready, undefined);
   const { cards, now } = board;
   const commands = useCardCommands(cards);
   const unread = useUnread(cards);

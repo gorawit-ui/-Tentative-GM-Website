@@ -1,6 +1,6 @@
 # Build plan 2.3 — หลัง Trello Pivot (ยืนยันแล้ว 22 ธ.ค. 2569)
 
-แทนลำดับงาน A15–A27, ด่าน B และ T01–T03 ใน [SESSION-TASKS](../SESSION-TASKS.md) ตาม [Trello Pivot](Trello-Pivot-2026-12.md) §7 ขั้น 2.3 — **ผู้ใช้ยืนยันลำดับและตอบ Q-BP-1–4 “ตามที่เสนอ” แล้ว (`D-TP-46`)** ความคืบหน้า: U01 ([บันทึก](../sessions/U01.md)), U02 ([บันทึก](../sessions/U02.md)), U03 ([บันทึก](../sessions/U03.md)), U04 ([บันทึก](../sessions/U04.md)), M01 ([บันทึก](../sessions/M01.md)), M02 ([บันทึก](../sessions/M02.md)), M03 ([บันทึก](../sessions/M03.md)), M05 ([บันทึก](../sessions/M05.md)), U10 ([บันทึก](../sessions/U10.md)), M06 ([บันทึก](../sessions/M06.md)), U05 ([บันทึก](../sessions/U05.md)), U06 ([บันทึก](../sessions/U06.md)), U09 ([บันทึก](../sessions/U09.md)) , Y01 ([บันทึก](../sessions/Y01.md)) , Y02 ([บันทึก](../sessions/Y02.md)), Y03 ([บันทึก](../sessions/Y03.md)), Y04 ([บันทึก](../sessions/Y04.md)), U07 ([บันทึก](../sessions/U07.md)), U08 ([บันทึก](../sessions/U08.md)) และ M04 ([บันทึก](../sessions/M04.md)) เสร็จ; ถัดไป G01 (Y05 เมื่อเงื่อนไขครบ)
+แทนลำดับงาน A15–A27, ด่าน B และ T01–T03 ใน [SESSION-TASKS](../SESSION-TASKS.md) ตาม [Trello Pivot](Trello-Pivot-2026-12.md) §7 ขั้น 2.3 — **ผู้ใช้ยืนยันลำดับและตอบ Q-BP-1–4 “ตามที่เสนอ” แล้ว (`D-TP-46`)** ความคืบหน้า: U01 ([บันทึก](../sessions/U01.md)), U02 ([บันทึก](../sessions/U02.md)), U03 ([บันทึก](../sessions/U03.md)), U04 ([บันทึก](../sessions/U04.md)), M01 ([บันทึก](../sessions/M01.md)), M02 ([บันทึก](../sessions/M02.md)), M03 ([บันทึก](../sessions/M03.md)), M05 ([บันทึก](../sessions/M05.md)), U10 ([บันทึก](../sessions/U10.md)), M06 ([บันทึก](../sessions/M06.md)), U05 ([บันทึก](../sessions/U05.md)), U06 ([บันทึก](../sessions/U06.md)), U09 ([บันทึก](../sessions/U09.md)) , Y01 ([บันทึก](../sessions/Y01.md)) , Y02 ([บันทึก](../sessions/Y02.md)), Y03 ([บันทึก](../sessions/Y03.md)), Y04 ([บันทึก](../sessions/Y04.md)), U07 ([บันทึก](../sessions/U07.md)), U08 ([บันทึก](../sessions/U08.md)), M04 ([บันทึก](../sessions/M04.md)) และ G01 ([บันทึก](../sessions/G01.md)) เสร็จ; ถัดไป G02 — รออนุมัติ deploy dev (Y05 เมื่อเงื่อนไขครบ)
 
 กติกาเดิมคงอยู่: หนึ่งแถว = หนึ่ง session 2–4 ชม.รวม test (ใหญ่กว่านั้นแยกก่อนเริ่ม), DoD ท้าย SESSION-TASKS, test-first, emulator เท่านั้น, ไม่สร้าง resource บริษัทหรือ deploy โดยไม่อนุมัติ ยังไม่ใส่วันที่ (เริ่มใช้งานปี 2570, `D-TP-26`)
 
@@ -47,7 +47,7 @@ Y01–Y04 ทำกับ label ฉบับร่างได้ — ถ้า�
 
 | ID | Depends | งาน | แทน |
 |---|---|---|---|
-| G01 | U01–U10,M01–M05,Y04 | regression: มือถือ/accessibility/ความเป็นส่วนตัว/โหมดช่องทางแจ้งเตือนปิด | A24, A25 |
+| G01 ✓ | U01–U10,M01–M05,Y04 | regression: มือถือ/accessibility/ความเป็นส่วนตัว/โหมดช่องทางแจ้งเตือนปิด | A24, A25 |
 | G02 | G01 + อนุมัติ deploy dev | dev staging, ตรวจ usage/loop, rollback, ซ้อมกู้คืน, Y05 | A26 |
 | G03 | G02 | ทีม GM อนุมัติ pilot + เก็บ baseline | A27 |
 

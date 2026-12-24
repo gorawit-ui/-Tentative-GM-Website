@@ -2,6 +2,8 @@
 
 เป็นเกณฑ์ของระบบที่จะ build ไม่ได้อ้างว่าผ่านแล้ว ใช้ test suites เชื่อม task IDs ใน SESSION-TASKS และเก็บ commit/config/artifact ที่ทดสอบ ชุด prototype ที่ผู้ใช้ตรวจแล้วเป็น reference UI เท่านั้น
 
+ผลของชุด 1–4 บน emulator เทียบทีละข้อ (25 ธ.ค. 2569): [บันทึก G01](sessions/G01.md) — ยังไม่ใช่การรับรอง Gate A
+
 ## 1. Shared pure time + domain — ต้องผ่านก่อน Rules และ UI
 
 | Case | Expected / Task |
