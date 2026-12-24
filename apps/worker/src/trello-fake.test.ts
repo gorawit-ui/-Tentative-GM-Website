@@ -93,12 +93,12 @@ describe('what goes wrong', () => {
       expect(await trello.client.updateCard(cardId, change)).toEqual({ ok: false, kind: 'permanent', code });
     }
     expect(trello.cards()).toEqual(before);
-    expect(await trello.client.addComment(cardId, ' ')).toMatchObject({ kind: 'permanent' });
+    expect(await trello.client.addComment(cardId, { text: ' ', mentionMemberIds: [] })).toMatchObject({ kind: 'permanent' });
   });
   it('a deleted card, or one that never was', async () => {
     const { cardId } = trello.personCreates({ boardId: BOARD });
     trello.personDeletes(cardId);
-    for (const answer of [trello.client.getCard(cardId), trello.client.updateCard(cardId, { complete: true }), trello.client.addComment(cardId, '[OSS] x'), trello.client.listCards('nope', { limit: 1 }), trello.client.createCard({ ...newCard(), listId: 'nope' })]) {
+    for (const answer of [trello.client.getCard(cardId), trello.client.updateCard(cardId, { complete: true }), trello.client.addComment(cardId, { text: '[OSS] x', mentionMemberIds: [] }), trello.client.listCards('nope', { limit: 1 }), trello.client.createCard({ ...newCard(), listId: 'nope' })]) {
       expect(await answer).toEqual({ ok: false, kind: 'not_found', code: 'TRELLO_NOT_FOUND' });
     }
   });
@@ -121,7 +121,7 @@ describe('listing and comments', () => {
   });
   it('a comment has an action ID of its own', async () => {
     const { cardId } = await ok(trello.client.createCard(newCard()));
-    const { actionId } = await ok(trello.client.addComment(cardId, '[OSS] รับงานแล้ว'));
+    const { actionId } = await ok(trello.client.addComment(cardId, { text: '[OSS] รับงานแล้ว', mentionMemberIds: [] }));
     expect(trello.actions.at(-1)).toEqual({ actionId, kind: 'commented', cardId, by: 'bot', text: '[OSS] รับงานแล้ว' });
   });
 });

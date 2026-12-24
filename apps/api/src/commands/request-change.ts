@@ -7,8 +7,8 @@
 //   visibility epoch when the flag changes (§6.4.1), user_state unread clocks (D-A03-5) and references
 //   of newly related people, focus release (D-S07-6), caller documents (auto-close job, waiting
 //   interval), the outbox, (D-A06-6) the latest status notice per recipient and (A05) the request's
-//   stale check (`scheduled_work/stale-{id}`), (M01) how its SLA stands after the change (sla.ts), and
-//   (M06) when what was typed about a technician goes (technician-purge.ts).
+//   stale check (`scheduled_work/stale-{id}`), (M01) how its SLA stands after the change (sla.ts),
+//   (Y02) the sync of its Trello cards (trello-links.ts), and (M06) when what was typed about a technician goes (technician-purge.ts).
 import {
   buildRequestProjections,
   canonicalJson,
@@ -39,6 +39,7 @@ import { OUTBOX_HEADS_COLLECTION, outboxHeadAfter, type OutboxEntry } from './ou
 import { withSla, type LabelChange } from './sla';
 import { staleJobDocument, staleJobPath } from './stale-job';
 import { technicianPurgeJob, technicianPurgeJobPath } from './technician-purge';
+import { syncsToTrello, trelloSyncJobDocument, trelloSyncJobPath } from './trello-links';
 import type { CommandTransaction, StoredData } from './transaction-port';
 
 /** The part of a transaction the pipeline uses (the worker's transaction has the same three). */
@@ -228,6 +229,8 @@ export async function persistChange(
   // M06: a name and phone typed into a job that ended have a last day.
   const purge = technicianPurgeJob(requestId, next, now);
   if (purge !== undefined) transaction.set(technicianPurgeJobPath(requestId), purge);
+  // Y02: its Trello cards follow, from the job as it is when the worker gets there.
+  if (routing.trelloSync === true && change.commented !== true && syncsToTrello(next)) transaction.set(trelloSyncJobPath(requestId), trelloSyncJobDocument(requestId, now));
   for (const write of change.extraWrites ?? []) transaction.set(write.path, write.data);
   for (const notice of notices) transaction.set(`${OUTBOX_COLLECTION}/${notice.id}`, outboxDocument(notice.data));
   if (head !== undefined) transaction.set(headPath, head);

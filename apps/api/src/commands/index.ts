@@ -33,10 +33,19 @@ export {
   type RecordTransaction,
 } from './lifecycle';
 export { runWaitingCommand } from './waiting';
-export { refreshRequestNames } from './request-change';
+export { gmHistoryPath, historyPath, loadRequest, refreshRequestNames } from './request-change';
 export { intervalPath } from './waiting-state';
 export { OPEN_FOR_STALE, staleJobDocument, staleJobPath } from './stale-job';
 export { purgeTypedTechnician, technicianPurgeJobPath, type TechnicianPurge } from './technician-purge';
+export {
+  allBoards,
+  jobCardsInput,
+  syncsToTrello,
+  trelloLinkOf,
+  trelloLinkPath,
+  type StoredCard,
+  type TrelloLink,
+} from './trello-links';
 export { commandFingerprint } from './fingerprint';
 export { OUTBOX_HEADS_COLLECTION, STATUS_NOTICE_KINDS, WAITING_PARTY_NOTICE_KINDS, latestStatusRevision, outboxHeadAfter, outboxHeadKey } from './outbox';
 export type { CommandStore, CommandTransaction, StoredData } from './transaction-port';

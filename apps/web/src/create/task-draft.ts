@@ -1,6 +1,7 @@
 // U05 (D-TP-61) — what a GM typed for a new job, what is still missing, who will see it, and the command. Pure:
 // the API decides everything again. “ลับไหม” has no answer until the GM gives one (D-S04-3).
 import { DEFAULT_PRIORITY, GM_CATEGORY_KEYS, TOPICS, publicDisclosure, type GmCategory, type Priority, type TopicCode } from '@gm/domain';
+import type { GmBoardsView } from '@gm/contracts';
 import { ApiCallError } from '../api-error';
 import { COMMAND_WORDS } from '../board/actions';
 import type { PickerPerson } from '../board/firestore-source';
@@ -30,7 +31,11 @@ export interface TaskDraft {
   readonly related: readonly PickerPerson[];
   /** The related people a confidential job was opened to (C3); another choice asks again. */
   readonly grantedTo: string | undefined;
+  /** Y02 (D-TP-30): the board chosen for its Trello card; empty: the owner's own. */
+  readonly boardId: string;
 }
+
+export type TaskBoards = GmBoardsView['items'];
 
 export const emptyTask = (category: GmCategory | '' = ''): TaskDraft => ({
   title: '',
@@ -45,6 +50,7 @@ export const emptyTask = (category: GmCategory | '' = ''): TaskDraft => ({
   description: '',
   related: [],
   grantedTo: undefined,
+  boardId: '',
 });
 
 const TOPIC_CODES = Object.keys(TOPICS) as TopicCode[];
@@ -71,6 +77,12 @@ export const withOwner = (draft: TaskDraft, assigneeId: string, me: string): Tas
   return { ...draft, assigneeId: owner, handlerId: draft.handlerId === (owner === '' ? me : owner) ? '' : draft.handlerId };
 };
 
+/** The board its card goes to: chosen, else of whoever is responsible, else of whoever creates it (D-TP-30). */
+export function boardOf(draft: TaskDraft, boards: TaskBoards, me: string): TaskBoards[number] | undefined {
+  const of = (personId: string) => boards.find((board) => board.owner_person_ids.includes(personId));
+  return boards.find((board) => board.board_id === draft.boardId) ?? of(draft.assigneeId === '' ? me : draft.assigneeId) ?? of(me);
+}
+
 export const isSecret = (draft: TaskDraft): boolean => draft.secrecy !== '' && draft.secrecy !== 'general';
 export const relatedKey = (draft: TaskDraft): string => draft.related.map((person) => person.id).join(' ');
 export const needsGrant = (draft: TaskDraft): boolean => isSecret(draft) && draft.related.length > 0;
@@ -89,7 +101,8 @@ export function taskErrors(draft: TaskDraft): Readonly<Partial<Record<TaskField,
   };
 }
 
-export function taskPayload(draft: TaskDraft): Readonly<Record<string, unknown>> {
+/** `boardId`: as shown on the form, so a confidential job goes to the board the GM saw (D-TP-52). */
+export function taskPayload(draft: TaskDraft, boardId = ''): Readonly<Record<string, unknown>> {
   const some = (key: string, value: string) => (value.trim() === '' ? {} : { [key]: value.trim() });
   return {
     summary_title: draft.title.trim(),
@@ -100,6 +113,7 @@ export function taskPayload(draft: TaskDraft): Readonly<Record<string, unknown>>
     ...some('assignee_id', draft.assigneeId),
     ...some('handler_id', draft.handlerId),
     ...some('description', draft.description),
+    ...some('board_id', boardId),
     ...(draft.secrecy === 'other' ? { sensitivity_subject: 'general', mark_confidential: true, confidential_note: draft.secretNote.trim() } : { sensitivity_subject: draft.secrecy }),
     ...(draft.related.length === 0 ? {} : { related_person_ids: draft.related.map((person) => person.id) }),
     ...(needsGrant(draft) ? { confirm_confidential_grant: true } : {}),
@@ -124,6 +138,9 @@ export function whoSees(draft: TaskDraft): { readonly open: boolean; readonly te
 export const hasWork = (draft: TaskDraft, start: TaskDraft): boolean => JSON.stringify(draft) !== JSON.stringify(start);
 
 const WORDS: Readonly<Record<string, string>> = {
+  BOARD_OFF: 'บอร์ด Trello นี้ปิดใช้แล้ว เลือกบอร์ดอื่น',
+  BOARD_NOT_READY: 'บอร์ด Trello นี้ยังตั้งค่าไม่ครบ เลือกบอร์ดอื่น หรือแจ้ง GM Admin',
+  TRELLO_OFF: 'ระบบปิดการส่งไป Trello แล้ว เปิดฟอร์มนี้ใหม่',
   TOPIC_CATEGORY_MISMATCH: 'หัวข้อนี้ไม่ได้อยู่ในหมวดที่เลือก เลือกใหม่',
   ALREADY_ASSIGNED: 'ผู้รับงานต่อต้องเป็นคนละคนกับผู้รับผิดชอบ',
   CONFIDENTIAL_GRANT_REQUIRED: 'งานลับ: ต้องยืนยันให้ผู้เกี่ยวข้องอ่านก่อน',

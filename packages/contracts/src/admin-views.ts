@@ -87,6 +87,8 @@ export interface AdminTrelloBoardView {
   readonly label_ids: Readonly<Record<string, string>>;
   readonly missing_label_count: number;
   readonly owner_person_ids: readonly string[];
+  /** Y02: the “OSS Inbox” list; absent = OSS makes no card on this board. */
+  readonly inbox_list_id?: string;
   readonly updated_at?: Instant;
 }
 

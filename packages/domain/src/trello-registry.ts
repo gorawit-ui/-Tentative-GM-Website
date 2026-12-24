@@ -22,6 +22,8 @@ export interface TrelloBoardFacts {
   readonly labelIds: Readonly<Record<string, string>>;
   /** D-TP-30: people whose new cards default to this board. */
   readonly ownerPersonIds: readonly string[];
+  /** Y02 (D-TP-14): the “OSS Inbox” list new cards go into; none = OSS makes no card here. */
+  readonly inboxListId?: string | undefined;
 }
 
 const squeeze = (value: string) => value.replace(/\s+/g, ' ').trim();
@@ -56,6 +58,12 @@ export function planBoardOwners(boards: readonly TrelloBoardFacts[], boardId: st
     }
   }
   return owners;
+}
+
+/** Y02: the board's “OSS Inbox” list; `undefined` clears it, and OSS makes no more cards there. */
+export function planBoardInbox(listId: string | undefined): { readonly inboxListId: string | undefined } {
+  if (listId !== undefined && !isTrelloId(listId)) return reject('LIST_ID_INVALID', 'List ID must be 8–64 letters or digits');
+  return { inboxListId: listId };
 }
 
 const LABEL_CODES: ReadonlySet<string> = new Set(LABEL_MASTER.map((label) => label.code));

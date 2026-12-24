@@ -26,6 +26,7 @@ import { BOARD_PATH, HOME_PATH } from '../routes';
 import { useSession } from '../session-context';
 import { AnswerPanel, BackLink, CommentsSection, ConfirmPanel, DetailsSection, Facts, HistorySection, JobHead, RelatedSection, Section, WaitsSection } from './JobParts';
 import { useJobPage, type JobPageData } from './job-source';
+import { TrelloSection } from './TrelloSection';
 
 const TICK_MS = 60_000;
 function useNow(): number {
@@ -192,6 +193,7 @@ function GmJobPage({ requestId, me }: { readonly requestId: string; readonly me:
           side={
             <>
               <RelatedSection view={view} />
+              {view.gm?.trello !== undefined && <TrelloSection view={view} trello={view.gm.trello} onSaved={page.reload} />}
               <HistorySection view={view} all={page.all} busy={page.busy} onAll={page.loadAll} />
             </>
           }

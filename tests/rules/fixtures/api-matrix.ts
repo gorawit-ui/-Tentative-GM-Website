@@ -33,6 +33,7 @@ export type ApiEndpointKind =
   | 'sla_policies'
   | 'work_calendar'
   | 'gm_members'
+  | 'gm_boards'
   | 'job_page'
   | 'gm_seen'
   | 'gm_seen_mark';
@@ -89,6 +90,12 @@ export const API_ENDPOINTS: readonly ApiEndpoint[] = [
     key: 'work_calendar',
     kind: 'work_calendar',
     description: 'U03: ปฏิทินบริษัท (วันทำการ/วันหยุด ไม่มีชื่อวันหยุด) สำหรับบอร์ด GM (GET /api/gm/calendar) — GM เท่านั้น',
+    allow: GM_SUBJECTS,
+  },
+  {
+    key: 'gm_boards',
+    kind: 'gm_boards',
+    description: 'Y02: บอร์ด Trello ที่การ์ดของงานใหม่ไปอยู่ได้ (ชื่อบอร์ดและเจ้าของ, D-TP-30) สำหรับฟอร์มสร้างงาน (GET /api/gm/boards) — GM เท่านั้น',
     allow: GM_SUBJECTS,
   },
   {

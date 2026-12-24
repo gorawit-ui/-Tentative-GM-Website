@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { parseCommand } from '@gm/contracts';
 import { ApiCallError } from '../api-error';
-import { emptyTask, hasWork, relatedKey, taskErrors, taskFailure, taskPayload, topicGroups, whoSees, withCategory, withOwner, withTopic, type TaskDraft } from './task-draft';
+import { boardOf, emptyTask, hasWork, relatedKey, taskErrors, taskFailure, taskPayload, topicGroups, whoSees, withCategory, withOwner, withTopic, type TaskDraft } from './task-draft';
 
 const ME = 'gm.one@tdfb.co';
 const OTHER = 'gm.two@tdfb.co';
@@ -105,5 +105,25 @@ describe('closing and failing', () => {
     expect(taskFailure(new ApiCallError(0, 'NETWORK'))).toMatchObject({ retry: true, text: expect.stringContaining('ไม่สร้างซ้ำ') });
     expect(taskFailure(new ApiCallError(422, 'LOCATION_UNAVAILABLE'))).toMatchObject({ retry: false, text: expect.stringContaining('สถานที่') });
     expect(taskFailure(new ApiCallError(500, 'INTERNAL')).retry).toBe(true);
+  });
+});
+
+describe('the Trello board of its card (Y02, D-TP-30)', () => {
+  const boards = [
+    { board_id: 'board-one', name: 'หนึ่ง', owner_person_ids: ['me@tdfb.co'] },
+    { board_id: 'board-two', name: 'สอง', owner_person_ids: ['two@tdfb.co'] },
+  ];
+  const of = (over: Partial<TaskDraft>, me = 'me@tdfb.co') => boardOf(task(over), boards, me)?.board_id;
+  it('the owner’s own, else the creator’s, until one is chosen; none when nobody has one', () => {
+    expect(of({})).toBe('board-one');
+    expect(of({ assigneeId: 'two@tdfb.co' })).toBe('board-two');
+    expect(of({ assigneeId: 'three@tdfb.co' })).toBe('board-one');
+    expect(of({ assigneeId: 'two@tdfb.co', boardId: 'board-one' })).toBe('board-one');
+    expect(of({}, 'three@tdfb.co')).toBeUndefined();
+    expect(boardOf(task(), [], 'me@tdfb.co')).toBeUndefined();
+  });
+  it('is sent as it was shown, and left out when there is none', () => {
+    expect(taskPayload(task(), 'board-one')).toMatchObject({ board_id: 'board-one' });
+    expect(taskPayload(task())).not.toHaveProperty('board_id');
   });
 });

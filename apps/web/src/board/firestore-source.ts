@@ -1,7 +1,7 @@
 // U03 — the GM board's queries (@gm/contracts) on Firestore: a listener for each live section, one read
 // per page for the closed-jobs list. GM only by the Rules, whatever the menu shows.
 import { Timestamp, collection, doc, getDocFromServer, getDocsFromServer, limit, onSnapshot, orderBy, query, startAfter, where, type QueryConstraint, type QueryDocumentSnapshot } from 'firebase/firestore';
-import { repairDetailsOf, type BoardQuery, type RepairDetailsDocument } from '@gm/contracts';
+import { repairDetailsOf, type BoardQuery, type GmBoardsView, type RepairDetailsDocument } from '@gm/contracts';
 import type { PresenceKind, RepairDetails } from '@gm/domain';
 import { apiCall } from '../api-client';
 import { db } from '../firebase';
@@ -87,6 +87,9 @@ export interface GmMember {
 }
 
 export const readGmMembers = async (): Promise<readonly GmMember[]> => (await apiCall<{ readonly items: readonly GmMember[] }>('GET', '/api/gm/members')).items;
+
+/** Y02: the boards a new job's Trello card can go to; none while OSS does not write to Trello. */
+export const readGmBoards = async (): Promise<GmBoardsView['items']> => (await apiCall<GmBoardsView>('GET', '/api/gm/boards')).items;
 
 /** U06: one job of the board, live while its own page is open; undefined = there is none. */
 export const listenToJob = (requestId: string, next: (card: GmCard | undefined) => void, fail: () => void): (() => void) =>

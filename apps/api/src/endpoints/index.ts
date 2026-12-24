@@ -12,4 +12,5 @@ export { MAX_PUBLIC_CONTACTS, PUBLIC_CONTACT_TTL_MS, publicContactSource, public
 export { readViewerCounts, type ViewerCounts } from './viewer';
 export { markGmSeen, readGmSeen, readJobPage } from './job-page';
 export { readGmMembers, type GmMemberView } from './gm-members';
+export { readGmBoards } from './gm-trello';
 export { readWorkCalendar, type WorkCalendarView } from './work-calendar';

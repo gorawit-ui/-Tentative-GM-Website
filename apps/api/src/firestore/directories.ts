@@ -99,8 +99,10 @@ export async function gmMembers(transaction: ReadTransaction): Promise<GmMember[
   return members;
 }
 
-export function transactionRoutingDirectory(): RoutingDirectory {
+/** `trelloSync` (Y02): this deployment writes the GM team's jobs to Trello; one setting for the API and the worker. */
+export function transactionRoutingDirectory({ trelloSync = false }: { readonly trelloSync?: boolean } = {}): RoutingDirectory {
   return {
+    trelloSync,
     async load(transaction) {
       const routing = await transaction.get('settings/routing');
       if (routing === undefined) throw new CommandRejected('ROUTING_NOT_CONFIGURED', 'Default owners are not set up yet');
@@ -115,6 +117,7 @@ export function transactionRoutingDirectory(): RoutingDirectory {
         settings: { defaultOwnerByType },
         members,
         workCalendar,
+        trelloSync,
       };
     },
     // FU-30 / D-S06-2: the Admin's reminder time (A11 calendar page); unset or unreadable → default.

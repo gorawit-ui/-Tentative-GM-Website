@@ -51,13 +51,14 @@ function withPayload<T extends { payload: object }>(body: T, payload: Record<str
 }
 
 describe('parseCommand — valid commands come back as fresh typed objects', () => {
-  it('lists the commands of this session (A03 adds the lifecycle commands, A04 waiting / related / confidential, TP02 hold / release, U04 assign, M01 coordinate / labels, M05 repair details, U10 delegate)', () => {
+  it('lists the commands of this session (A03 adds the lifecycle commands, A04 waiting / related / confidential, TP02 hold / release, U04 assign, M01 coordinate / labels, M05 repair details, U10 delegate, Y02 card board)', () => {
     expect(COMMAND_TYPES).toEqual([
       'create_maintenance',
       'create_on_behalf',
       'create_gm_task',
       'watch_request',
       'add_comment',
+      'allow_card_board',
       'accept_request',
       'assign_request',
       'delegate_request',
@@ -88,6 +89,7 @@ describe('parseCommand — valid commands come back as fresh typed objects', () 
     ['create_gm_task', GM_TASK],
     ['create_on_behalf', ON_BEHALF],
     ['watch_request', WATCH],
+    ['allow_card_board', { command_id: WATCH.command_id, type: 'allow_card_board', payload: { request_id: 'req-1', board_id: 'a1b2c3d4e5f6a7b8c9d0e1f2' } }],
     ['add_comment', { command_id: WATCH.command_id, type: 'add_comment', payload: { request_id: 'req-1', text: 'ช่างนัดพรุ่งนี้' } }],
   ])('%s', (_type, body) => {
     const parsed = parseCommand(JSON.parse(JSON.stringify(body)));

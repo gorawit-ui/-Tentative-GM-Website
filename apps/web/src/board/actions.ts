@@ -168,6 +168,9 @@ export const COMMAND_WORDS: Readonly<Record<string, string>> = {
   ALREADY_CLOSED: 'งานนี้ปิดแล้ว',
   LOCATION_UNAVAILABLE: 'สถานที่นี้ปิดใช้แล้ว เลือกสถานที่อื่น',
   TECHNICIAN_UNAVAILABLE: 'ช่างคนนี้ถูกปิดใช้หรือลบออกจากทะเบียนแล้ว เลือกคนอื่น',
+  // Trello (Y02).
+  CARD_BOARD_NOT_ASKED: 'งานนี้ไม่ได้รอสร้างการ์ดบนบอร์ดนั้นแล้ว',
+  TRELLO_OFF: 'ระบบปิดการส่งไป Trello แล้ว',
   REQUEST_NOT_FOUND: 'ไม่พบงานนี้แล้ว',
   GM_ONLY: 'บัญชีนี้ไม่มีสิทธิ์ GM แล้ว',
   ROUTING_NOT_CONFIGURED: 'ระบบยังไม่ได้ตั้งผู้รับผิดชอบเริ่มต้น แจ้ง GM Admin',

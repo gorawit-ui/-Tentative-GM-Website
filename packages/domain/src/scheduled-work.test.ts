@@ -31,7 +31,7 @@ describe('one Scheduler job, one tick', () => {
     expect(tickWork).toEqual(
       // A10 (FU-11): renamed people's names refreshed in open requests; D-A10-2: a switched-off GM's
       // open requests released — both through the same tick.
-      ['stale', 'auto_close', 'presence_reset', 'display_refresh', 'release_assignments', 'typed_contact_purge', 'digest', 'renewal', 'outbox_recovery', 'aggregate_reconcile', 'backup', 'cleanup'].sort(),
+      ['stale', 'auto_close', 'presence_reset', 'display_refresh', 'release_assignments', 'typed_contact_purge', 'trello_sync', 'digest', 'renewal', 'outbox_recovery', 'aggregate_reconcile', 'backup', 'cleanup'].sort(),
     );
   });
 

@@ -30,6 +30,7 @@ import {
   previewRelated,
   previewWaiting,
   readViewerCounts,
+  readGmBoards,
   readGmMembers,
   readGmSeen,
   readJobPage,
@@ -197,6 +198,8 @@ async function call(endpoint: ApiEndpoint, token: string | undefined): Promise<u
       return readWorkCalendar(deps, token);
     case 'gm_members':
       return readGmMembers(deps, token);
+    case 'gm_boards':
+      return readGmBoards(deps, token, true);
     case 'sla_policies':
     case 'trello_registry': {
       // The route's own guard (GM Admin only), then the read — the same two steps as GET /api/admin/trello or /sla.
@@ -300,6 +303,10 @@ describe('every subject × every read/file endpoint matches the API matrix', () 
             // GMs only, by name and presence; no address or role.
             for (const item of result.items as Record<string, unknown>[]) expect(Object.keys(item).sort()).toEqual(['display_name', 'person_id', 'presence']);
             break;
+          case 'gm_boards':
+            // The board of the fixture has no “OSS Inbox” yet, so it cannot be chosen.
+            expect(result).toEqual({ on: true, items: [] });
+            break;
           case 'trello_registry':
             expect(result).toMatchObject({ boards: [{ name: 'GM Main', missing_label_count: 41, label_ids: { asset_building: 'lbl000001' } }], pending_more: false });
             for (const person of result.people as Record<string, unknown>[]) expect(Object.keys(person).sort()).toEqual(['active', 'is_gm', 'name', 'person_id']);
@@ -351,7 +358,7 @@ describe('every subject × every read/file endpoint matches the API matrix', () 
   });
 
   it('covers every endpoint of the matrix', () => {
-    expect(new Set(API_ENDPOINTS.map((endpoint) => endpoint.kind)).size).toBe(21);
+    expect(new Set(API_ENDPOINTS.map((endpoint) => endpoint.kind)).size).toBe(22);
   });
 });
 

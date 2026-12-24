@@ -1,20 +1,28 @@
 // U09 — reading a board's own JSON export and planning its label map. Synthetic IDs and names only.
 import { describe, expect, it } from 'vitest';
 import { LABEL_MASTER } from '@gm/domain';
-import { cleanTrelloId, labelsToCheck, planLabelSave, proposeLabels, readBoardFile, trelloLabelName, type TrelloBoardFile } from './trello-form';
+import { cleanTrelloId, labelsToCheck, planLabelSave, proposeInbox, proposeLabels, readBoardFile, trelloLabelName, type TrelloBoardFile } from './trello-form';
 
 const hex = (n: number) => n.toString(16).padStart(24, '0');
 const BOARD = hex(0xb0a2d);
 const full = { ...Object.fromEntries(LABEL_MASTER.map((label, index) => [label.code, hex(index + 1)])) };
-const fileOf = (over: Partial<TrelloBoardFile> = {}): TrelloBoardFile => ({ id: BOARD, name: 'GM Test', labels: LABEL_MASTER.map((label, index) => ({ id: hex(index + 1), name: label.trelloName })), members: [], ...over });
+const fileOf = (over: Partial<TrelloBoardFile> = {}): TrelloBoardFile => ({ id: BOARD, name: 'GM Test', labels: LABEL_MASTER.map((label, index) => ({ id: hex(index + 1), name: label.trelloName })), members: [], lists: [], ...over });
 const exported = (over: Record<string, unknown> = {}) =>
   JSON.stringify({ id: BOARD, name: ' GM  Test ', labels: [{ id: hex(1), idBoard: BOARD, name: 'ลับ', color: 'black_dark' }], members: [{ id: hex(90), fullName: 'คนทดสอบ', username: 'tester' }], cards: [{ id: hex(500), name: 'การ์ดลับ', desc: 'ห้ามเก็บ' }], ...over });
 
 describe('readBoardFile', () => {
   it('takes the board, its labels and members, and nothing of its cards', () => {
     const read = readBoardFile(exported());
-    expect(read).toEqual({ file: { id: BOARD, name: 'GM Test', labels: [{ id: hex(1), name: 'ลับ', color: 'black_dark' }], members: [{ id: hex(90), name: 'คนทดสอบ', username: 'tester' }] } });
+    expect(read).toEqual({ file: { id: BOARD, name: 'GM Test', labels: [{ id: hex(1), name: 'ลับ', color: 'black_dark' }], members: [{ id: hex(90), name: 'คนทดสอบ', username: 'tester' }], lists: [] } });
     expect(JSON.stringify(read)).not.toMatch(/การ์ดลับ|ห้ามเก็บ/);
+  });
+  it('its open lists, and the one called “OSS Inbox” when there is exactly one (Y02)', () => {
+    const lists = [{ id: hex(700), name: ' oss  inbox ' }, { id: hex(701), name: 'Doing' }, { id: hex(702), name: 'OSS Inbox', closed: true }];
+    const read = readBoardFile(exported({ lists }));
+    expect(read).toMatchObject({ file: { lists: [{ id: hex(700), name: 'oss inbox' }, { id: hex(701), name: 'Doing' }] } });
+    expect('file' in read && proposeInbox(read.file)).toBe(hex(700));
+    expect(proposeInbox(fileOf({ lists: [{ id: hex(1), name: 'OSS Inbox' }, { id: hex(2), name: 'OSS Inbox' }] }))).toBeUndefined();
+    expect(proposeInbox(fileOf())).toBeUndefined();
   });
   it('a file without members can still be used for its labels', () => {
     expect(readBoardFile(exported({ members: undefined }))).toMatchObject({ file: { members: [] } });

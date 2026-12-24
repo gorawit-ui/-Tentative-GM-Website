@@ -1,10 +1,10 @@
 // U05 (A21, design v3 A6, D-TP-61) — “สร้างงาน GM” over the page the GM was on: a title, a category and whether it
 // is confidential are enough; everything else is there and optional. It says who will see the job before it is
-// created. A Trello board is chosen here once cards are written back (Y02, D-TP-30).
+// created, and which Trello board its card goes to while cards are written there (Y02, D-TP-30).
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { PRIORITIES, REPAIR_TOPIC, TOPICS, GM_CATEGORY_KEYS, priorityLabel, type GmCategory, type Priority, type TopicCode } from '@gm/domain';
 import { postCommand } from '../api-client';
-import { readGmMembers, readPeople, readPlaces, type GmMember } from '../board/firestore-source';
+import { readGmBoards, readGmMembers, readPeople, readPlaces, type GmMember } from '../board/firestore-source';
 import { gmCardOf, type GmCard } from '../board/gm-card';
 import { PersonPicker } from '../board/PersonPicker';
 import { RepairDetailsSheet } from '../board/RepairDetailsSheet';
@@ -14,7 +14,7 @@ import { categoryName } from '../components/Badges';
 import { Icon } from '../components/Icon';
 import { Sheet } from '../components/Sheet';
 import { AREA_LABELS } from '../labels';
-import { SECRECY, SECRECY_LABELS, emptyTask, hasWork, isSecret, needsGrant, relatedKey, taskErrors, taskFailure, taskPayload, topicGroups, whoSees, withCategory, withOwner, withTopic, type TaskDraft, type TaskField } from './task-draft';
+import { SECRECY, SECRECY_LABELS, boardOf, emptyTask, hasWork, isSecret, needsGrant, relatedKey, taskErrors, taskFailure, taskPayload, topicGroups, whoSees, withCategory, withOwner, withTopic, type TaskDraft, type TaskField } from './task-draft';
 
 const NO_PLACES: ReadonlyMap<string, string> = new Map();
 
@@ -93,6 +93,7 @@ function TaskForm({ me, name, category, onMade, onClose }: { readonly me: string
   const [sender] = useState(() => new CommandSender(postCommand));
   const places = useRead(readPlaces);
   const members = useRead(readGmMembers);
+  const boards = useRead(readGmBoards);
   const form = useRef<HTMLFormElement>(null);
   const question = useRef<HTMLHeadingElement>(null);
   const id = useId();
@@ -107,6 +108,7 @@ function TaskForm({ me, name, category, onMade, onClose }: { readonly me: string
   const away = [owner, second].filter((member): member is GmMember => member?.presence === 'on_leave').map((member) => member.display_name);
   const sees = whoSees(draft);
   const topics = topicGroups(draft.category);
+  const board = boardOf(draft, boards.data ?? [], me);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -124,7 +126,7 @@ function TaskForm({ me, name, category, onMade, onClose }: { readonly me: string
     setBusy(true);
     setFailure(undefined);
     try {
-      const { request_id: requestId, request_number: number, revision, assignee_label: ownerLabel } = await sender.send({ type: 'create_gm_task', payload: taskPayload(draft) });
+      const { request_id: requestId, request_number: number, revision, assignee_label: ownerLabel } = await sender.send({ type: 'create_gm_task', payload: taskPayload(draft, board?.board_id) });
       const card = gmCardOf(requestId ?? '', { request_number: number, summary_title: draft.title.trim(), status: 'queued', revision, category: draft.category, ...(draft.topic === '' ? {} : { topic: draft.topic }) });
       onMade({ card, owner: `${ownerLabel ?? owner?.display_name ?? name}${second === undefined ? '' : ` → ${second.display_name}`}${draft.handlerId === me ? ' → ฉัน' : ''}` });
     } catch (error) {
@@ -282,14 +284,32 @@ function TaskForm({ me, name, category, onMade, onClose }: { readonly me: string
                   </select>
                 ))}
               </div>
-              {(places.failed || members.failed) && (
+              {(boards.data ?? []).length > 0 &&
+                field(
+                  'board',
+                  'การ์ด Trello อยู่บอร์ด',
+                  (shared) => (
+                    <select {...shared} value={board?.board_id ?? ''} onChange={(event) => change({ boardId: event.target.value })}>
+                      {board === undefined && <option value="">ยังไม่มีการ์ด (ไม่มีบอร์ดของผู้รับผิดชอบ)</option>}
+                      {(boards.data ?? []).map((one) => (
+                        <option key={one.board_id} value={one.board_id}>
+                          {one.name}
+                        </option>
+                      ))}
+                    </select>
+                  ),
+                  undefined,
+                  board !== undefined && isSecret(draft) ? 'งานลับ: การ์ดแสดงแค่ “งานภายใน” กับเลขงาน ไม่มีชื่อเรื่องหรือรายละเอียด' : undefined,
+                )}
+              {(places.failed || members.failed || boards.failed) && (
                 <ReadFailed
                   onRetry={() => {
                     if (places.failed) places.retry();
                     if (members.failed) members.retry();
+                    if (boards.failed) boards.retry();
                   }}
                 >
-                  โหลดรายชื่อสถานที่หรือทีม GM ไม่สำเร็จ สร้างงานได้โดยไม่เลือกสองช่องนี้
+                  โหลดรายชื่อสถานที่ ทีม GM หรือบอร์ดไม่สำเร็จ สร้างงานได้โดยไม่เลือกช่องเหล่านี้
                 </ReadFailed>
               )}
               {away.length > 0 && <p className="gm-notice gm-notice--warning">{away.join(', ')} ลาอยู่ ยังเลือกได้ ระบบจะแจ้งตามปกติ</p>}

@@ -85,7 +85,7 @@ export default defineConfig({
       url: 'http://127.0.0.1:8787/healthz',
       reuseExistingServer: false,
       timeout: 120_000,
-      env: { HOST: '127.0.0.1', PORT: '8787', GM_ENVIRONMENT: 'local', GM_ATTACHMENT_BUCKET: `${E2E_PROJECT}.appspot.com`, GM_REPAIR_INTAKE: 'on' },
+      env: { HOST: '127.0.0.1', PORT: '8787', GM_ENVIRONMENT: 'local', GM_ATTACHMENT_BUCKET: `${E2E_PROJECT}.appspot.com`, GM_REPAIR_INTAKE: 'on', GM_TRELLO_SYNC: 'on' },
     },
   ],
 });

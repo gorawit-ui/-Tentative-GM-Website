@@ -47,6 +47,7 @@ import {
   verifyCompanySignIn,
 } from '../endpoints/index';
 import { readGmMembers } from '../endpoints/gm-members';
+import { readGmBoards } from '../endpoints/gm-trello';
 import { markGmSeen, readGmSeen, readJobPage } from '../endpoints/job-page';
 import { readViewerCounts } from '../endpoints/viewer';
 import { readWorkCalendar } from '../endpoints/work-calendar';
@@ -390,7 +391,7 @@ function routes(deps: HttpDeps): readonly Route[] {
       name: 'requests.page',
       method: 'GET',
       pattern: new RegExp(`^/api/requests/${SEGMENT}/page$`),
-      handle: async ({ token, params, query }) => ({ status: 200, body: await readJobPage(api, token, params[0]!, { all: query.get('all') === '1' }) }),
+      handle: async ({ token, params, query }) => ({ status: 200, body: await readJobPage(api, token, params[0]!, { all: query.get('all') === '1', trello: deps.routingDirectory.trelloSync === true }) }),
     },
     {
       // U06 / FU-50: a GM opened the job and saw what people outside the team wrote up to this step.
@@ -489,6 +490,13 @@ function routes(deps: HttpDeps): readonly Route[] {
       method: 'GET',
       pattern: /^\/api\/gm\/members$/,
       handle: async ({ token }) => ({ status: 200, body: await readGmMembers(api, token) }),
+    },
+    {
+      // Y02 (D-TP-30): the boards a new job's Trello card can go to.
+      name: 'gm.boards',
+      method: 'GET',
+      pattern: /^\/api\/gm\/boards$/,
+      handle: async ({ token }) => ({ status: 200, body: await readGmBoards(api, token, deps.routingDirectory.trelloSync === true) }),
     },
     {
       // M06 (Q-TP-17): the register of technicians, changed by any GM; it is read through the Rules.

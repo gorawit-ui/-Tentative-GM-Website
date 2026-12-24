@@ -9,7 +9,7 @@ import { failureOf } from '../board/actions';
 import { CommandSender } from '../board/send-command';
 import { Sheet } from '../components/Sheet';
 import { AdminApiError, adminCommand, adminErrorText, getPeople, getTrello } from './api';
-import { ID_HINT, MAX_BOARD_FILE_BYTES, cleanTrelloId, labelsToCheck, planLabelSave, proposeLabels, readBoardFile, trelloLabelName, type LabelEdits, type TrelloBoardFile, type TrelloMember } from './trello-form';
+import { ID_HINT, INBOX_NAME, MAX_BOARD_FILE_BYTES, cleanTrelloId, labelsToCheck, planLabelSave, proposeInbox, proposeLabels, readBoardFile, trelloLabelName, type LabelEdits, type TrelloBoardFile, type TrelloMember } from './trello-form';
 
 interface SheetProps {
   readonly onSaved: (text: string) => void;
@@ -94,7 +94,7 @@ export function BoardFileField({ known, onFile }: { /** Read earlier on this pag
         <summary>วิธีเอาไฟล์จาก Trello</summary>
         <p>เปิดบอร์ดใน Trello บนคอมพิวเตอร์ เปิดเมนูของบอร์ด เลือก Print, export, and share แล้วเลือก Export as JSON ถ้าเบราว์เซอร์เปิดเป็นหน้าข้อความ ให้บันทึกหน้านั้นเป็นไฟล์ .json</p>
       </details>
-      <p className="gm-admin-muted">ระบบอ่านเฉพาะชื่อบอร์ด label และสมาชิก ในเครื่องนี้เท่านั้น ไม่ส่งไฟล์หรือการ์ดออกไป</p>
+      <p className="gm-admin-muted">ระบบอ่านเฉพาะชื่อบอร์ด label list และสมาชิก ในเครื่องนี้เท่านั้น ไม่ส่งไฟล์หรือการ์ดออกไป</p>
     </div>
   );
 }
@@ -165,6 +165,67 @@ export function RenameSheet({ board, onSaved, onClose }: SheetProps & { readonly
           <input className="gm-input" required maxLength={100} value={name} onChange={(event) => setName(event.target.value)} />
         </label>
         <p className="gm-admin-muted">เปลี่ยนเฉพาะชื่อที่แสดงในระบบนี้ ชื่อบน Trello ไม่เปลี่ยน</p>
+        <Buttons busy={busy} label="บันทึก" onClose={onClose} />
+      </form>
+    </Sheet>
+  );
+}
+
+/** Y02 (D-TP-14): the list new cards go into. Until it is set, OSS makes no card on this board. */
+export function InboxSheet({ board, known, onFile, onSaved, onClose }: SheetProps & { readonly board: AdminTrelloBoardView; readonly known: TrelloBoardFile | undefined; readonly onFile: (file: TrelloBoardFile) => void }) {
+  const { busy, failure, save } = useSave();
+  const [file, setFile] = useState(known);
+  const stored = board.inbox_list_id ?? '';
+  const [listId, setListId] = useState(stored === '' && known !== undefined ? (proposeInbox(known) ?? '') : stored);
+  const [tried, setTried] = useState(false);
+  const id = useId();
+  const clean = cleanTrelloId(listId);
+  const problem = listId.trim() !== '' && clean === undefined ? ID_HINT : clean === undefined && stored === '' ? 'เลือกหรือกรอก list ก่อน' : undefined;
+  const gone = file !== undefined && listId !== '' && !file.lists.some((list) => list.id === clean);
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setTried(true);
+    const form = event.currentTarget;
+    if (problem !== undefined) return requestAnimationFrame(() => form.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
+    if (clean === stored) return onClose();
+    if ((await save('set_board_inbox', { board_id: board.board_id, ...(clean === undefined ? {} : { list_id: clean }) })) === undefined) onSaved(clean === undefined ? `เอา list รับงานของ ${board.name} ออกแล้ว` : `ตั้ง list รับงานของ ${board.name} แล้ว`);
+  };
+  const shared = { id: `${id}-list`, value: listId, className: 'gm-input', 'aria-invalid': tried && problem !== undefined ? ('true' as const) : undefined, 'aria-describedby': `${id}-says` };
+  return (
+    <Sheet title={`list รับงานของ ${board.name}`} busy={busy} onClose={onClose}>
+      <form className="gm-action-form" noValidate onSubmit={(event) => void submit(event)}>
+        <NotSaved text={failure} />
+        <p>{`การ์ดที่ระบบสร้างจะเข้า list นี้ แล้วทีมย้ายไป list ไหนก็ได้ สร้าง list ชื่อ “${INBOX_NAME}” บนบอร์ดก่อน แล้ว export ไฟล์ใหม่`}</p>
+        <BoardFileField
+          known={known}
+          onFile={(read) => {
+            if (read.id !== board.board_id) return `ไฟล์นี้เป็นของบอร์ด “${read.name}” ไม่ใช่ ${board.name}`;
+            setFile(read);
+            onFile(read);
+            const inbox = proposeInbox(read);
+            if (inbox !== undefined) setListId(inbox);
+            return undefined;
+          }}
+        />
+        <div className="gm-field">
+          <label htmlFor={`${id}-list`}>list ที่การ์ดใหม่เข้า</label>
+          {file === undefined ? (
+            <input {...shared} className="gm-input gm-trello-id" autoComplete="off" spellCheck={false} maxLength={40} placeholder="ID 24 ตัว" onChange={(event) => setListId(event.target.value)} />
+          ) : (
+            <select {...shared} onChange={(event) => setListId(event.target.value)}>
+              <option value="">ยังไม่ตั้ง</option>
+              {gone && <option value={listId}>{`ID เดิม …${listId.slice(-6)}`}</option>}
+              {file.lists.map((list) => (
+                <option key={list.id} value={list.id}>
+                  {list.name === '' ? `ไม่มีชื่อ …${list.id.slice(-6)}` : list.name}
+                </option>
+              ))}
+            </select>
+          )}
+          <p id={`${id}-says`} className={(tried && problem !== undefined) || gone ? 'gm-error' : 'gm-admin-muted'}>
+            {(tried ? problem : undefined) ?? (gone ? 'list นี้ไม่มีหรือถูกปิดบนบอร์ดแล้ว เลือกใหม่' : 'ถ้าเอาออก ระบบจะไม่สร้างการ์ดใหม่บนบอร์ดนี้ การ์ดเดิมยังอัปเดตต่อ')}
+          </p>
+        </div>
         <Buttons busy={busy} label="บันทึก" onClose={onClose} />
       </form>
     </Sheet>

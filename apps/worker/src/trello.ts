@@ -9,6 +9,7 @@
 //     Which webhook is our own echo is therefore settled by comparing (`cardDifferences`), not by action ID;
 //   - nothing of a card, a member or the token goes to the log.
 import type { CardChange, CardContent, TrelloCardFacts } from '@gm/domain';
+import type { Instant } from '@gm/time';
 
 export interface TrelloCard extends TrelloCardFacts {
   /** Information only (“อยู่ใน list …”), never a status (D-TP-40). */
@@ -47,15 +48,21 @@ export interface TrelloCardPage {
   readonly next?: string;
 }
 
+/** A comment of the bot. The people to call are given by member ID: how Trello writes a mention is the adapter's. */
+export interface NewTrelloComment {
+  readonly text: string;
+  readonly mentionMemberIds: readonly string[];
+}
+
 /** One listing never asks for more than this. */
 export const MAX_TRELLO_PAGE = 100;
 
 export interface TrelloClient {
   getCard(cardId: string): Promise<TrelloAnswer<TrelloCard>>;
-  /** The cards of a board, archived ones too, a page at a time (the nightly round, Y04). */
-  listCards(boardId: string, page: { readonly limit: number; readonly after?: string }): Promise<TrelloAnswer<TrelloCardPage>>;
+  /** The cards of a board, archived ones too, a page at a time (the nightly round, Y04); `madeSince`: no older ones. */
+  listCards(boardId: string, page: { readonly limit: number; readonly after?: string; readonly madeSince?: Instant }): Promise<TrelloAnswer<TrelloCardPage>>;
   createCard(card: NewTrelloCard): Promise<TrelloAnswer<TrelloCard>>;
   /** Only the given fields; label and member lists are the whole list. */
   updateCard(cardId: string, change: CardChange): Promise<TrelloAnswer<TrelloCard>>;
-  addComment(cardId: string, text: string): Promise<TrelloAnswer<{ readonly actionId: string }>>;
+  addComment(cardId: string, comment: NewTrelloComment): Promise<TrelloAnswer<{ readonly actionId: string }>>;
 }

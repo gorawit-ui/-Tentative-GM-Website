@@ -54,6 +54,7 @@ export {
   type OnBehalfRequesterPayload,
   type WatchRequestPayload,
   type AddCommentPayload,
+  type AllowCardBoardPayload,
   type AddRelatedPersonsPayload,
   type FollowUpPayload,
   type MarkConfidentialPayload,
@@ -196,6 +197,8 @@ export {
   jobNotice,
   jobWait,
   waitedPartyName,
+  type GmBoardsView,
+  type JobCardViewState,
   type JobCommentView,
   type JobDetailView,
   type JobEventView,
@@ -203,6 +206,7 @@ export {
   type JobNames,
   type JobNoticeView,
   type JobPageView,
+  type JobTrelloView,
   type JobWaitView,
 } from './job-page';
 export { VIEWER_JOB_FIELDS, toViewerJobDocument, viewerDisclosureOf, type ViewerJobDocument } from './viewer-jobs';

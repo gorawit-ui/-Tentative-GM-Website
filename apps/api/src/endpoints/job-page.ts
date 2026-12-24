@@ -30,6 +30,7 @@ import { fromStored } from '../firestore/admin-store';
 import { authenticate, guarded } from './authenticate';
 import type { ApiDeps } from './deps';
 import { ApiError, notFound } from './errors';
+import { jobTrello } from './gm-trello';
 import { aclFacts, requireRequestId } from './requests';
 
 type Stored = Readonly<Record<string, unknown>>;
@@ -76,10 +77,10 @@ async function noticesOf(deps: ApiDeps, requestId: string, request: RequestDocum
   return (await deps.db.getAll(...refs)).flatMap((snapshot) => (snapshot.exists && snapshot.get('waiting_interval_id') === intervalId ? [fromStored(snapshot.data() ?? {})] : []));
 }
 
-async function detailOf(deps: ApiDeps, viewer: AccessViewer, requestId: string, stored: Stored, all: boolean): Promise<JobDetailView> {
+async function detailOf(deps: ApiDeps, viewer: AccessViewer, requestId: string, stored: Stored, options: JobPageOptions): Promise<JobDetailView> {
   const request = stored as unknown as RequestDocument & { readonly requester_display?: unknown };
   const gm = isGm(viewer);
-  const limit = all ? MAX_LIST_LIMIT : ARCHIVE_PAGE_SIZE;
+  const limit = options.all === true ? MAX_LIST_LIMIT : ARCHIVE_PAGE_SIZE;
   const path = `requests/${requestId}`;
   const none = { items: new Map() as Children, more: false };
   const [history, comments, waits, gmHistory, contributions, holds, gmDetail] = await Promise.all([
@@ -94,7 +95,7 @@ async function detailOf(deps: ApiDeps, viewer: AccessViewer, requestId: string, 
   ]);
   const gmOnly = gmDetail?.exists === true ? (fromStored(gmDetail.data() ?? {}) as unknown as GmRequestDetailDocument) : undefined;
   const openWait = [...waits.items.values()].find((wait) => wait.interval_id === request.current_waiting_interval_id);
-  const outbox = gm ? await noticesOf(deps, requestId, request, openWait) : [];
+  const [outbox, trello] = await Promise.all([gm ? noticesOf(deps, requestId, request, openWait) : [], gm && options.trello === true ? jobTrello(deps, requestId, request, gmOnly) : undefined]);
   const names = await namesOf(deps, [stored, { handler_id: gmOnly?.handler_id }, ...[history, comments, waits, gmHistory, contributions, holds].flatMap(({ items }) => [...items.values()]), ...outbox]);
   const notices = outbox.map((entry) => jobNotice(entry, names)).filter((notice): notice is JobNoticeView => notice !== undefined);
 
@@ -143,19 +144,26 @@ async function detailOf(deps: ApiDeps, viewer: AccessViewer, requestId: string, 
             ...(gmOnly?.coordinate_at === undefined ? {} : { coordinated_at: gmOnly.coordinate_at }),
             activity_seq: gmOnly?.gm_activity_seq ?? 0,
             can_remind: request.status === 'waiting' && strings(openWait?.recipient_ids).some((personId) => !mine(personId)),
+            ...(trello === undefined ? {} : { trello }),
           },
         }
       : {}),
   };
 }
 
-export function readJobPage(deps: ApiDeps, idToken: string | undefined, requestId: string, options: { readonly all?: boolean } = {}): Promise<JobPageView> {
+export interface JobPageOptions {
+  readonly all?: boolean;
+  /** Y02: this deployment writes to Trello, so a GM is shown the job's cards. */
+  readonly trello?: boolean;
+}
+
+export function readJobPage(deps: ApiDeps, idToken: string | undefined, requestId: string, options: JobPageOptions = {}): Promise<JobPageView> {
   return guarded(deps, 'job_page.read', requestId, async () => {
     const { viewer } = await authenticate(deps, idToken);
     requireRequestId(requestId);
     const snapshot = await deps.db.doc(`requests/${requestId}`).get();
     const request = snapshot.exists ? fromStored(snapshot.data() ?? {}) : undefined;
-    if (request !== undefined && canReadRequestDetail(viewer, aclFacts(request))) return detailOf(deps, viewer, requestId, request, options.all === true);
+    if (request !== undefined && canReadRequestDetail(viewer, aclFacts(request))) return detailOf(deps, viewer, requestId, request, options);
     const job = await deps.db.doc(`viewer_jobs/${requestId}`).get();
     if (request === undefined || !job.exists) throw notFound();
     const shown = fromStored(job.data() ?? {});

@@ -23,7 +23,7 @@ import type { ApiDeps } from '../endpoints/deps';
 import { aclFacts } from '../endpoints/requests';
 import { fromStored } from '../firestore/admin-store';
 import { COMPANY_CALENDAR_PATH, NOTIFICATION_SETTINGS_PATH } from './commands';
-import { MAX_BOARDS, TRELLO_BOARDS, boardFactsOf } from './trello';
+import { MAX_BOARDS, TRELLO_BOARDS, boardFactsOf } from '../commands/trello-links';
 
 /** Upper bounds of one page's reads (D-S10-4 spirit: no unbounded collection read). */
 export const MAX_ADMIN_LOCATIONS = 50;
@@ -211,6 +211,7 @@ export async function readTrelloRegistry(api: Pick<ApiDeps, 'db'>): Promise<Admi
         label_ids: board.labelIds,
         missing_label_count: LABEL_MASTER.filter((label) => !Object.hasOwn(board.labelIds, label.code)).length,
         owner_person_ids: board.ownerPersonIds,
+        ...(board.inboxListId === undefined ? {} : { inbox_list_id: board.inboxListId }),
         ...(typeof updatedAt === 'number' ? { updated_at: updatedAt } : {}),
       })),
     people: [...named]

@@ -102,6 +102,7 @@ const MESSAGES: Readonly<Record<string, string>> = {
   BOARD_EXISTS: 'บอร์ดนี้ลงทะเบียนแล้ว',
   BOARD_NAME_TAKEN: 'มีบอร์ดชื่อนี้แล้ว ตั้งชื่ออื่น',
   BOARD_NAME_INVALID: 'ชื่อบอร์ดต้องมี 1–100 ตัวอักษร',
+  LIST_ID_INVALID: 'ID ของ list ไม่ถูกต้อง',
   BOARD_NOT_FOUND: 'ไม่พบบอร์ดนี้ ลองโหลดหน้าใหม่',
   LABEL_ID_DUPLICATE: 'label หนึ่งตัวบน Trello ใช้แทน label กลางสองตัวไม่ได้',
   MEMBER_ID_TAKEN: 'สมาชิก Trello คนนี้ผูกกับคนอื่นแล้ว',

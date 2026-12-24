@@ -10,11 +10,11 @@ import { requestPath } from '../routes';
 import { adminCommand, adminErrorText, getTrello } from './api';
 import { ActiveBadge, AdminHead, ConfirmDialog, LoadFailed, Loading, useAdminData, useWide } from './common';
 import type { TrelloBoardFile, TrelloMember } from './trello-form';
-import { FindPersonSheet, GrantSheet, LabelsSheet, MemberSheet, OwnersSheet, RegisterSheet, RenameSheet, type MemberTarget } from './TrelloSheets';
+import { FindPersonSheet, GrantSheet, InboxSheet, LabelsSheet, MemberSheet, OwnersSheet, RegisterSheet, RenameSheet, type MemberTarget } from './TrelloSheets';
 
 type Open =
   | { readonly kind: 'register' | 'find' }
-  | { readonly kind: 'labels' | 'owners' | 'rename' | 'close'; readonly boardId: string }
+  | { readonly kind: 'labels' | 'owners' | 'inbox' | 'rename' | 'close'; readonly boardId: string }
   | { readonly kind: 'member'; readonly person: MemberTarget }
   | { readonly kind: 'grant'; readonly job: AdminPendingGrantView };
 
@@ -41,6 +41,10 @@ function Board({ board, names, onOpen, onActivate }: { readonly board: AdminTrel
         </details>
       )}
       <p>{owners.length === 0 ? 'ยังไม่มีคนที่ใช้บอร์ดนี้เป็นบอร์ดเริ่มต้น' : `บอร์ดเริ่มต้นของ ${owners.map((id) => names.get(id) ?? id).join(', ')}`}</p>
+      <p>
+        <span className={`gm-badge ${board.inbox_list_id === undefined ? 'gm-badge--muted' : 'gm-badge--ok'}`}>{board.inbox_list_id === undefined ? 'ยังไม่ตั้ง list รับงาน' : 'ตั้ง list รับงานแล้ว'}</span>
+        {board.inbox_list_id === undefined && ' ระบบจะยังไม่สร้างการ์ดบนบอร์ดนี้'}
+      </p>
       <p className="gm-admin-muted gm-trello-id">ID {boardId}</p>
       <div className="gm-admin-row-buttons">
         <button type="button" className="gm-btn gm-btn--secondary" onClick={() => onOpen({ kind: 'labels', boardId })}>
@@ -48,6 +52,9 @@ function Board({ board, names, onOpen, onActivate }: { readonly board: AdminTrel
         </button>
         <button type="button" className="gm-btn gm-btn--secondary" onClick={() => onOpen({ kind: 'owners', boardId })}>
           คนที่ใช้{of}
+        </button>
+        <button type="button" className="gm-btn gm-btn--secondary" onClick={() => onOpen({ kind: 'inbox', boardId })}>
+          list รับงาน{of}
         </button>
         <button type="button" className="gm-btn gm-btn--secondary" onClick={() => onOpen({ kind: 'rename', boardId })}>
           แก้ชื่อ{of}
@@ -234,6 +241,7 @@ function Registry({ registry, reload }: { readonly registry: AdminTrelloView; re
       )}
       {open?.kind === 'labels' && board !== undefined && <LabelsSheet key={board.board_id} opened={board} known={files.get(board.board_id)} onFile={keep} onSaved={saved} onClose={close} />}
       {open?.kind === 'owners' && board !== undefined && <OwnersSheet opened={board} registry={registry} onSaved={saved} onClose={close} />}
+      {open?.kind === 'inbox' && board !== undefined && <InboxSheet board={board} known={files.get(board.board_id)} onFile={keep} onSaved={saved} onClose={close} />}
       {open?.kind === 'rename' && board !== undefined && <RenameSheet board={board} onSaved={saved} onClose={close} />}
       {open?.kind === 'close' && board !== undefined && (
         <ConfirmDialog title={`ปิดใช้บอร์ด ${board.name}`} confirm="ปิดใช้บอร์ด" onCancel={close} onConfirm={() => activate(board, false)}>

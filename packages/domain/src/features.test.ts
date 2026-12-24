@@ -1,7 +1,7 @@
 // TP03 (D-TP-18): the repair intake — repair form, QR, areas, duplicate check and “คำขอของฉัน” — sits
 // behind one switch that is off unless a deployment turns it on. The code and its tests stay.
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_FEATURES, REPAIR_INTAKE_ADMIN_SECTIONS, REPAIR_INTAKE_AREAS, parseFeatureFlag } from './index';
+import { DEFAULT_FEATURES, REPAIR_INTAKE_ADMIN_SECTIONS, REPAIR_INTAKE_AREAS, parseFeatureFlag, parseTrelloSync } from './index';
 
 describe('parseFeatureFlag', () => {
   it.each([undefined, '', '  ', 'off', 'OFF'])('%j → off', (raw) => {
@@ -25,5 +25,14 @@ describe('what the switch covers', () => {
   it('the requester form, the GM on-behalf repair form, “คำขอของฉัน” and the QR admin page', () => {
     expect(REPAIR_INTAKE_AREAS).toEqual(['my_requests', 'repair', 'gm_on_behalf']);
     expect(REPAIR_INTAKE_ADMIN_SECTIONS).toEqual(['qr']);
+  });
+});
+
+describe('parseTrelloSync (Y02)', () => {
+  it('off by default; on only on the emulators until the real adapter exists', () => {
+    expect(parseTrelloSync(undefined, false)).toBe(false);
+    expect(parseTrelloSync('on', true)).toBe(true);
+    expect(() => parseTrelloSync('on', false)).toThrow('Y05');
+    expect(() => parseTrelloSync('yes', true)).toThrow('GM_TRELLO_SYNC');
   });
 });

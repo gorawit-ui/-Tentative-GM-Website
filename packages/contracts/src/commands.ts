@@ -48,6 +48,7 @@ export const COMMAND_TYPES = [
   'create_gm_task',
   'watch_request',
   'add_comment',
+  'allow_card_board',
   'accept_request',
   'assign_request',
   'delegate_request',
@@ -168,6 +169,14 @@ export interface CreateGmTaskPayload extends RelatedChoicePayload {
   /** U05: the GM responsible (absent = whoever creates it), and a second one who does it (D-TP-52). */
   readonly assignee_id?: string;
   readonly handler_id?: string;
+  /** Y02 (D-TP-30): the Trello board of its card; absent = the board of whoever is responsible. */
+  readonly board_id?: string;
+}
+
+/** Y02 (D-TP-52): a confidential job may have a card on this further board. */
+export interface AllowCardBoardPayload {
+  readonly request_id: string;
+  readonly board_id: string;
 }
 
 export interface WatchRequestPayload {
@@ -304,6 +313,7 @@ export type CommandEnvelope =
   | Envelope<'create_gm_task', CreateGmTaskPayload>
   | Envelope<'watch_request', WatchRequestPayload>
   | Envelope<'add_comment', AddCommentPayload>
+  | Envelope<'allow_card_board', AllowCardBoardPayload>
   | Envelope<'accept_request', AcceptRequestPayload>
   | Envelope<'assign_request', AssignRequestPayload>
   | Envelope<'delegate_request', DelegateRequestPayload>
@@ -453,6 +463,7 @@ function payloadOf(type: CommandType, value: unknown): CommandEnvelope['payload'
         'location_id',
         'assignee_id',
         'handler_id',
+        'board_id',
         ...RELATED_FIELDS,
       ]);
       return {
@@ -465,6 +476,7 @@ function payloadOf(type: CommandType, value: unknown): CommandEnvelope['payload'
         ...optional('location_id', optionalId(payload, path, 'location_id')),
         ...optional('assignee_id', Object.hasOwn(payload, 'assignee_id') ? personIdField(payload, path, 'assignee_id') : undefined),
         ...optional('handler_id', Object.hasOwn(payload, 'handler_id') ? personIdField(payload, path, 'handler_id') : undefined),
+        ...optional('board_id', optionalId(payload, path, 'board_id')),
         ...confidentialChoice(payload, path),
         ...relatedChoice(payload, path),
       };
@@ -476,6 +488,10 @@ function payloadOf(type: CommandType, value: unknown): CommandEnvelope['payload'
     case 'add_comment': {
       const payload = strictObject(value, path, ['request_id', 'text']);
       return { request_id: idField(payload, path, 'request_id'), text: stringField(payload, path, 'text') };
+    }
+    case 'allow_card_board': {
+      const payload = strictObject(value, path, ['request_id', 'board_id']);
+      return { request_id: idField(payload, path, 'request_id'), board_id: idField(payload, path, 'board_id') };
     }
     case 'accept_request': {
       const payload = strictObject(value, path, ['request_id', 'expected_revision', 'take_over']);

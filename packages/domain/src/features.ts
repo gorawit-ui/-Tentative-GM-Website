@@ -26,3 +26,13 @@ export function parseFeatureFlag(raw: string | undefined, name: string): boolean
   if (value === 'on') return true;
   throw new Error(`${name} must be "on" or "off"`);
 }
+
+/**
+ * Y02: whether changed jobs are written to Trello (`GM_TRELLO_SYNC`, off by default). Nothing can reach the real
+ * Trello before Y05, so anywhere but on the emulators `on` stops the start instead of leaving jobs unwritten.
+ */
+export function parseTrelloSync(raw: string | undefined, onEmulators: boolean): boolean {
+  const on = parseFeatureFlag(raw, 'GM_TRELLO_SYNC');
+  if (on && !onEmulators) throw new Error('GM_TRELLO_SYNC=on needs the Trello adapter (Y05)');
+  return on;
+}

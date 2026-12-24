@@ -62,6 +62,7 @@ import { runWaitingCommand } from './waiting';
 import { givenOutbox, newRequestOutbox, relatedAddedOutbox } from './outbox';
 import { gmHistoryPath } from './request-change';
 import { withNewSla } from './sla';
+import { chosenBoard, linkNewJob, runAllowCardBoard, syncsToTrello } from './trello-links';
 import { staleJobDocument, staleJobPath } from './stale-job';
 import { commandFingerprint } from './fingerprint';
 import type { CommandStore, CommandTransaction } from './transaction-port';
@@ -133,9 +134,13 @@ export interface RoutingFacts {
   readonly members: readonly GmMember[];
   /** Company work calendar for the GM summary's stale threshold (P7-ADMIN-04 before pilot). */
   readonly workCalendar: CalendarSnapshot;
+  /** Y02: OSS writes the GM team's jobs to Trello, so a changed job leaves a sync job. Absent = off. */
+  readonly trelloSync?: boolean;
 }
 
 export interface RoutingDirectory {
+  /** Y02: the same setting as in the facts it loads, for commands that need nothing else of them. */
+  readonly trelloSync?: boolean;
   load(transaction: ReadTransaction): Promise<RoutingFacts>;
   /** FU-30: the reminder time set by the Admin (`HH:MM`), or undefined for the default 09:00. */
   workingMorningTime?(transaction: ReadTransaction): Promise<string | undefined>;
@@ -213,6 +218,8 @@ export async function executeCommand(
           ? await runWaitingCommand(transaction, command, context)
           : command.type === 'add_comment'
             ? await runAddComment(transaction, command.payload, context)
+            : command.type === 'allow_card_board'
+              ? await runAllowCardBoard(transaction, command.payload, context)
             : { result: await watch(transaction, command.payload, context), outboxIds: [] };
     transaction.set(commandPath, {
       type: command.type,
@@ -247,6 +254,7 @@ async function create(
     throw new RangeError('request counter document has no last_issued');
   }
   const facts = await context.routingDirectory.load(transaction);
+  const boardId = command.type === 'create_gm_task' ? await chosenBoard(transaction, context.routingDirectory, command.payload.board_id, { category: command.payload.category, isConfidential: draft.isConfidential }) : undefined;
   // U05: the creating GM may give it to another GM, and to a second one (D-TP-61): they are told below.
   const given = command.type === 'create_gm_task' ? taskOwners({ createdById: actor.personId, assigneeId: command.payload.assignee_id, handlerId: command.payload.handler_id, members: facts.members }) : {};
   const { chosenAssignee, handlerId } = given;
@@ -349,6 +357,8 @@ async function create(
   for (const entry of notices) transaction.set(`${OUTBOX_COLLECTION}/${entry.id}`, outboxDocument(entry.data));
   // A05: the first stale check, 3 business days + 1 ms after creation (Part 6 §6.9).
   transaction.set(staleJobPath(requestId), staleJobDocument(requestId, record, facts.workCalendar, now));
+  // Y02: its Trello card, made by the worker.
+  if (facts.trelloSync === true && syncsToTrello(record)) linkNewJob(transaction, requestId, boardId, { actorId: actor.personId, assigneeId: route.assigneeId, now });
   // FU-49: the next send of the same repair (place + symptom) waits for this one, then sees it.
   if (guard !== undefined) transaction.set(guard, { updated_at: now });
   const assigneeLabel = route.assigneeId === undefined ? undefined : names.get(route.assigneeId);

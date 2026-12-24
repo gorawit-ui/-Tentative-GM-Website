@@ -127,7 +127,26 @@ export interface JobDetailView {
     readonly activity_seq: number;
     /** Somebody was told of the open wait, so they can be reminded. */
     readonly can_remind: boolean;
+    /** Y02: only while OSS writes to Trello, and only for a job that is written there. */
+    readonly trello?: JobTrelloView;
   };
+}
+
+/** Y02 — the job's Trello cards, one per board of its owners (D-TP-52). */
+export interface JobTrelloView {
+  readonly cards: readonly { readonly board_id: string; readonly board_name: string; readonly state: JobCardViewState }[];
+  /** `waiting` = to be written at the next round; `failed` = given up after every try. */
+  readonly sync: 'done' | 'waiting' | 'failed';
+  /** Nobody of this job has a board (Admin: `/admin/trello`). */
+  readonly no_board: boolean;
+}
+/** `on_board` = the card is there; `planned` = it will be made; the rest say why there is none. */
+export type JobCardViewState = 'on_board' | 'planned' | 'needs_confirmation' | 'not_ready' | 'off' | 'lost';
+
+/** Y02 — `GET /api/gm/boards`: where the card of a new job can go (D-TP-30). `on` = OSS writes to Trello. */
+export interface GmBoardsView {
+  readonly on: boolean;
+  readonly items: readonly { readonly board_id: string; readonly name: string; readonly owner_person_ids: readonly string[] }[];
 }
 
 /** For every other active account, and only for a job whose title anyone may read (`viewer_jobs`, D-TP-35). */

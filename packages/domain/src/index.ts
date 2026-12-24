@@ -386,11 +386,33 @@ export {
   type CardReading,
   type TrelloCardFacts,
 } from './trello-card';
-export { DEFAULT_FEATURES, REPAIR_INTAKE_ADMIN_SECTIONS, REPAIR_INTAKE_AREAS, parseFeatureFlag, type FeatureFlags } from './features';
+export {
+  BOARD_BLOCKS,
+  BOT_MARK,
+  boardProblem,
+  cardSync,
+  defaultBoardOf,
+  eventComment,
+  mentionedOwners,
+  planJobCards,
+  repairDetailsComment,
+  sameSentCard,
+  sentCard,
+  type BoardBlock,
+  type CommentEvent,
+  type JobCardLink,
+  type JobCardState,
+  type JobCardsInput,
+  type JobCardsPlan,
+  type PlannedCard,
+  type SentCard,
+} from './trello-sync';
+export { DEFAULT_FEATURES, REPAIR_INTAKE_ADMIN_SECTIONS, REPAIR_INTAKE_AREAS, parseFeatureFlag, parseTrelloSync, type FeatureFlags } from './features';
 export {
   MAX_BOARD_NAME_CHARS,
   isTrelloId,
   pendingConfirmationIds,
+  planBoardInbox,
   planBoardLabelMap,
   planBoardOwners,
   planBoardRegistration,

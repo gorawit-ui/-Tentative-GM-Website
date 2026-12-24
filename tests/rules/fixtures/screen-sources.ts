@@ -85,7 +85,7 @@ export const SCREEN_SOURCES: readonly ScreenDataSources[] = [
       { resource: 'locations', operations: ['list'], use: 'เลือกสถานที่ที่เปิดใช้ อ่านครั้งเดียวเมื่อเปิดฟอร์ม' },
       { resource: 'people_picker', operations: ['list'], use: 'ช่องผู้เกี่ยวข้อง อ่านเมื่อเปิดส่วน “เพิ่มเติม” เท่านั้น' },
     ],
-    api: ['รายชื่อ GM ที่ใช้งานอยู่และใครลา (GET /api/gm/members)', 'สร้างงานผ่านคำสั่ง create_gm_task (POST /api/commands)'],
+    api: ['รายชื่อ GM ที่ใช้งานอยู่และใครลา (GET /api/gm/members)', 'Y02: บอร์ด Trello ที่เลือกได้ (GET /api/gm/boards) ว่างเมื่อยังไม่เปิดซิงก์', 'สร้างงานผ่านคำสั่ง create_gm_task (POST /api/commands)'],
     questions: [],
   },
   {

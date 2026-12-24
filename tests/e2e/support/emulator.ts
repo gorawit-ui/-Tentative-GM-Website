@@ -107,6 +107,10 @@ export async function writeDocuments(target: EmulatorTarget, collection: string,
   await expectOk(response, `seed ${documents.length} ${collection}`);
 }
 
+export async function removeDocument(target: EmulatorTarget, collection: string, id: string): Promise<void> {
+  await expectOk(await fetch(documentUrl(target, collection, id), { method: 'DELETE', headers: OWNER }), `remove ${collection}/${id}`);
+}
+
 export async function readDocument(target: EmulatorTarget, collection: string, id: string): Promise<FixtureData> {
   const response = await expectOk(await fetch(documentUrl(target, collection, id), { headers: OWNER }), `read ${collection}/${id}`);
   const document = (await response.json()) as { fields?: Record<string, FirestoreValue> };

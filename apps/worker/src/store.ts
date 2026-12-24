@@ -13,6 +13,8 @@ export interface WorkerTransaction {
   delete(path: string): void;
   /** D-A10-1: documents whose `field` equals `value` (the GMs by role), at most `limit`. A read. */
   list?(collection: string, field: string, value: string, limit: number): Promise<readonly { readonly id: string; readonly data: StoredData }[]>;
+  /** Y02: every document of a small collection (the Trello boards), at most `limit`. A read. */
+  listAll?(collection: string, limit: number): Promise<readonly { readonly id: string; readonly data: StoredData }[]>;
 }
 
 export interface DueDocument {

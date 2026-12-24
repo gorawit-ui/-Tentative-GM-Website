@@ -297,6 +297,7 @@ export function seedDocuments(): ReadonlyMap<string, object> {
     'integration_state/slack': { cursor: 'x' },
     'integration_state/slack_app': { status: 'app_error', code: 'SLACK_INVALID_AUTH', since: T0 },
     'trello_boards/abcd1234abcd1234abcd1234': { name: 'GM Main', active: true, label_ids: { asset_building: 'lbl000001' }, owner_person_ids: [] },
+    [`trello_links/${GENERAL_REQUEST_ID}`]: { request_id: GENERAL_REQUEST_ID, allowed: {}, cards: { abcd1234abcd1234abcd1234: { state: 'live', main: true, card_id: 'card0001' } }, created_at: T0, updated_at: T0 },
     'unlisted_logins/acl.unlisted@tdfb.co': { email: 'acl.unlisted@tdfb.co', uid: 'uid-unlisted', first_seen_at: T0, last_seen_at: T0, count: 1 },
     'uploads/up-acl-1': { request_id: GENERAL_REQUEST_ID, purpose: 'attachment', state: 'pending' },
     'unknown_collection/doc-1': { anything: true },
@@ -516,6 +517,11 @@ export const RESOURCES: readonly AclResource[] = [
     'ทะเบียนบอร์ด Trello + แผนที่ label ID ต่อบอร์ด (TP05, D-TP-13/14): GM Admin ตั้งผ่าน API เท่านั้น — client ทุก role ปฏิเสธ (ไม่มี ID/ชื่อบอร์ดส่วนตัวหลุดไปหน้าเว็บ)',
   ),
   deniedEverywhere(
+    'trello_links',
+    `trello_links/${GENERAL_REQUEST_ID}`,
+    'การ์ด Trello ของงาน (Y02, D-TP-14/52): API/worker เท่านั้น GM เห็นสถานะผ่านหน้างาน — client ทุก role ปฏิเสธ (มี card ID และชื่อเรื่องที่ส่งไป)',
+  ),
+  deniedEverywhere(
     'unlisted_logins',
     'unlisted_logins/acl.unlisted@tdfb.co',
     'คนที่ login แต่ไม่อยู่ในรายชื่อ (D-A09-1: อีเมล + เวลา): API เขียนตอน login ครั้งแรก; อ่านได้เฉพาะ GM Admin ผ่าน API — client ทุก role ปฏิเสธ',
@@ -589,6 +595,7 @@ const RESOURCE_PATTERNS: Readonly<Record<string, string>> = {
   'renewal_items.cycles': 'renewal_items/{id}/cycles/{cycle_id}',
   system_counters: 'system_counters/{id}',
   trello_boards: 'trello_boards/{board_id}',
+  trello_links: 'trello_links/{request_id}',
   gm_seen: 'gm_seen/{person_id}/requests/{id}',
   unknown_collection: 'path อื่นที่ไม่มีกติกา',
 };

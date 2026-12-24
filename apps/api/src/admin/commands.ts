@@ -230,6 +230,7 @@ async function run(transaction: CommandTransaction, command: AdminCommand, conte
     case 'set_board_label_map':
     case 'set_board_active':
     case 'set_board_owners':
+    case 'set_board_inbox':
     case 'set_person_trello_member':
       return runTrelloCommand(transaction, command, now);
     case 'set_sla_policies':

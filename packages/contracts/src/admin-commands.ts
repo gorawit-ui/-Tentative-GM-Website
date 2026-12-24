@@ -44,6 +44,7 @@ export const ADMIN_COMMAND_TYPES = [
   'set_board_label_map',
   'set_board_active',
   'set_board_owners',
+  'set_board_inbox',
   'set_person_trello_member',
   'set_sla_policies',
 ] as const;
@@ -86,6 +87,8 @@ export type AdminCommand =
   | { readonly command_id: string; readonly type: 'set_board_label_map'; readonly payload: { readonly board_id: string; readonly label_ids: Readonly<Record<string, string>>; readonly expected_updated_at?: number } }
   | { readonly command_id: string; readonly type: 'set_board_active'; readonly payload: { readonly board_id: string; readonly active: boolean } }
   | { readonly command_id: string; readonly type: 'set_board_owners'; readonly payload: { readonly board_id: string; readonly owner_person_ids: readonly string[]; readonly expected_updated_at?: number } }
+  /** Y02 (D-TP-14): the list new cards go into (absent = none, no cards are made there). */
+  | { readonly command_id: string; readonly type: 'set_board_inbox'; readonly payload: { readonly board_id: string; readonly list_id?: string } }
   /** D-TP-10 / FU-54: which Trello member is this person (absent = clear). */
   | { readonly command_id: string; readonly type: 'set_person_trello_member'; readonly payload: { readonly person_id: string; readonly trello_member_id?: string } }
   | { readonly command_id: string; readonly type: 'set_sla_policies'; readonly payload: { readonly policies: readonly SlaPolicyPayload[] } };
@@ -267,6 +270,11 @@ function payloadOf(type: AdminCommandType, value: unknown): AdminCommand['payloa
     case 'set_board_owners': {
       const payload = strictObject(value, path, ['board_id', 'owner_person_ids', 'expected_updated_at']);
       return { board_id: stringField(payload, path, 'board_id'), owner_person_ids: personIdsField(payload, path, 'owner_person_ids'), ...asRead(payload, path) };
+    }
+    case 'set_board_inbox': {
+      const payload = strictObject(value, path, ['board_id', 'list_id']);
+      const boardId = stringField(payload, path, 'board_id');
+      return Object.hasOwn(payload, 'list_id') ? { board_id: boardId, list_id: stringField(payload, path, 'list_id') } : { board_id: boardId };
     }
     case 'set_person_trello_member': {
       const payload = strictObject(value, path, ['person_id', 'trello_member_id']);

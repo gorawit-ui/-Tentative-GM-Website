@@ -3,7 +3,7 @@
 // a failure before anything was done, or one after it was done (the answer that never came back).
 // How the real Trello words its answers is not copied here; that is checked at Y05 (FU-65).
 import type { CardChange } from '@gm/domain';
-import type { Instant } from '@gm/time';
+import { instantOfObjectId, type Instant } from '@gm/time';
 import { MAX_TRELLO_PAGE, type TrelloAnswer, type TrelloCard, type TrelloClient, type TrelloFailure } from './trello';
 
 export interface FakeTrelloBoard {
@@ -20,6 +20,8 @@ export interface FakeTrelloAction {
   /** `bot` = through the port, `person` = on the board. */
   readonly by: 'bot' | 'person';
   readonly text?: string;
+  /** Members called in a comment. */
+  readonly mentioned?: readonly string[];
 }
 
 export type FakeTrelloFailure = Omit<TrelloFailure, 'ok'> & { /** It was done, and only the answer was lost. */ readonly done?: boolean };
@@ -87,11 +89,11 @@ export function fakeTrello(options: { readonly boards: readonly FakeTrelloBoard[
         const card = cards.get(cardId);
         return card === undefined ? NOT_FOUND : { ok: true, value: card };
       }),
-    listCards: (boardId, { limit, after }) =>
+    listCards: (boardId, { limit, after, madeSince = 0 }) =>
       answer('listCards', () => {
         if (!boards.has(boardId)) return NOT_FOUND;
         if (!Number.isInteger(limit) || limit < 1 || limit > MAX_TRELLO_PAGE) return refuse('TRELLO_LIMIT_INVALID');
-        const rest = [...cards.values()].filter((card) => card.boardId === boardId && (after === undefined || card.cardId > after)).sort((a, b) => (a.cardId < b.cardId ? -1 : 1));
+        const rest = [...cards.values()].filter((card) => card.boardId === boardId && (after === undefined || card.cardId > after) && (instantOfObjectId(card.cardId) ?? 0) >= madeSince).sort((a, b) => (a.cardId < b.cardId ? -1 : 1));
         const page = rest.slice(0, limit);
         return { ok: true, value: { cards: page, ...(rest.length > limit ? { next: page.at(-1)!.cardId } : {}) } };
       }),
@@ -115,11 +117,11 @@ export function fakeTrello(options: { readonly boards: readonly FakeTrelloBoard[
         record({ kind: 'updated', cardId, by: 'bot' });
         return { ok: true, value: next };
       }),
-    addComment: (cardId, text) =>
+    addComment: (cardId, { text, mentionMemberIds }) =>
       answer('addComment', () => {
         if (!cards.has(cardId)) return NOT_FOUND;
         if (text.trim() === '') return refuse('TRELLO_COMMENT_INVALID');
-        return { ok: true, value: { actionId: record({ kind: 'commented', cardId, by: 'bot', text }) } };
+        return { ok: true, value: { actionId: record({ kind: 'commented', cardId, by: 'bot', text, ...(mentionMemberIds.length === 0 ? {} : { mentioned: mentionMemberIds }) }) } };
       }),
   };
 

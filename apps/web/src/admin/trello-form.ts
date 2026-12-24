@@ -1,5 +1,5 @@
 // U09 — the Trello registry's forms, without React. An Admin exports a board from Trello as JSON and the page
-// reads it here, in the browser: the board's ID and name, its labels and its members. Nothing else of the file
+// reads it here, in the browser: the board's ID and name, its labels, members and lists. Nothing else of the file
 // is kept (it holds every card) and the file is never sent. Names only help to fill the form: what is saved is
 // an ID per label that the Admin confirmed, and only the ID is used afterwards (D-TP-13).
 import { LABEL_MASTER } from '@gm/domain';
@@ -19,6 +19,16 @@ export interface TrelloBoardFile {
   readonly name: string;
   readonly labels: readonly TrelloLabel[];
   readonly members: readonly TrelloMember[];
+  /** Its open lists (Y02: one of them is the “OSS Inbox”). */
+  readonly lists: readonly { readonly id: string; readonly name: string }[];
+}
+
+/** D-TP-14: what the list for new cards is called on every board. */
+export const INBOX_NAME = 'OSS Inbox';
+/** The list of that name, when there is exactly one. */
+export function proposeInbox({ lists }: TrelloBoardFile): string | undefined {
+  const [match, another] = lists.filter((list) => sameName(list.name) === sameName(INBOX_NAME));
+  return another === undefined ? match?.id : undefined;
 }
 
 /** OSS label code → what is chosen for it; '' = none. */
@@ -62,6 +72,9 @@ export function readBoardFile(text: string): { readonly file: TrelloBoardFile } 
       name: squeeze(board.name),
       labels: entries(board.labels).map(({ id: labelId, item }) => ({ id: labelId, name: squeeze(item.name), ...(typeof item.color === 'string' ? { color: item.color } : {}) })),
       members: entries(board.members).map(({ id: memberId, item }) => ({ id: memberId, name: squeeze(item.fullName), username: squeeze(item.username) })),
+      lists: entries(board.lists)
+        .filter(({ item }) => item.closed !== true)
+        .map(({ id: listId, item }) => ({ id: listId, name: squeeze(item.name) })),
     },
   };
 }

@@ -1,48 +1,26 @@
 // TP05 — the Trello registry (D-TP-10/13/14/30). One transaction each, run by the Admin command
 // executor (idempotent by command_id, GM Admin only, every read before the first write).
-//   trello_boards/{board_id}   name, active, label_ids {code → Trello label ID}, owner_person_ids
+//   trello_boards/{board_id}   name, active, label_ids {code → Trello label ID}, owner_person_ids,
+//                              inbox_list_id (Y02: the “OSS Inbox” new cards go into)
 //   people/{person_id}         trello_member_id (one person per Trello member, FU-54)
 // API-only: no client rule (Rules deny unknown collections). The IDs are read by the Admin during
 // setup and typed/pasted here; none is kept in the repo. Nothing here talks to Trello (stage 3).
 import type { AdminCommand } from '@gm/contracts';
 import {
+  planBoardInbox,
   planBoardLabelMap,
   planBoardOwners,
   planBoardRegistration,
   planBoardRename,
   planMemberBinding,
-  type TrelloBoardFacts,
 } from '@gm/domain';
 import type { Instant } from '@gm/time';
 import { CommandRejected } from '../commands/execute-command';
+import { TRELLO_BOARDS, allBoards, boardFactsOf } from '../commands/trello-links';
 import type { CommandTransaction, StoredData } from '../commands/transaction-port';
 
-export const TRELLO_BOARDS = 'trello_boards';
-/** Bounded reads: the company has three boards (D-TP-1); the cap leaves room without being open-ended. */
-export const MAX_BOARDS = 20;
 const MAX_MEMBER_LOOKUP = 5;
 const boardPath = (id: string) => `${TRELLO_BOARDS}/${id}`;
-
-export const boardFactsOf = (id: string, data: StoredData | undefined): TrelloBoardFacts | undefined =>
-  data === undefined
-    ? undefined
-    : {
-        boardId: id,
-        name: String(data.name ?? ''),
-        active: data.active !== false,
-        labelIds: isRecord(data.label_ids) ? Object.fromEntries(Object.entries(data.label_ids).filter(([, value]) => typeof value === 'string')) as Record<string, string> : {},
-        ownerPersonIds: Array.isArray(data.owner_person_ids) ? data.owner_person_ids.filter((value): value is string => typeof value === 'string') : [],
-      };
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-async function allBoards(transaction: CommandTransaction): Promise<readonly TrelloBoardFacts[]> {
-  if (transaction.listAll === undefined) throw new Error('this store cannot list boards');
-  const rows = await transaction.listAll(TRELLO_BOARDS, MAX_BOARDS);
-  return rows.map((row) => boardFactsOf(row.id, row.data)).filter((board): board is TrelloBoardFacts => board !== undefined);
-}
 
 /** U09: both lists are replaced whole, so a page that read the board before another change must read it again. */
 function requireAsRead(stored: StoredData, expected: number | undefined): void {
@@ -51,7 +29,7 @@ function requireAsRead(stored: StoredData, expected: number | undefined): void {
 
 export async function runTrelloCommand(
   transaction: CommandTransaction,
-  command: Extract<AdminCommand, { type: 'register_board' | 'rename_board' | 'set_board_label_map' | 'set_board_active' | 'set_board_owners' | 'set_person_trello_member' }>,
+  command: Extract<AdminCommand, { type: 'register_board' | 'rename_board' | 'set_board_label_map' | 'set_board_active' | 'set_board_owners' | 'set_board_inbox' | 'set_person_trello_member' }>,
   now: Instant,
 ): Promise<Readonly<Record<string, unknown>>> {
   switch (command.type) {
@@ -94,6 +72,15 @@ export async function runTrelloCommand(
       requireAsRead(stored, command.payload.expected_updated_at);
       transaction.set(boardPath(boardId), { ...stored, owner_person_ids: [...owners], updated_at: now });
       return { board_id: boardId, owner_person_ids: [...owners] };
+    }
+    case 'set_board_inbox': {
+      const { board_id: boardId, list_id: listId } = command.payload;
+      const stored = await transaction.get(boardPath(boardId));
+      if (stored === undefined) throw new CommandRejected('BOARD_NOT_FOUND', 'No such board');
+      const { inboxListId } = planBoardInbox(listId);
+      const { inbox_list_id: _previous, ...rest } = stored;
+      transaction.set(boardPath(boardId), { ...rest, ...(inboxListId === undefined ? {} : { inbox_list_id: inboxListId }), updated_at: now });
+      return { board_id: boardId, ...(inboxListId === undefined ? {} : { inbox_list_id: inboxListId }) };
     }
     case 'set_person_trello_member': {
       const { person_id: personId, trello_member_id: memberId } = command.payload;
