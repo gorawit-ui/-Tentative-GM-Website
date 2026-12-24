@@ -4,13 +4,14 @@
 // from formatThaiDateTime only (FU-36, D-A07-2).
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
-import { navigationFor, type AdminSection, type Role } from '@gm/domain';
+import type { AdminSection, Role } from '@gm/domain';
 import { formatThaiDateTime } from '@gm/time';
 import { Icon, type IconName } from '../components/Icon';
 import { PageState } from '../components/PageState';
 import { ADMIN_LABELS, ROLE_LABELS } from '../labels';
 import { features } from '../features';
-import { BOARD_PATH, HOME_PATH, JOBS_PATH, MAINTENANCE_PATH, MY_REQUESTS_PATH, REPAIR_PATH, TEAM_PATH } from '../routes';
+import { BOARD_PATH, HOME_PATH, MAINTENANCE_PATH, MY_REQUESTS_PATH, REPAIR_PATH, TEAM_PATH } from '../routes';
+import { ViewerHome } from '../viewer/ViewerHome';
 
 function PageHead({ title, children }: { readonly title: string; readonly children?: ReactNode }) {
   return (
@@ -47,17 +48,46 @@ const INTAKE_LINKS: readonly QuickLink[] = [
   TEAM_LINK,
 ];
 const GM_LINKS: readonly QuickLink[] = [{ to: BOARD_PATH, icon: 'board', title: 'งานของทีม', text: 'งานเปิดทั้งหมดตามสถานะ' }, MAINTENANCE_LINK, TEAM_LINK];
-const VIEWER_LINKS: readonly QuickLink[] = [{ to: JOBS_PATH, icon: 'list', title: 'รายการงาน', text: 'งานของทีม GM ที่ดูได้' }, MAINTENANCE_LINK, TEAM_LINK];
 
-export function HomePage({ name, role }: { readonly name: string; readonly role: Role }) {
+function QuickLinks({ links }: { readonly links: readonly QuickLink[] }) {
+  return (
+    <nav className="gm-quick-grid" aria-label="ทางลัด">
+      {links.map((item) => (
+        <Link key={item.to} to={item.to} className="gm-quick-card">
+          <span className="gm-quick-icon">
+            <Icon name={item.icon} />
+          </span>
+          <span>
+            <strong>{item.title}</strong>
+            <span className="gm-quick-text">{item.text}</span>
+          </span>
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+/** U07. TP03 (D-TP-18): an invitation to ask for work only while the repair form is switched on. */
+export function ViewerHomePage({ name }: { readonly name: string }) {
+  if (features.repairIntake) return <ViewerHome name={name} title="วันนี้ให้ GM ช่วยเรื่องอะไร?" links={<QuickLinks links={INTAKE_LINKS} />} />;
+  return (
+    <ViewerHome
+      name={name}
+      title={
+        <>
+          วันนี้ GM กำลัง<span>ดูแลอะไรอยู่?</span>
+        </>
+      }
+    />
+  );
+}
+
+/** The GM team's; U08 fills it. */
+export function HomePage({ name }: { readonly name: string }) {
   const now = Date.now();
-  const gm = navigationFor({ role, enabled: true }, features).layout === 'gm';
-  // TP03 (D-TP-18): no shortcut to a page that is switched off, and no invitation to ask for work then.
-  const links = features.repairIntake ? INTAKE_LINKS : gm ? GM_LINKS : VIEWER_LINKS;
-  const viewerTitle = features.repairIntake ? 'วันนี้ให้ GM ช่วยเรื่องอะไร?' : 'วันนี้ GM กำลังดูแลอะไรอยู่?';
   return (
     <>
-      <PageHead title={gm ? 'วันนี้ทีม GM กำลังทำอะไร' : viewerTitle}>
+      <PageHead title="วันนี้ทีม GM กำลังทำอะไร">
         <p>
           {name} ·{' '}
           <time dateTime={new Date(now).toISOString()} data-testid="today">
@@ -65,20 +95,8 @@ export function HomePage({ name, role }: { readonly name: string; readonly role:
           </time>
         </p>
       </PageHead>
-      <nav className="gm-quick-grid" aria-label="ทางลัด">
-        {links.map((item) => (
-          <Link key={item.to} to={item.to} className="gm-quick-card">
-            <span className="gm-quick-icon">
-              <Icon name={item.icon} />
-            </span>
-            <span>
-              <strong>{item.title}</strong>
-              <span className="gm-quick-text">{item.text}</span>
-            </span>
-          </Link>
-        ))}
-      </nav>
-      <NotReady what={gm ? 'งานเปิด งานของฉัน และงานที่ใกล้ครบกำหนด จะแสดงที่นี่' : 'งานตามสถานที่และอัปเดตล่าสุดของทีม GM จะแสดงที่นี่'} />
+      <QuickLinks links={features.repairIntake ? INTAKE_LINKS : GM_LINKS} />
+      <NotReady what="งานเปิด งานของฉัน และงานที่ใกล้ครบกำหนด จะแสดงที่นี่" />
     </>
   );
 }

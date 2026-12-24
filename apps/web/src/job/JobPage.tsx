@@ -236,10 +236,11 @@ function SummaryBody({ job }: { readonly job: Extract<JobPageView, { access: 'su
       <Facts
         facts={[
           ['สถานที่', job.place ?? 'ส่วนกลาง'],
-          ['ผู้รับผิดชอบ', job.assignee_label ?? (job.is_assigned ? 'ทีม GM' : 'ยังไม่มอบหมาย')],
+          ['ผู้ดูแล', 'ทีม GM'],
           ['หัวข้อ', job.topic === undefined ? undefined : TOPICS[job.topic].trelloName],
           ['เปิดเมื่อ', formatThaiDateTime(job.created_at)],
           ['อัปเดตเมื่อ', formatThaiDateTime(job.last_updated_at)],
+          ['เสร็จเมื่อ', job.completed_at === undefined ? undefined : formatThaiDateTime(job.completed_at)],
         ]}
       />
     </Section>

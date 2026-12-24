@@ -32,7 +32,7 @@ W0 ตาม [WEEK-0](WEEK-0.md) มาก่อน `S00`; ระหว่าง
 | TP04 ✓ | TP02 | viewer projection แยก (D-TP-35) + Rules/API deny | viewer ไม่ได้ชื่องาน count_only / ไม่เห็น HR & Payroll และงานลับแม้ในจำนวน; ขอ ID ตรงถูกปฏิเสธ ([บันทึก](sessions/TP04.md), D-TP-44) |
 | TP05 ✓ | TP02 | ทะเบียนบอร์ด/label ID/member (Admin) + Member บนการ์ดลับ = รอยืนยัน (D-TP-29) | label ID map ต่อบอร์ด; member ใหม่บนงานลับไม่ได้สิทธิ์จน GM ยืนยัน ([บันทึก](sessions/TP05.md), D-TP-45) |
 
-> **ลำดับงานถัดไป:** [build plan 2.3](spec/Trello-Build-Plan-2.3.md) (ยืนยันแล้ว `D-TP-46`; U01–U04, การ์ดงาน Round 2 `D-TP-49`, M01, M02, M03, M05, U10, M06, U05, U06, U09, Y01, Y02, Y03 และ Y04 เสร็จ; ถัดไป Y05 เมื่อเงื่อนไขครบ ระหว่างรอทำ U07 ได้) — แทนลำดับ A15–A27, ด่าน B และ T01–T03 แถวเดิมด้านล่างยังไม่ลบ
+> **ลำดับงานถัดไป:** [build plan 2.3](spec/Trello-Build-Plan-2.3.md) (ยืนยันแล้ว `D-TP-46`; U01–U04, การ์ดงาน Round 2 `D-TP-49`, M01, M02, M03, M05, U10, M06, U05, U06, U09, Y01, Y02, Y03, Y04 และ U07 เสร็จ; ถัดไป U08 (Y05 เมื่อเงื่อนไขครบ)) — แทนลำดับ A15–A27, ด่าน B และ T01–T03 แถวเดิมด้านล่างยังไม่ลบ
 
 ## ด่าน A — W3–W5, candidate W6 / buffer W7
 

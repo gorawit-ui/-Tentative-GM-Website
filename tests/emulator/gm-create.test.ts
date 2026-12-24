@@ -128,7 +128,8 @@ describe('create_gm_task (สร้างงาน GM)', () => {
     expect(result).toMatchObject({ is_assigned: true, assignee_label: NAMES[GM2] });
     expect(result).not.toHaveProperty('assignee_on_leave');
     expect(await read('gm_request_summaries', id)).toMatchObject({ location_id: 'loc-fac16', assignee_id: GM2, assignee_label: NAMES[GM2], handler_id: GM3, handler_label: NAMES[GM3] });
-    expect(await read('viewer_jobs', id)).toMatchObject({ location_id: 'loc-fac16', assignee_label: NAMES[GM2] });
+    expect(await read('viewer_jobs', id)).toMatchObject({ location_id: 'loc-fac16' });
+    expect(JSON.stringify(await read('viewer_jobs', id))).not.toContain(NAMES[GM2]);
     expect(await noticesOf(id)).toEqual([
       ['related_added', EMPLOYEE, 'related', GM1],
       ['request_assigned', GM2, 'gm', GM1],

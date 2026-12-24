@@ -40,21 +40,18 @@ const JOB: RequestRecord = {
 };
 
 const context = { now: UPDATED, workCalendar: COMPANY, personLabel: () => 'คุณ GM หนึ่ง', personTeamLabel: () => 'ทีม GM' };
-const viewerOf = (request: RequestRecord) => toViewerJobDocument('req-0601', request, context);
+const viewerOf = (request: RequestRecord) => toViewerJobDocument('req-0601', request);
 
 describe('toViewerJobDocument', () => {
-  it('a title job carries the narrow allowlist: title, place, priority, status, PIC label and times', () => {
+  it('a title job carries the narrow allowlist: title, category, topic, place, status and times (D-TP-68)', () => {
     expect(viewerOf(JOB)).toEqual({
       request_id: 'req-0601',
       request_number: 'GM-0601',
       summary_title: 'ซ่อมประตูม้วนหน้าโกดัง',
       category: 'assets_facilities',
       topic: 'asset_maintenance',
-      priority: 'urgent',
       location_id: 'loc-wh300',
       status: 'in_progress',
-      is_assigned: true,
-      assignee_label: 'คุณ GM หนึ่ง',
       created_at: CREATED,
       last_updated_at: UPDATED,
     });
@@ -63,15 +60,16 @@ describe('toViewerJobDocument', () => {
   it('never carries a private field, a person ID or anything outside VIEWER_JOB_FIELDS', () => {
     const keys = Object.keys(viewerOf({ ...JOB, status: 'waiting', waiting_on: { kind: 'person', person_id: 'someone@tdfb.co' }, waiting_since: UPDATED }) ?? {});
     expect(keys.filter((key) => !(VIEWER_JOB_FIELDS as readonly string[]).includes(key))).toEqual([]);
-    const allowedPrivate = new Set(['topic', 'priority']);
+    const allowedPrivate = new Set(['topic']);
     expect(keys.filter((key) => (PRIVATE_REQUEST_FIELDS as readonly string[]).includes(key) && !allowedPrivate.has(key))).toEqual([]);
     expect(JSON.stringify(viewerOf(JOB))).not.toContain('@');
   });
 
-  it('no stored priority reads as P4 (normal); no assignee = not assigned and no label', () => {
+  it('D-TP-68: who has the job and how urgent the team finds it are not for viewers — not even whether anyone has it', () => {
     const { priority: _p, assignee_id: _a, ...rest } = JOB;
-    expect(viewerOf(rest)).toMatchObject({ priority: 'normal', is_assigned: false });
-    expect(viewerOf(rest)).not.toHaveProperty('assignee_label');
+    expect(viewerOf(rest)).toEqual(viewerOf(JOB));
+    expect(viewerOf({ ...JOB, handler_id: 'gm.staff02@tdfb.co' })).toEqual(viewerOf(JOB));
+    expect(JSON.stringify(viewerOf(JOB))).not.toMatch(/คุณ GM|urgent|assign/);
   });
 
   it('employee activities are title jobs whatever their topic', () => {

@@ -98,11 +98,7 @@ describe('viewer_jobs', () => {
       summary_title: 'ซ่อมไฟทางเดินชั้น 2',
       category: 'assets_facilities',
       topic: 'asset_maintenance',
-      priority: 'urgent',
       status: 'queued',
-      // A GM task opened by a GM starts with them as PIC (S04); only the display name travels.
-      is_assigned: true,
-      assignee_label: NAMES[GM],
       created_at: NOW,
       last_updated_at: NOW,
     });
@@ -124,8 +120,9 @@ describe('viewer_jobs', () => {
     const id = await task('ทำความสะอาดห้องประชุม', { category: 'assets_facilities', topic: 'asset_cleaning' });
     harness.setNow(NOW + 60_000);
     expect((await act('accept_request', { request_id: id, expected_revision: await revisionOf(id) })).status).toBe(200);
-    expect(await viewerJob(id)).toMatchObject({ status: 'in_progress', is_assigned: true, assignee_label: NAMES[GM], last_updated_at: NOW + 60_000 });
-    expect(JSON.stringify(await viewerJob(id))).not.toContain('@');
+    expect(await viewerJob(id)).toMatchObject({ status: 'in_progress', last_updated_at: NOW + 60_000 });
+    // D-TP-68: neither the PIC nor their address.
+    for (const word of ['@', NAMES[GM] ?? '']) expect(JSON.stringify(await viewerJob(id))).not.toContain(word);
     harness.setNow(NOW + 120_000);
     const marked = await act('mark_confidential', { request_id: id, expected_revision: await revisionOf(id), sensitivity_reason: 'contract', keep_related_person_ids: [] });
     expect(marked).toMatchObject({ status: 200 });

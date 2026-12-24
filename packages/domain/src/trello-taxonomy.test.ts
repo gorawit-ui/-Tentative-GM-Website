@@ -7,6 +7,7 @@ import {
   cardLabelCodes,
   classifyCardLabels,
   priorityLabel,
+  VIEWER_TITLE_CATEGORIES,
   publicDisclosure,
   type CardLabelCode,
   type TopicCode,
@@ -121,6 +122,12 @@ describe('cardLabelCodes: the labels a job should carry', () => {
 });
 
 describe('publicDisclosure: what a viewer may see of a job (D-TP-35 / Q-TP-14)', () => {
+  it('U07: the categories a viewer can meet a title in are exactly those publicDisclosure gives one', () => {
+    const topics = Object.entries(TOPICS) as [keyof typeof TOPICS, (typeof TOPICS)[keyof typeof TOPICS]][];
+    const titled = GM_CATEGORY_KEYS.filter((category) => [undefined, ...topics.filter(([, topic]) => topic.category === category).map(([code]) => code)].some((topic) => job(category, topic) === 'title'));
+    expect(VIEWER_TITLE_CATEGORIES).toEqual(titled);
+  });
+
   const job = (category: Parameters<typeof publicDisclosure>[0]['category'], topic?: keyof typeof TOPICS, isConfidential = false) => publicDisclosure({
     category, isConfidential, ...(topic === undefined ? {} : { topic }),
   });

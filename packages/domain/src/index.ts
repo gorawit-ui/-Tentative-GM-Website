@@ -349,6 +349,7 @@ export {
   LABEL_MASTER,
   PRIORITIES,
   TOPICS,
+  VIEWER_TITLE_CATEGORIES,
   cardLabelCodes,
   classifyCardLabels,
   priorityLabel,

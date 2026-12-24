@@ -2,7 +2,7 @@
 import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import type { JobDetailView, JobEventView, JobNoticeView, JobWaitView } from '@gm/contracts';
-import { MAX_COMMENT_CHARS } from '@gm/domain';
+import { MAX_COMMENT_CHARS, type Priority } from '@gm/domain';
 import { formatBusinessDuration, formatThaiDateTime, businessDuration, type CalendarSnapshot, type Instant } from '@gm/time';
 import { postCommand } from '../api-client';
 import { failureOf } from '../board/actions';
@@ -51,7 +51,7 @@ function CopyNumber({ number }: { readonly number: string }) {
 }
 
 /** One heading for the whole life of the page, so the focus stays on it while the job loads. */
-export function JobHead({ title, job, fallback }: { readonly title: string; readonly job?: Pick<JobDetailView, 'request_number' | 'category' | 'topic' | 'priority' | 'status'> & { readonly is_confidential?: boolean } | undefined; readonly fallback: string }) {
+export function JobHead({ title, job, fallback }: { readonly title: string; readonly job?: Pick<JobDetailView, 'request_number' | 'category' | 'topic' | 'status'> & { readonly priority?: Priority; readonly is_confidential?: boolean } | undefined; readonly fallback: string }) {
   return (
     <div className="gm-job-page-head">
       <BackLink fallback={fallback} />
@@ -61,7 +61,7 @@ export function JobHead({ title, job, fallback }: { readonly title: string; read
           <CopyNumber number={job.request_number} />
           <div className="gm-job-page-badges" data-testid="job-badges">
             <StatusBadge status={job.status} />
-            <PriorityBadge priority={job.priority} />
+            {job.priority !== undefined && <PriorityBadge priority={job.priority} />}
             <CategoryName category={job.category} />
             {job.topic !== undefined && <TopicBadge topic={job.topic} />}
             {job.is_confidential === true && <ConfidentialBadge />}

@@ -23,12 +23,13 @@ import { TechniciansPage } from './maintenance/TechniciansPage';
 import { ViewerMaintenancePage } from './maintenance/ViewerMaintenancePage';
 import { AccountStatePage } from './pages/AccountStatePage';
 import { RepairPage } from './repair/RepairPage';
-import { AdminPage, FormPage, ForbiddenPage, HomePage, NotFoundPage, PlaceholderPage } from './pages/AppPages';
+import { AdminPage, FormPage, ForbiddenPage, HomePage, NotFoundPage, PlaceholderPage, ViewerHomePage } from './pages/AppPages';
 import { LoginPage } from './pages/LoginPage';
 import { BOARD_PATH, routeOf, type AppRoute } from './routes';
 import { safeReturnPath } from './session';
 import { useSession } from './session-context';
 import { AppShell } from './shell/AppShell';
+import { ViewerJobsPage } from './viewer/ViewerJobsPage';
 
 /** The login page for a signed-out visit, keeping where the person was going (not for home). */
 export function loginPathFor(path: string): string {
@@ -57,7 +58,7 @@ function Page({ route, role, name }: { readonly route: AppRoute; readonly role: 
   if (!canOpenArea({ role, enabled: true }, route.area, features)) return <ForbiddenPage role={role} />;
   switch (route.area) {
     case 'home':
-      return <HomePage name={name} role={role} />;
+      return isGm(role) ? <HomePage name={name} /> : <ViewerHomePage name={name} />;
     case 'my_requests':
       return <PlaceholderPage title="คำขอของฉัน" what="งานที่ฉันขอ และงานที่เกี่ยวข้องกับฉัน พร้อมจุด “มีอัปเดตใหม่”" />;
     case 'repair':
@@ -74,8 +75,8 @@ function Page({ route, role, name }: { readonly route: AppRoute; readonly role: 
     case 'board':
       return 'history' in route ? <HistoryPage key={route.history} status={route.history} /> : <BoardPage />;
     case 'jobs':
-      // U07 fills it from `viewer_jobs` only (D-TP-44); this page never reads the GM's own summaries.
-      return <PlaceholderPage title="รายการงาน" what="งานของทีม GM ที่เปิดให้ทุกคนดูได้ ส่วนงานอื่นแสดงเป็นจำนวนเท่านั้น" />;
+      // U07: from `viewer_jobs` only (D-TP-44), for a GM too: it is how they see what everyone else sees.
+      return <ViewerJobsPage />;
     case 'maintenance':
       // M06: technicians' names and phones; the Rules refuse other people whatever the address.
       if ('view' in route) return isGm(role) ? <TechniciansPage /> : <ForbiddenPage role={role} />;

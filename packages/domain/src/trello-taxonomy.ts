@@ -216,6 +216,9 @@ const PUBLIC_TITLE_TOPICS: readonly TopicCode[] = ['asset_maintenance', 'asset_i
 const PUBLIC_TITLE_CATEGORIES: readonly GmCategory[] = ['employee_activities'];
 const EXCLUDED_TOPICS: readonly TopicCode[] = ['admin_hr'];
 
+/** U07: the categories in which a viewer can meet a job's title; every other one is a number to them. */
+export const VIEWER_TITLE_CATEGORIES: readonly GmCategory[] = ['assets_facilities', ...PUBLIC_TITLE_CATEGORIES];
+
 export type PublicDisclosure = 'title' | 'count_only' | 'excluded';
 
 /**

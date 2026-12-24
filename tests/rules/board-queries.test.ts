@@ -2,7 +2,7 @@
 // section returns at the 168-hour edge, that a full page continues from its last document, and that only
 // the GM team may run them. The queries are the ones the web client runs (@gm/contracts).
 import { assertFails, assertSucceeds, type RulesTestContext, type RulesTestEnvironment } from '@firebase/rules-unit-testing';
-import { BOARD_SECTIONS, boardHistoryQuery, boardSectionQuery, viewerMaintenanceQuery, type BoardQuery } from '@gm/contracts';
+import { BOARD_SECTIONS, boardHistoryQuery, boardSectionQuery, viewerFinishedQuery, viewerLatestQuery, viewerMaintenanceQuery, viewerOpenQuery, type BoardQuery } from '@gm/contracts';
 import { MAINTENANCE_CATEGORY } from '@gm/domain';
 import { boardRecentCutoff } from '@gm/time';
 import firebase from 'firebase/compat/app';
@@ -47,9 +47,11 @@ beforeAll(async () => {
   await seed(
     env,
     new Map([
-      ['viewer_jobs/u03-seen', { request_id: 'u03-seen', category: 'assets_facilities', status: 'queued', created_at: at(NOW - HOUR) }],
-      ['viewer_jobs/u03-party', { request_id: 'u03-party', category: 'employee_activities', status: 'queued', created_at: at(NOW - HOUR) }],
-      ['viewer_jobs/u03-done', { request_id: 'u03-done', category: 'assets_facilities', status: 'completed', created_at: at(NOW - HOUR) }],
+      ['viewer_jobs/u03-seen', { request_id: 'u03-seen', category: 'assets_facilities', status: 'queued', created_at: at(NOW - HOUR), last_updated_at: at(NOW - HOUR) }],
+      ['viewer_jobs/u03-party', { request_id: 'u03-party', category: 'employee_activities', status: 'queued', created_at: at(NOW - 2 * HOUR), last_updated_at: at(NOW - 2 * HOUR) }],
+      ['viewer_jobs/u03-done', { request_id: 'u03-done', category: 'assets_facilities', status: 'completed', created_at: at(NOW - HOUR), completed_at: at(NOW - HOUR), last_updated_at: at(NOW - HOUR / 2) }],
+      ['viewer_jobs/u03-done-old', { request_id: 'u03-done-old', category: 'employee_activities', status: 'completed', created_at: at(NOW - 9 * WEEK), completed_at: at(NOW - 8 * WEEK), closed_at: at(NOW - 7 * WEEK), last_updated_at: at(NOW - 7 * WEEK) }],
+      ['viewer_jobs/u03-dropped', { request_id: 'u03-dropped', category: 'assets_facilities', status: 'cancelled', created_at: at(NOW - 9 * WEEK), cancelled_at: at(NOW - 6 * WEEK), last_updated_at: at(NOW - 6 * WEEK) }],
     ]),
   );
 });
@@ -92,6 +94,12 @@ describe('GM board queries on the emulator (U03)', () => {
 
   it.each(ACTIVE_SUBJECTS)('M03: %s reads the open maintenance jobs of viewer_jobs', async (subject) => {
     expect(idsOf(await run(dbOf(subject), viewerMaintenanceQuery()))).toEqual(['u03-seen']);
+  });
+
+  it.each(ACTIVE_SUBJECTS)('U07: %s reads the open jobs of every category, the finished ones and the latest updates of viewer_jobs', async (subject) => {
+    expect(idsOf(await run(dbOf(subject), viewerOpenQuery()))).toEqual(['u03-seen', 'u03-party']);
+    expect(idsOf(await run(dbOf(subject), viewerFinishedQuery()))).toEqual(['u03-done', 'u03-done-old']);
+    expect(idsOf(await run(dbOf(subject), viewerLatestQuery()))).toEqual(['u03-done', 'u03-seen', 'u03-party', 'u03-dropped', 'u03-done-old']);
   });
 
   it.each(ACTIVE_SUBJECTS.map((subject) => [subject, GM_SUBJECTS.includes(subject)] as const))('%s may run them: %s', async (subject, allowed) => {

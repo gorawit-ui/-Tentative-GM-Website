@@ -267,7 +267,6 @@ export async function refreshRequestNames(
   const teams = waitedPerson === undefined || record.is_confidential || context.peopleDirectory.teamLabels === undefined ? new Map<string, string>() : await context.peopleDirectory.teamLabels(transaction, [waitedPerson]);
   const gmStored = await transaction.get(`${GM_SUMMARIES_COLLECTION}/${requestId}`);
   const publicStored = record.is_confidential ? undefined : await transaction.get(`${PUBLIC_SUMMARIES_COLLECTION}/${requestId}`);
-  const viewerStored = await transaction.get(`${VIEWER_JOBS_COLLECTION}/${requestId}`);
   const projections = buildRequestProjections(requestId, record, {
     now: context.now,
     workCalendar: context.workCalendar,
@@ -280,7 +279,7 @@ export async function refreshRequestNames(
     transaction.set(`${REQUESTS_COLLECTION}/${requestId}`, projections.detail);
     wrote = true;
   }
-  // Only the labels move here; the stale flag stays the stale job's (U4).
+  // `viewer_jobs` names nobody (D-TP-68), so a name never changes it. Only the labels move here; the stale flag stays the stale job's (U4).
   const gm = gmStored === undefined ? projections.gm : { ...projections.gm, stale: gmStored.stale, stale_threshold_at: gmStored.stale_threshold_at };
   if (!same(gmStored, gm)) {
     transaction.set(`${GM_SUMMARIES_COLLECTION}/${requestId}`, gm);
@@ -288,10 +287,6 @@ export async function refreshRequestNames(
   }
   if (projections.public !== null && !same(publicStored, projections.public)) {
     transaction.set(`${PUBLIC_SUMMARIES_COLLECTION}/${requestId}`, projections.public);
-    wrote = true;
-  }
-  if (projections.viewer !== null && !same(viewerStored, projections.viewer)) {
-    transaction.set(`${VIEWER_JOBS_COLLECTION}/${requestId}`, projections.viewer);
     wrote = true;
   }
   return wrote;

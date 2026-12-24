@@ -230,7 +230,7 @@ export function toRequestDetailDocument(request: RequestRecord, context: Pick<Pr
 export function buildRequestProjections(requestId: string, request: RequestRecord, context: ProjectionContext): RequestProjections {
   return {
     public: toRequestSummaryDocument(requestId, request, context),
-    viewer: toViewerJobDocument(requestId, request, context),
+    viewer: toViewerJobDocument(requestId, request),
     gm: toGmRequestSummaryDocument(requestId, request, context),
     detail: toRequestDetailDocument(request, context),
     gmDetail: splitRequestRecord(request).gmDetail,

@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { expect, test, type Browser, type Locator, type Page, type TestInfo } from '@playwright/test';
 import { card, searchBox, seedJobs, type Job } from '../support/board';
 import { actor, type Actor } from '../support/commands';
-import { horizontalOverflow, keepLocal, signInToShell, smallTargets, watchErrors, type AccountKey } from '../support/app';
+import { account, horizontalOverflow, keepLocal, signInToShell, smallTargets, watchErrors, type AccountKey } from '../support/app';
 import { emulatorTarget, readDocument } from '../support/emulator';
 
 const OUT = process.env.U06_SCREENSHOTS_DIR;
@@ -332,7 +332,8 @@ test('everyone else: a summary when the title is for all, else the same words as
   await expect(theirs.getByRole('heading', { level: 1, name: open })).toBeVisible();
   await expect(part(theirs, 'summary')).toContainText('รายละเอียดของงานนี้จำกัดเฉพาะผู้มีสิทธิ์');
   await expect(part(theirs, 'summary')).toContainText('FAC16');
-  await expect(theirs.locator('main')).not.toContainText('เฉพาะผู้มีสิทธิ์อ่าน');
+  // D-TP-68: nor who has it, nor how urgent it is.
+  for (const hidden of ['เฉพาะผู้มีสิทธิ์อ่าน', account('gm').name, '7 days']) await expect(theirs.locator('main')).not.toContainText(hidden);
   for (const id of ['comments', 'history', 'related', 'actions']) await expect(part(theirs, id)).toHaveCount(0);
   await expectLayout(theirs);
   await shot(theirs, testInfo, '07-summary');

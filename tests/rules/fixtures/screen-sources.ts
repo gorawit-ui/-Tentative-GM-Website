@@ -30,12 +30,12 @@ const NON_GM_ACTIVE: readonly SubjectKey[] = ACTIVE_SUBJECTS.filter((key) => !GM
 
 export const SCREEN_SOURCES: readonly ScreenDataSources[] = [
   {
-    screen: 'บอร์ดสาธารณะ (UI-08 มุมมองสรุป)',
+    screen: 'บอร์ดสาธารณะ /jobs (UI-08 มุมมองสรุป, U07)',
     audience: ACTIVE_SUBJECTS,
     audienceLabel: 'ทุกบัญชีที่ใช้งานได้',
     firestore: [
-      { resource: 'viewer_jobs', operations: ['list'], use: 'TP04: การ์ดเฉพาะงานที่เปิดชื่อได้ (D-TP-35 `title`) แบบแบ่งหน้า (§6.11)' },
-      { resource: 'locations', operations: ['list'], use: 'ชื่อสถานที่บนการ์ดและ filter' },
+      { resource: 'viewer_jobs', operations: ['list'], use: 'เฉพาะงานที่เปิดชื่อได้ (D-TP-35 `title`): งานเปิดไม่เกิน 200 งานเสร็จทีละ 50 อ่านครั้งเดียว ไม่ใช่ listener; ไม่มีชื่อ PIC และ priority (D-TP-68)' },
+      { resource: 'locations', operations: ['list'], use: 'ชื่อสถานที่ในรายการและตัวกรอง' },
     ],
     api: ['TP04: จำนวนงานเปิดที่เห็นแค่จำนวน ต่อหมวด (GET /api/viewer/counts) — งานลับ/#HR & Payroll ไม่นับ'],
     questions: [],
@@ -97,6 +97,17 @@ export const SCREEN_SOURCES: readonly ScreenDataSources[] = [
       { resource: 'locations', operations: ['list'], use: 'ชื่อและลำดับสถานที่' },
     ],
     api: ['จำนวนงานเปิดที่เห็นแค่จำนวนของหมวดนี้ (GET /api/viewer/counts) — งานลับไม่อยู่ในรายการและไม่นับ'],
+    questions: [],
+  },
+  {
+    screen: 'หน้าแรกของคนนอกทีม GM (U07)',
+    audience: NON_GM_ACTIVE,
+    audienceLabel: 'ทุกบัญชีที่ใช้งานได้ นอกทีม GM',
+    firestore: [
+      { resource: 'viewer_jobs', operations: ['list'], use: 'งานเปิดที่เปิดชื่อได้ (ไม่เกิน 200) ใช้นับตามสถานที่/หมวดและค้นหา + 5 งานที่อัปเดตล่าสุด อ่านครั้งเดียว ไม่ใช่ listener' },
+      { resource: 'locations', operations: ['list'], use: 'ชื่อและลำดับสถานที่' },
+    ],
+    api: ['จำนวนงานเปิดที่เห็นแค่จำนวน ต่อหมวด (GET /api/viewer/counts) — งานลับ/#HR & Payroll ไม่อยู่ในตัวเลขใด'],
     questions: [],
   },
   {

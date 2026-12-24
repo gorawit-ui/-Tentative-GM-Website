@@ -23,3 +23,4 @@
 @import "./board.css" layer(components);
 @import "./maintenance.css" layer(components);
 @import "./job.css" layer(components);
+@import "./viewer.css" layer(components);
