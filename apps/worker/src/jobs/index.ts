@@ -1,6 +1,6 @@
 // The worker's job handlers by kind, shared by the entrypoint and the emulator tests (A03 auto-close,
 // A05 stale + presence reset, A10 display refresh, D-A10-2 release of a switched-off GM's requests,
-// M06 typed technicians, Y02 Trello cards;
+// M06 typed technicians, Y02–Y04 Trello cards;
 // B09 digest, B15 renewal… arrive with their tasks).
 import type { LifecycleDirectories } from '@gm/api/commands';
 import type { ScheduledWorkKind } from '@gm/domain';
@@ -10,6 +10,8 @@ import { displayRefreshJob } from './display-refresh';
 import { presenceResetJob } from './presence-reset';
 import { releaseAssignmentsJob } from './release-assignments';
 import { staleJob } from './stale';
+import { trelloCardJob } from './trello-card';
+import { trelloReconcileJob } from './trello-reconcile';
 import { trelloSyncJob, type TrelloSyncDeps } from './trello-sync';
 import { typedContactPurgeJob } from './typed-contact-purge';
 
@@ -22,6 +24,6 @@ export function workerJobHandlers(directories: LifecycleDirectories, trello?: Tr
     display_refresh: displayRefreshJob(directories),
     release_assignments: releaseAssignmentsJob(directories),
     typed_contact_purge: typedContactPurgeJob(),
-    ...(trello === undefined ? {} : { trello_sync: trelloSyncJob(trello, directories) }),
+    ...(trello === undefined ? {} : { trello_sync: trelloSyncJob(trello, directories), trello_card: trelloCardJob(trello, directories), trello_reconcile: trelloReconcileJob(trello) }),
   };
 }

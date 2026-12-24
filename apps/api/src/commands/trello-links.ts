@@ -62,7 +62,7 @@ export interface StoredCard {
   readonly seen?: SeenCard;
   /** The job's revision when `sent` was written. */
   readonly revision?: number;
-  /** What the webhook said was changed since the card was last read (`card` = it was moved or deleted): by whom, when. */
+  /** What the webhook said was changed since the card was last read (`card` = it was moved or deleted): by whom, when. Empty = to be looked at again, nobody is known to have changed it. */
   readonly touched?: Readonly<Partial<Record<TouchedField, StoredTouch>>>;
   /** Steps of the job that were done on this very card: it is not told of them. */
   readonly own_revisions?: readonly number[];
@@ -74,7 +74,8 @@ export interface StoredCard {
   readonly unmapped_members?: number;
 }
 
-export type TouchedField = CardField | 'card';
+/** `deleted` (Y04): Trello said the card was deleted, not only that it is not to be found. */
+export type TouchedField = CardField | 'card' | 'deleted';
 export interface StoredTouch {
   readonly at: Instant;
   readonly member_id?: string;
@@ -163,7 +164,7 @@ export function linkNewJob(transaction: Pick<CommandTransaction, 'set'>, request
   transaction.set(trelloSyncJobPath(requestId), trelloSyncJobDocument(requestId, now));
 }
 
-/** D-TP-52: a GM lets a confidential job have a card on one more board. Changes nothing of the job itself. */
+/** D-TP-52: a GM lets a confidential job have a card on one more board, or (Y04) any job a new one for a card that is gone. Changes nothing of the job itself. */
 export async function runAllowCardBoard(
   transaction: RecordTransaction & Pick<CommandTransaction, 'listAll'>,
   payload: { readonly request_id: string; readonly board_id: string },
@@ -179,11 +180,13 @@ export async function runAllowCardBoard(
   const stored = await transaction.get(trelloLinkPath(requestId));
   const link = trelloLinkOf(stored);
   const result = { result: { request_id: requestId, request_number: record.request_number, revision: record.revision, status: record.status }, outboxIds: [] };
-  if (Object.hasOwn(link.allowed, boardId)) return result;
+  const { [boardId]: there, ...others } = link.cards;
+  if (Object.hasOwn(link.allowed, boardId) && there?.state !== 'lost') return result;
   const { blocked } = planJobCards(jobCardsInput(record, link), await allBoards(transaction));
-  // Only the board the job waits for: the page may show a second owner who is not on it any more.
-  if (!syncsToTrello(record) || !blocked.some((one) => one.boardId === boardId && one.reason === 'NEEDS_CONFIRMATION')) throw new CommandRejected('CARD_BOARD_NOT_ASKED', 'This job does not wait for that board');
-  transaction.set(trelloLinkPath(requestId), { created_at: now, ...stored, request_id: requestId, updated_at: now, cards: link.cards, allowed: { ...link.allowed, [boardId]: { by_id: actor.personId, at: now } } });
+  // Only the board the job waits for: the page may show a second owner who is not on it any more. Y04: also one whose card
+  // was deleted or taken elsewhere, for a new one; the old one stays this job's (`trello_cards`), wherever it is.
+  if (!syncsToTrello(record) || !blocked.some((one) => one.boardId === boardId && (one.reason === 'NEEDS_CONFIRMATION' || one.reason === 'CARD_LOST'))) throw new CommandRejected('CARD_BOARD_NOT_ASKED', 'This job does not wait for that board');
+  transaction.set(trelloLinkPath(requestId), { created_at: now, ...stored, request_id: requestId, updated_at: now, cards: there?.state === 'lost' ? others : link.cards, allowed: { ...link.allowed, [boardId]: { by_id: actor.personId, at: now } } });
   transaction.set(trelloSyncJobPath(requestId), trelloSyncJobDocument(requestId, now));
   return result;
 }

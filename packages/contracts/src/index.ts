@@ -156,6 +156,7 @@ export type {
   AdminPendingGrantView,
   AdminTrelloPersonView,
   AdminTrelloAttentionView,
+  AdminUnclassifiedCardView,
   AdminTrelloView,
   AdminTickView,
 } from './admin-views';

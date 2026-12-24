@@ -423,6 +423,7 @@ export {
   type IncomingStep,
   type SeenCard,
 } from './trello-incoming';
+export { SECRET_FROM_TRELLO, cardChanged, cardPlace, movedCard, newCard, takenCard, type CardPlace, type JobReading, type NewCard } from './trello-intake';
 export { DEFAULT_FEATURES, REPAIR_INTAKE_ADMIN_SECTIONS, REPAIR_INTAKE_AREAS, parseFeatureFlag, parseTrelloSync, parseTrelloWebhook, type FeatureFlags } from './features';
 export {
   MAX_BOARD_NAME_CHARS,

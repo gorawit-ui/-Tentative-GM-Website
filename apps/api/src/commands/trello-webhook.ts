@@ -3,12 +3,15 @@
 // `trello_sync` job, which reads the card as it is then. Events may therefore come late, twice or out of order.
 //   - Whoever calls must have signed the body with the app's secret; that is checked before anything is parsed.
 //   - An action counts once (`integration_inbox/trello-{action}`, IDs only, deleted by TTL).
-//   - A card OSS does not know, a comment, a list, a due date, or a label nobody matched: nothing is stored.
+//   - A comment, a list, a due date, or a label nobody matched: nothing is stored.
+//   - Of a card OSS does not know only its ID, and only when it may be a job now (Y04): it got a category or a topic, was
+//     copied or moved here, or already waits for somebody to put its labels right. The worker looks at it (`trello_card`).
 // How Trello words its actions is known here and nowhere else; it is checked against the real one at Y05 (FU-79).
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { isTrelloId, labelField } from '@gm/domain';
 import type { Instant } from '@gm/time';
 import { COMMAND_RETENTION_MS } from './execute-command';
+import { trelloCardJobDocument, trelloCardJobPath, trelloUnclassifiedPath } from './trello-intake';
 import { TRELLO_BOARDS, labelAlertsOf, trelloCardPath, trelloLinkOf, trelloLinkPath, trelloSyncJobDocument, trelloSyncJobPath, type LabelAlert, type StoredTouch, type TouchedField } from './trello-links';
 import type { CommandStore } from './transaction-port';
 
@@ -32,7 +35,7 @@ export interface TrelloActionFacts {
   readonly at: Instant | undefined;
   readonly memberId?: string;
   readonly boardId: string;
-  readonly what: { readonly kind: 'card'; readonly cardId: string; readonly fields: readonly TouchedField[]; readonly labelId?: string } | { readonly kind: 'label'; readonly labelId: string; readonly alert: LabelAlert };
+  readonly what: { readonly kind: 'card'; readonly cardId: string; readonly fields: readonly TouchedField[]; readonly labelId?: string; /** It came to this board as it is, labels and all. */ readonly arrived?: true } | { readonly kind: 'label'; readonly labelId: string; readonly alert: LabelAlert };
 }
 
 type Json = Readonly<Record<string, unknown>>;
@@ -60,9 +63,12 @@ export function readTrelloAction(body: unknown): TrelloActionFacts | undefined {
     case 'removeMemberFromCard':
       return card(['members']);
     case 'deleteCard':
+      return card(['card', 'deleted']);
     case 'moveCardFromBoard':
-    case 'moveCardToBoard':
       return card(['card']);
+    case 'moveCardToBoard':
+    case 'copyCard':
+      return cardId === undefined ? undefined : { ...facts, what: { kind: 'card', cardId, fields: ['card'], arrived: true } };
     case 'updateLabel':
       // Another colour changes nothing for OSS.
       return labelId === undefined || !Object.hasOwn(object(data.old), 'name') ? undefined : { ...facts, what: { kind: 'label', labelId, alert: 'changed' } };
@@ -73,7 +79,7 @@ export function readTrelloAction(body: unknown): TrelloActionFacts | undefined {
   }
 }
 
-export type TrelloActionResult = 'marked' | 'label' | 'repeated' | 'ignored';
+export type TrelloActionResult = 'marked' | 'new_card' | 'label' | 'repeated' | 'ignored';
 
 export async function receiveTrelloAction(store: CommandStore, action: TrelloActionFacts, now: Instant): Promise<TrelloActionResult> {
   const { actionId, boardId, what } = action;
@@ -94,13 +100,20 @@ export async function receiveTrelloAction(store: CommandStore, action: TrelloAct
       return 'label';
     }
 
-    const { cardId, labelId } = what;
+    const { cardId, labelId, arrived } = what;
     const code = labelId === undefined ? undefined : codeOf(labelId);
     const field = code === undefined ? undefined : labelField(code);
     const fields = labelId === undefined ? what.fields : field === undefined ? [] : [field];
     if (fields.length === 0) return 'ignored';
     const requestId = (await transaction.get(trelloCardPath(cardId)))?.request_id;
-    if (typeof requestId !== 'string') return 'ignored';
+    if (typeof requestId !== 'string') {
+      if (board === undefined || board.active === false) return 'ignored';
+      const matters = arrived === true || fields.some((one) => one === 'category' || one === 'topic') || (await transaction.get(trelloUnclassifiedPath(cardId))) !== undefined;
+      if (!matters) return 'ignored';
+      transaction.set(trelloCardJobPath(cardId), trelloCardJobDocument(cardId, now));
+      noted();
+      return 'new_card';
+    }
     const stored = await transaction.get(trelloLinkPath(requestId));
     const { cards } = trelloLinkOf(stored);
     const [on, entry] = Object.entries(cards).find(([, one]) => one.card_id === cardId) ?? [];

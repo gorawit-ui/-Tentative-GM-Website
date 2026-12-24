@@ -105,7 +105,7 @@ async function act(who: string, type: string, id: string, payload: Record<string
 function worker(): WorkerDeps {
   const store = adminWorkerStore(harness.db, { maxAttempts: TEST_MAX_ATTEMPTS });
   const directories = { peopleDirectory: transactionPeopleDirectory(), routingDirectory: transactionRoutingDirectory({ trelloSync: true }) };
-  return { store, adapter: disabledAdapter(), now: () => now, newLeaseId: () => randomUUID(), log: consoleWorkerLogger, jobHandlers: workerJobHandlers(directories, { store, client: trello.client, webBaseUrl: 'https://gm-dev.example.test', now: () => now }) };
+  return { store, adapter: disabledAdapter(), now: () => now, newLeaseId: () => randomUUID(), log: consoleWorkerLogger, jobHandlers: workerJobHandlers(directories, { store, client: trello.client, webBaseUrl: 'https://gm-dev.example.test', now: () => now, environment: 'dev' }) };
 }
 const jobPath = (id: string) => `scheduled_work/trello_sync-${id}`;
 const sync = (id: string): Promise<JobResult> => runJob(worker(), `trello_sync-${id}`);
@@ -519,13 +519,14 @@ describe('Trello or the worker fails on the way', () => {
     expect(await record(id)).toMatchObject({ revision, status: 'completed', related_person_ids: [STAFF] });
     expect(cardsOf(id).map(({ complete }) => complete)).toEqual([true, true]);
   });
-  it('deleted or moved: noted at once, the job stays as it is (Y04 settles it)', async () => {
+  it('deleted: the job is cancelled at once, nothing is deleted in OSS (Y04, Trello-Pivot §3)', async () => {
     const { id, card } = await made();
     trello.personDeletes(card.cardId);
     expect((await webhook(said({ type: 'deleteCard', data: { board: { id: BOARD_1 }, card: { id: card.cardId } } }))).body).toEqual({ result: 'marked' });
     expect(await sync(id)).toBe('done');
-    expect((await page(id)).gm?.trello?.cards).toEqual([{ board_id: BOARD_1, board_name: 'บอร์ดหนึ่ง', state: 'lost' }]);
-    expect(await record(id)).toMatchObject({ status: 'queued' });
+    expect((await page(id)).gm?.trello?.cards).toEqual([]);
+    expect(await link(id)).toMatchObject({ cards: { [BOARD_1]: { state: 'lost' } } });
+    expect(await record(id)).toMatchObject({ status: 'cancelled' });
   });
 });
 

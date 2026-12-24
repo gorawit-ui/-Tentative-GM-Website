@@ -33,7 +33,7 @@ export function eventWords(event: JobEventView): string {
   const names = people.join(', ');
   switch (event.kind) {
     case 'request_created':
-      return `เปิดงาน${to === undefined ? '' : ` ผู้รับผิดชอบคือ ${to}`}`;
+      return `${event.from_trello === true ? 'การ์ดเข้ามาเป็นงาน' : 'เปิดงาน'}${to === undefined ? '' : ` ผู้รับผิดชอบคือ ${to}`}`;
     case 'accepted':
       return from === undefined || from === to ? 'รับงาน' : `รับงานแทน ${from}`;
     case 'assigned':

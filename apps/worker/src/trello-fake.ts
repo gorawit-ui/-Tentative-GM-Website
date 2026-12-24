@@ -138,7 +138,12 @@ export function fakeTrello(options: { readonly boards: readonly FakeTrelloBoard[
       return card;
     },
     personEdits: (cardId, change) => {
-      const card = put({ ...there(cardId), ...change });
+      const before = there(cardId);
+      // Moved: Trello keeps of its labels and members what the other board has too.
+      const elsewhere = change.boardId !== undefined && change.boardId !== before.boardId;
+      const board = !elsewhere ? undefined : boards.get(change.boardId);
+      const moved = !elsewhere ? {} : { listId: board?.listIds[0] ?? '', labelIds: before.labelIds.filter((id) => board?.labelIds.includes(id) === true), memberIds: before.memberIds.filter((id) => board?.memberIds.includes(id) === true) };
+      const card = put({ ...before, ...moved, ...change });
       record({ kind: 'updated', cardId, by: 'person' });
       return card;
     },

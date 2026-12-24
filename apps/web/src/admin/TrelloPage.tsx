@@ -5,8 +5,9 @@ import { useCallback, useState } from 'react';
 import { Link } from 'react-router';
 import type { AdminPendingGrantView, AdminTrelloBoardView, AdminTrelloPersonView, AdminTrelloView } from '@gm/contracts';
 import { LABEL_MASTER } from '@gm/domain';
+import { formatThaiDateTime } from '@gm/time';
 import { Toast, type ToastMessage } from '../components/Toast';
-import { trelloWaits } from '../job/trello-waits';
+import { PROBLEMS, trelloWaits } from '../job/trello-waits';
 import { requestPath } from '../routes';
 import { adminCommand, adminErrorText, getTrello } from './api';
 import { ActiveBadge, AdminHead, ConfirmDialog, LoadFailed, Loading, useAdminData, useWide } from './common';
@@ -214,6 +215,29 @@ function Registry({ registry, reload }: { readonly registry: AdminTrelloView; re
           </ul>
         )}
         {registry.attention_more && <p className="gm-notice gm-notice--warning">มีมากกว่าที่แสดงในครั้งเดียว แก้รายการข้างบนแล้วที่เหลือจะขึ้นมา</p>}
+      </section>
+
+      <section className="gm-admin-stack" aria-labelledby="trello-unclassified">
+        <h2 id="trello-unclassified">การ์ดที่ยังไม่ระบุประเภท</h2>
+        <p className="gm-admin-muted">การ์ดที่ติดหมวดหรือหัวข้อแล้ว แต่ label ขัดกันจนระบบไม่รู้ว่าเป็นงานอะไร จึงยังไม่เป็นงาน แก้บน Trello แล้วการ์ดจะเข้ามาเป็นงานเอง</p>
+        {registry.unclassified.length === 0 ? (
+          <p>ไม่มีการ์ดที่ต้องแก้</p>
+        ) : (
+          <ul className="gm-admin-cards">
+            {registry.unclassified.map((card) => (
+              <li key={card.card_id} className="gm-admin-card" data-testid="card-unclassified">
+                <div className="gm-admin-card-head">
+                  <strong>{card.title ?? (card.is_confidential ? 'การ์ดลับ (ไม่แสดงชื่อ)' : 'การ์ดที่ไม่มีชื่อ')}</strong>
+                </div>
+                <p className="gm-admin-muted">{`บอร์ด ${card.board_name} พบเมื่อ ${formatThaiDateTime(card.found_at)}`}</p>
+                {card.problems.map((problem) => (
+                  <p key={problem}>{PROBLEMS[problem]}</p>
+                ))}
+              </li>
+            ))}
+          </ul>
+        )}
+        {registry.unclassified_more && <p className="gm-notice gm-notice--warning">มีมากกว่าที่แสดงในครั้งเดียว แก้รายการข้างบนแล้วที่เหลือจะขึ้นมา</p>}
       </section>
 
       <section className="gm-admin-stack" aria-labelledby="trello-pending">

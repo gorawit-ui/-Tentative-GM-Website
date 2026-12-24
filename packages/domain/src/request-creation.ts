@@ -115,7 +115,8 @@ export type CreateRequestCommand =
 /** Domain result of a valid create command; persistence (A01) maps it to Firestore fields. */
 export interface RequestDraft {
   readonly type: RequestType;
-  readonly source: 'web';
+  /** `trello` (Y04): from a card the team made there. */
+  readonly source: 'web' | 'trello';
   readonly origin: RequestOrigin;
   readonly createdById: string;
   /** The real requester's person ID; absent for gm_task and text-name on-behalf requests. */

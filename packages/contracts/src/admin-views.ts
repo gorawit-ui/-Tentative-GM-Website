@@ -1,6 +1,6 @@
 // A11 — what the Admin API answers (`GET /api/admin/places|calendar|health`), shared by the API and the
 // Admin pages. Counts and codes only on the health page: never who a notice was for (FU-25).
-import type { Priority, TopicCode } from '@gm/domain';
+import type { CardProblem, Priority, TopicCode } from '@gm/domain';
 import type { Instant } from '@gm/time';
 import type { CardWaitsView } from './job-page';
 import type { SlaTargetDocument } from './sla';
@@ -103,6 +103,17 @@ export interface AdminTrelloAttentionView {
   readonly cards: readonly ({ readonly board_name: string } & CardWaitsView)[];
 }
 
+/** Y04 (D-TP-5): a card that is no job yet, as nobody can read its labels. */
+export interface AdminUnclassifiedCardView {
+  readonly card_id: string;
+  readonly board_name: string;
+  /** Absent of a card with `ลับ` on it, or without a name. */
+  readonly title?: string;
+  readonly is_confidential: boolean;
+  readonly problems: readonly CardProblem[];
+  readonly found_at: Instant;
+}
+
 /** The GM team, whoever is bound to a Trello member, and the boards' owners. */
 export interface AdminTrelloPersonView {
   readonly person_id: string;
@@ -129,4 +140,6 @@ export interface AdminTrelloView {
   readonly pending_more: boolean;
   readonly attention: readonly AdminTrelloAttentionView[];
   readonly attention_more: boolean;
+  readonly unclassified: readonly AdminUnclassifiedCardView[];
+  readonly unclassified_more: boolean;
 }

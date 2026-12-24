@@ -11,8 +11,10 @@ import {
   DEFAULT_PRIORITY,
   LifecycleRejected,
   RequestRejected,
+  SECRET_FROM_TRELLO,
   afterStep,
   fieldsChangedBy,
+  isOpenStatus,
   nextIncoming,
   type Actor,
   type CardContext,
@@ -27,12 +29,11 @@ import type { Instant } from '@gm/time';
 import { CommandRejected, type RoutingDirectory } from './execute-command';
 import { releaseAssignmentOf, runLifecycleCommand } from './lifecycle';
 import { advanced, gmHistoryPath, historyPath, loadRequest, persistChange, type LifecycleDirectories, type Loaded, type Persisted, type RecordTransaction, type RequestChange } from './request-change';
-import { allBoards, syncsToTrello, trelloLinkOf, trelloLinkPath } from './trello-links';
+import { allBoards, needsAttention, syncsToTrello, trelloLinkOf, trelloLinkPath } from './trello-links';
+import { MAX_INCOMING_TITLE_CHARS } from './trello-intake';
 import type { CommandTransaction } from './transaction-port';
 import { runWaitingCommand } from './waiting';
 
-/** Longer than any title a person would write; Trello takes thousands of characters. */
-export const MAX_INCOMING_TITLE_CHARS = 500;
 /** Steps of the job looked back through for when OSS last changed a label. */
 const MAX_LOOKED_BACK = 50;
 
@@ -50,7 +51,7 @@ export interface IncomingInput {
 export type IncomingOutcome = { readonly kind: 'none' | 'taken' } | { readonly kind: 'refused'; readonly boardId: string; readonly field: CardField; readonly code: string };
 
 const SYSTEM: Actor = { personId: 'system', role: 'gm_admin' };
-const NOTE = { confidential: 'ติดลับจาก Trello', completed: 'ปิดจาก Trello', cancelled: 'archive ใน Trello', unticked: 'เอาเครื่องหมายเสร็จออกใน Trello', unarchived: 'นำการ์ดออกจาก archive ใน Trello' } as const;
+const NOTE = { confidential: SECRET_FROM_TRELLO, completed: 'ปิดจาก Trello', cancelled: 'archive ใน Trello', deleted: 'ลบการ์ดใน Trello', unticked: 'เอาเครื่องหมายเสร็จออกใน Trello', unarchived: 'นำการ์ดออกจาก archive ใน Trello' } as const;
 
 const jobOf = (record: RequestRecord): IncomingJob => ({
   title: record.summary_title,
@@ -97,7 +98,7 @@ export async function takeIncoming(transaction: RecordTransaction & Pick<Command
     if (board === undefined || entry?.state !== 'live' || entry.card_id !== card.cardId || entry.sent === undefined || entry.seen === undefined) return [];
     const touched: Partial<Record<CardField, CardTouch>> = {};
     for (const [field, touch] of Object.entries(entry.touched ?? {})) {
-      if (field !== 'card') touched[field as CardField] = { at: touch.at, personId: touch.member_id === undefined ? undefined : directory[touch.member_id]?.personId };
+      if (field !== 'card' && field !== 'deleted') touched[field as CardField] = { at: touch.at, personId: touch.member_id === undefined ? undefined : directory[touch.member_id]?.personId };
     }
     return [{ main: entry.main, card, context: { board, directory }, sent: entry.sent, seen: entry.seen, touched, revision: entry.revision ?? 0 }];
   });
@@ -126,6 +127,23 @@ export async function takeIncoming(transaction: RecordTransaction & Pick<Command
   }
 }
 
+/**
+ * Y04 (Trello-Pivot §3: deleted on one side = closed on the other, never deleted): Trello said somebody deleted the
+ * card of the job's main owner. The job is cancelled, whole and to be opened again; its card is gone.
+ */
+export async function cancelDeleted(transaction: RecordTransaction, input: { readonly requestId: string; readonly boardId: string; readonly personId?: string | undefined; readonly now: Instant }, directories: LifecycleDirectories): Promise<void> {
+  const { requestId, boardId, personId, now } = input;
+  const loaded = await loadRequest(transaction, requestId);
+  const stored = await transaction.get(trelloLinkPath(requestId));
+  const link = trelloLinkOf(stored);
+  const entry = link.cards[boardId];
+  if (loaded === undefined || entry === undefined) return;
+  if (isOpenStatus(loaded.record.status)) await run(transaction, loaded, { boardId, action: { type: 'cancel_request' }, fields: [], about: 'archived' }, now, { ...directories, routingDirectory: fromTrello(directories.routingDirectory, personId) }, NOTE.deleted);
+  const { touched: _touched, ...rest } = entry;
+  const cards = { ...link.cards, [boardId]: { ...rest, state: 'lost' as const } };
+  transaction.set(trelloLinkPath(requestId), { ...stored, updated_at: now, cards, attention: needsAttention(cards) });
+}
+
 const fromTrello = (directory: RoutingDirectory, personId: string | undefined): RoutingDirectory => ({
   ...directory,
   load: async (transaction) => ({ ...(await directory.load(transaction)), fromTrello: personId === undefined ? {} : { personId } }),
@@ -134,7 +152,7 @@ const fromTrello = (directory: RoutingDirectory, personId: string | undefined): 
 const revisionOf = ({ result }: Persisted): number => Number(result.revision);
 
 /** The job's revision after the step. */
-async function run(transaction: RecordTransaction, loaded: Loaded, { action }: IncomingStep, now: Instant, directories: LifecycleDirectories): Promise<number> {
+async function run(transaction: RecordTransaction, loaded: Loaded, { action }: IncomingStep, now: Instant, directories: LifecycleDirectories, cancelledBecause: string = NOTE.cancelled): Promise<number> {
   const { requestId, record } = loaded;
   const common = { request_id: requestId, expected_revision: record.revision };
   const context = { actor: SYSTEM, now, ...directories };
@@ -203,7 +221,7 @@ async function run(transaction: RecordTransaction, loaded: Loaded, { action }: I
     case 'complete_request':
       return lifecycle('complete_request', { resolution_summary: NOTE.completed });
     case 'cancel_request':
-      return lifecycle('cancel_request', { reason: NOTE.cancelled });
+      return lifecycle('cancel_request', { reason: cancelledBecause });
     case 'reopen_request':
       return lifecycle('reopen_request', { reason: action.from === 'complete' ? NOTE.unticked : NOTE.unarchived });
   }

@@ -9,19 +9,21 @@
 //   - A comment is marked before it is sent and told at most once; a step is never told twice.
 //   - Trello is only called between transactions. What it refuses or cannot do ends this job, which the tick tries
 //     again within bounds; the request itself is never touched. No card is ever deleted.
-import { gmHistoryPath, historyPath, allBoards, cardWaits, jobCardsInput, loadRequest, needsAttention, syncsToTrello, takeIncoming, trelloCardPath, trelloLinkOf, trelloLinkPath, type IncomingOutcome, type LifecycleDirectories, type StoredCard, type TrelloLink } from '@gm/api/commands';
+import { MAX_BOARDS, cancelDeleted, gmHistoryPath, historyPath, allBoards, cardWaits, jobCardsInput, loadRequest, needsAttention, syncsToTrello, takeIncoming, trelloCardPath, trelloLinkOf, trelloLinkPath, type IncomingOutcome, type LifecycleDirectories, type StoredCard, type TrelloLink } from '@gm/api/commands';
 import { repairDetailsOf, type RequestRecord } from '@gm/contracts';
 import {
   JOB_LEASE_MS,
   REPAIR_TOPIC,
   DEFAULT_PRIORITY,
   cardFor,
+  cardPlace,
   cardProblems,
   cardSync,
   eventComment,
   isOpenStatus,
   linkedRequestId,
   mentionedOwners,
+  movedCard,
   planJobCards,
   rememberCard,
   repairDetailsComment,
@@ -32,6 +34,8 @@ import {
   type CardContext,
   type CardJob,
   type CommentEvent,
+  type DeploymentEnvironment,
+  type JobOutcome,
   type PlannedCard,
   type TrelloBoardFacts,
 } from '@gm/domain';
@@ -40,12 +44,15 @@ import { requestLink } from '../messages';
 import { JobFailed, type JobContext, type JobHandler } from '../scheduled-work';
 import type { StoredData, WorkerStore, WorkerTransaction } from '../store';
 import { MAX_TRELLO_PAGE, type TrelloAnswer, type TrelloCard, type TrelloClient, type TrelloFailure } from '../trello';
+import { isGmNow, membersOf } from './trello-people';
 
 export interface TrelloSyncDeps {
   readonly store: WorkerStore;
   readonly client: TrelloClient;
   readonly webBaseUrl: string;
   readonly now: () => Instant;
+  /** Y04: decides the number of a job made from a card (GM- / DEV-). */
+  readonly environment: DeploymentEnvironment;
 }
 
 /** Steps told in one run at most, the latest ones: a card is for following the job, not its archive. */
@@ -58,10 +65,11 @@ const UNKNOWN_GM = 'ทีม GM';
 const UNKNOWN_MEMBER = 'สมาชิกบน Trello';
 /** Steps taken from the cards in one run; far more than there are things to change on a card. */
 const MAX_INCOMING_STEPS = 30;
-const GM_ROLES: readonly unknown[] = ['gm_staff', 'gm_admin'];
 
 /** The job changed while this ran: the newer sync job does the rest. */
 class Overtaken extends Error {}
+/** Y04: a card is on another board now; everything is planned again from there. */
+class Moved extends Error {}
 
 interface Loaded {
   readonly record: RequestRecord;
@@ -115,19 +123,9 @@ export function trelloSyncJob(deps: TrelloSyncDeps, directories: LifecycleDirect
       }
       return { record, link, boards, directory, gmPersonIds };
     };
-    const isGmNow = (person: StoredData | undefined) => person?.active === true && GM_ROLES.includes(person.role);
 
     /** Whoever is on the cards or touched them, and is bound to a person. */
-    const membersOf = (memberIds: readonly string[]) =>
-      store.runTransaction(async (transaction) => {
-        const directory: Record<string, { personId: string; isGm: boolean }> = {};
-        if (transaction.list === undefined) throw new Error('this store cannot look members up');
-        for (const memberId of new Set(memberIds)) {
-          const [row] = await transaction.list('people', 'trello_member_id', memberId, 1);
-          if (row !== undefined) directory[memberId] = { personId: row.id, isGm: isGmNow(row.data) };
-        }
-        return directory;
-      });
+    const peopleOf = (memberIds: readonly string[]) => store.runTransaction((transaction) => membersOf(transaction, memberIds));
 
     const write = (transaction: WorkerTransaction, stored: StoredData | undefined, boardId: string, card: StoredCard | undefined) => {
       const { [boardId]: _before, ...others } = trelloLinkOf(stored).cards;
@@ -203,9 +201,30 @@ export function trelloSyncJob(deps: TrelloSyncDeps, directories: LifecycleDirect
     async function look(boardId: string, entry: StoredCard): Promise<TrelloCard | undefined> {
       const read = await client.getCard(entry.card_id!);
       if (!read.ok && read.kind !== 'not_found') return fail(read);
-      // Moved to another board, its labels mean something else.
-      if (read.ok && read.value.boardId === boardId) return read.value;
-      await lost(boardId);
+      const card = read.ok ? read.value : undefined;
+      if (card?.boardId === boardId) return card;
+      const moved = await checked(async (transaction) => {
+        const stored = await transaction.get(trelloLinkPath(requestId));
+        const { cards, chosen } = trelloLinkOf(stored);
+        const { [boardId]: latest, ...others } = cards;
+        const boards = await allBoards(transaction);
+        if (latest?.card_id !== entry.card_id || card === undefined || cardPlace({ boardId, main: entry.main, otherBoardIds: Object.keys(others) }, card, boards) !== 'moved') return false;
+        const loaded = await loadRequest(transaction, requestId);
+        const directory = await membersOf(transaction, card.memberIds);
+        // The job goes with its card (D-TP-30): that is where the team put it.
+        const assigneeId = loaded?.record.assignee_id;
+        const next = { ...stored, cards: others, chosen: { ...chosen, board_id: card.boardId, assignee_id: assigneeId } };
+        if (assigneeId === undefined) delete (next.chosen as { assignee_id?: string | undefined }).assignee_id;
+        write(transaction, next, card.boardId, { ...latest!, ...movedCard(latest!, card, { board: boards.find((one) => one.boardId === card.boardId)!, directory }), touched: latest!.touched ?? {} });
+        return true;
+      });
+      if (moved) throw new Moved();
+      // Deleted, for sure: Trello said so. Merely not to be found may be a board out of reach, and changes no job.
+      const deleted = card === undefined ? entry.touched?.deleted : undefined;
+      if (deleted !== undefined && entry.main) {
+        const by = deleted.member_id === undefined ? undefined : (await peopleOf([deleted.member_id]))[deleted.member_id]?.personId;
+        await checked((transaction) => cancelDeleted(transaction, { requestId, boardId, personId: by, now: now() }, directories));
+      } else await lost(boardId);
       return undefined;
     }
 
@@ -374,7 +393,7 @@ export function trelloSyncJob(deps: TrelloSyncDeps, directories: LifecycleDirect
       await save(boardId, ({ touched: _touched, problems: _problems, conflicts: _conflicts, unmapped_members: _unmapped, own_revisions: _own, ...card } = entry) => ({ ...card, state: 'retired', main: false, sent: { ...(card.sent ?? sentCard(job)), archived: true } }));
     }
 
-    try {
+    async function round(): Promise<JobOutcome> {
       const first = await checked(load);
       if (first === undefined) return { kind: 'superseded' };
       const active = (boardId: string) => first.boards.some((board) => board.boardId === boardId && board.active);
@@ -411,7 +430,7 @@ export function trelloSyncJob(deps: TrelloSyncDeps, directories: LifecycleDirect
           const card = await look(boardId, entry);
           if (card !== undefined) read.set(boardId, { card, touched: entry.touched });
         }
-        members = await membersOf([...read.values()].flatMap(({ card, touched }) => [...card.memberIds, ...Object.values(touched ?? {}).flatMap(({ member_id: id }) => (id === undefined ? [] : [id]))]));
+        members = await peopleOf([...read.values()].flatMap(({ card, touched }) => [...card.memberIds, ...Object.values(touched ?? {}).flatMap(({ member_id: id }) => (id === undefined ? [] : [id]))]));
         const gmPersonIds = [...loaded.gmPersonIds, ...Object.values(members).flatMap(({ personId, isGm }) => (isGm ? [personId] : []))];
         refusals = await takeIn(read, { ...loaded.directory, ...members }, gmPersonIds);
         loaded = (await checked(load)) ?? loaded;
@@ -433,9 +452,18 @@ export function trelloSyncJob(deps: TrelloSyncDeps, directories: LifecycleDirect
       for (const planned of plan.cards) await askForDetails(planned, after);
       for (const boardId of plan.retire) await retire(boardId, link.cards[boardId]!, jobOn(record, []));
       return { kind: 'done' };
-    } catch (error) {
-      if (error instanceof Overtaken) return { kind: 'superseded' };
-      throw error;
+    }
+
+    for (let moves = 0; ; moves += 1) {
+      try {
+        return await round();
+      } catch (error) {
+        if (error instanceof Overtaken) return { kind: 'superseded' };
+        // Moved again while this ran: the next try finds it.
+        if (error instanceof Moved && moves < MAX_BOARDS) continue;
+        if (error instanceof Moved) throw new JobFailed('TRELLO_CARD_MOVING');
+        throw error;
+      }
     }
   };
 }

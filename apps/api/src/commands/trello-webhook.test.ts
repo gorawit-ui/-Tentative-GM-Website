@@ -25,7 +25,10 @@ describe('readTrelloAction', () => {
       expect(readTrelloAction(action('updateCard', { old: { [old]: 'x', pos: 1 } }))).toEqual({ ...facts, what: { kind: 'card', cardId: ids.card, fields: [field] } });
     }
     for (const type of ['addMemberToCard', 'removeMemberFromCard']) expect(readTrelloAction(action(type))).toMatchObject({ what: { fields: ['members'] } });
-    for (const type of ['deleteCard', 'moveCardFromBoard', 'moveCardToBoard']) expect(readTrelloAction(action(type))).toMatchObject({ what: { fields: ['card'] } });
+    expect(readTrelloAction(action('moveCardFromBoard'))).toEqual({ ...facts, what: { kind: 'card', cardId: ids.card, fields: ['card'] } });
+    // Y04: these come with their labels; and only this one says for sure that a card is deleted.
+    for (const type of ['moveCardToBoard', 'copyCard']) expect(readTrelloAction(action(type))).toEqual({ ...facts, what: { kind: 'card', cardId: ids.card, fields: ['card'], arrived: true } });
+    expect(readTrelloAction(action('deleteCard'))).toEqual({ ...facts, what: { kind: 'card', cardId: ids.card, fields: ['card', 'deleted'] } });
     for (const type of ['addLabelToCard', 'removeLabelFromCard']) expect(readTrelloAction(action(type, { label: { id: ids.label } }))).toMatchObject({ what: { kind: 'card', cardId: ids.card, labelId: ids.label } });
   });
   it('a label of the board itself', () => {
@@ -39,6 +42,8 @@ describe('readTrelloAction', () => {
     ['a comment, also the bot’s own', action('commentCard', { text: '[OSS] x' })],
     ['a list or a due date', action('updateCard', { old: { idList: 'x', due: null } })],
     ['a key every object has', action('updateCard', { old: { constructor: 'x' } })],
+    ['a new card: its labels come after it', action('createCard')],
+    ['a copy of no card', action('copyCard', { card: { id: 'x' } })],
     ['no card', action('updateCard', { card: undefined, old: { name: 'x' } })],
     ['a card ID that is a path', action('updateCard', { card: { id: '../people/x' }, old: { name: 'x' } })],
     ['an action ID that is none', action('addMemberToCard', {}, { id: 'a/b' })],

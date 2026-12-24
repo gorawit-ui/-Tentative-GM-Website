@@ -38,6 +38,10 @@ export { intervalPath } from './waiting-state';
 export { OPEN_FOR_STALE, staleJobDocument, staleJobPath } from './stale-job';
 export { purgeTypedTechnician, technicianPurgeJobPath, type TechnicianPurge } from './technician-purge';
 export {
+  MAX_BOARDS,
+  TRELLO_BOARDS,
+  trelloSyncJobDocument,
+  trelloSyncJobPath,
   allBoards,
   jobCardsInput,
   syncsToTrello,
@@ -52,7 +56,8 @@ export {
   type StoredConflict,
   type TrelloLink,
 } from './trello-links';
-export { takeIncoming, type IncomingOutcome } from './trello-incoming';
+export { cancelDeleted, takeIncoming, type IncomingOutcome } from './trello-incoming';
+export { TRELLO_UNCLASSIFIED, takeCard, trelloCardJobDocument, trelloCardJobPath, trelloUnclassifiedPath, type TakeCardOutcome, type UnclassifiedCard } from './trello-intake';
 export { isSignedByTrello, readTrelloAction, receiveTrelloAction, trelloSignature, type TrelloWebhookConfig } from './trello-webhook';
 export { commandFingerprint } from './fingerprint';
 export { OUTBOX_HEADS_COLLECTION, STATUS_NOTICE_KINDS, WAITING_PARTY_NOTICE_KINDS, latestStatusRevision, outboxHeadAfter, outboxHeadKey } from './outbox';

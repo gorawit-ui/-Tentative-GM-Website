@@ -23,6 +23,7 @@ import type { ApiDeps } from '../endpoints/deps';
 import { aclFacts } from '../endpoints/requests';
 import { fromStored } from '../firestore/admin-store';
 import { COMPANY_CALENDAR_PATH, NOTIFICATION_SETTINGS_PATH } from './commands';
+import { TRELLO_UNCLASSIFIED, type UnclassifiedCard } from '../commands/trello-intake';
 import { MAX_BOARDS, TRELLO_BOARDS, TRELLO_LINKS, boardFactsOf, cardWaits, labelAlertsOf, trelloLinkOf } from '../commands/trello-links';
 
 /** Upper bounds of one page's reads (D-S10-4 spirit: no unbounded collection read). */
@@ -178,17 +179,20 @@ export const MAX_MEMBER_BINDINGS = 200;
 export const MAX_CONFIDENTIAL_LOOKED_AT = 200;
 /** Y03: jobs whose cards wait for people, the ones shown at once. */
 export const MAX_ATTENTION_JOBS = 50;
+/** Y04: cards whose labels nobody can read, the ones shown at once, the oldest first. */
+export const MAX_UNCLASSIFIED_CARDS = 50;
 const GM_ROLES = ROLES.filter((role) => role === 'gm_staff' || role === 'gm_admin');
 
 /** TP05/U09: the boards with their label maps, the people a Trello member can be, and who waits for a grant. */
 export async function readTrelloRegistry(api: Pick<ApiDeps, 'db'>): Promise<AdminTrelloView> {
   const { db } = api;
-  const [boards, team, bound, confidential, attention] = await Promise.all([
+  const [boards, team, bound, confidential, attention, unclassified] = await Promise.all([
     db.collection(TRELLO_BOARDS).limit(MAX_BOARDS).get(),
     db.collection('people').where('role', 'in', GM_ROLES).limit(MAX_MEMBER_BINDINGS).get(),
     db.collection('people').where('trello_member_id', '>', '').limit(MAX_MEMBER_BINDINGS).get(),
     db.collection('requests').where('is_confidential', '==', true).where('status', 'in', [...OPEN_STATUSES]).limit(MAX_CONFIDENTIAL_LOOKED_AT).get(),
     db.collection(TRELLO_LINKS).where('attention', '==', true).limit(MAX_ATTENTION_JOBS + 1).get(),
+    db.collection(TRELLO_UNCLASSIFIED).orderBy('found_at').limit(MAX_UNCLASSIFIED_CARDS + 1).get(),
   ]);
   const people = new Map([...team.docs, ...bound.docs].map((doc) => [doc.id, doc.data()]));
   const jobs = confidential.docs.map((doc) => ({ id: doc.id, data: fromStored(doc.data()), facts: aclFacts(doc.data()) }));
@@ -253,5 +257,10 @@ export async function readTrelloRegistry(api: Pick<ApiDeps, 'db'>): Promise<Admi
       }))
       .sort((a, b) => a.request_number.localeCompare(b.request_number)),
     attention_more: attention.size > MAX_ATTENTION_JOBS,
+    unclassified: unclassified.docs.slice(0, MAX_UNCLASSIFIED_CARDS).map((doc) => {
+      const { board_id: boardId, title, problems, is_confidential: secret, found_at: foundAt } = fromStored(doc.data()) as unknown as UnclassifiedCard;
+      return { card_id: doc.id, board_name: rows.find(({ board }) => board.boardId === boardId)?.board.name ?? '', ...(title === undefined ? {} : { title }), is_confidential: secret, problems, found_at: foundAt };
+    }),
+    unclassified_more: unclassified.size > MAX_UNCLASSIFIED_CARDS,
   };
 }

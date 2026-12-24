@@ -102,7 +102,7 @@ async function act(who: string, type: string, id: string, payload: Record<string
 function worker(): WorkerDeps {
   const store = adminWorkerStore(harness.db, { maxAttempts: TEST_MAX_ATTEMPTS });
   const directories = { peopleDirectory: transactionPeopleDirectory(), routingDirectory: transactionRoutingDirectory({ trelloSync: true }) };
-  return { store, adapter: disabledAdapter(), now: () => now, newLeaseId: () => randomUUID(), log: consoleWorkerLogger, jobHandlers: workerJobHandlers(directories, { store, client: trello.client, webBaseUrl: 'https://gm-dev.example.test', now: () => now }) };
+  return { store, adapter: disabledAdapter(), now: () => now, newLeaseId: () => randomUUID(), log: consoleWorkerLogger, jobHandlers: workerJobHandlers(directories, { store, client: trello.client, webBaseUrl: 'https://gm-dev.example.test', now: () => now, environment: 'dev' }) };
 }
 const jobPath = (id: string) => `scheduled_work/trello_sync-${id}`;
 const sync = (id: string): Promise<JobResult> => runJob(worker(), `trello_sync-${id}`);
@@ -420,8 +420,8 @@ describe('Trello fails', () => {
     await sync(id);
     expect(comments(cardId)).toHaveLength(before + 2);
   });
-  it('the card was deleted, or moved to another board: noted and left alone, never made again by itself', async () => {
-    for (const away of [(cardId: string) => trello.personDeletes(cardId), (cardId: string) => void trello.personEdits(cardId, { boardId: BOARD_2 })]) {
+  it('the card is not to be found, or on a board OSS does not use: noted and left alone, never made again by itself', async () => {
+    for (const away of [(cardId: string) => trello.personDeletes(cardId), (cardId: string) => void trello.personEdits(cardId, { boardId: 'c1b2c3d4e5f6a7b8c9d0e1f2' })]) {
       const id = await create();
       await sync(id);
       const { cardId } = cardOn(id)!;

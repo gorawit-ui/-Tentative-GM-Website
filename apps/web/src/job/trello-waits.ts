@@ -3,7 +3,7 @@
 import type { CardWaitsView } from '@gm/contracts';
 import type { CardField, CardProblem } from '@gm/domain';
 
-const PROBLEMS: Readonly<Record<CardProblem, string>> = {
+export const PROBLEMS: Readonly<Record<CardProblem, string>> = {
   NO_CATEGORY: 'การ์ดมีหลายหัวข้อแต่ไม่มีหมวด ให้ติดหมวดเดียวกับหัวข้อเดียวบนการ์ด',
   MULTIPLE_CATEGORIES: 'การ์ดติดมากกว่าหนึ่งหมวด ให้เหลือหมวดเดียวบนการ์ด',
   MULTIPLE_TOPICS: 'การ์ดติดมากกว่าหนึ่งหัวข้อ ให้เหลือหัวข้อเดียวบนการ์ด',
