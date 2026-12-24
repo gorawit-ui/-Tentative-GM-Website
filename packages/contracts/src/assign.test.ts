@@ -62,6 +62,12 @@ describe('the GM board card carries what a command needs', () => {
     expect(project(gmTask as RequestRecord).gm).toMatchObject({ requester_confirms: false });
   });
 
+  it('D-TP-71: whether anyone has it, which a missing owner cannot answer in a query', () => {
+    const { assignee_id: _none, ...unassigned } = record();
+    expect(project({ ...unassigned, assignee_id: 'gm01@tdfb.co' } as RequestRecord).gm).toMatchObject({ is_assigned: true });
+    expect(project(unassigned as RequestRecord).gm).toMatchObject({ is_assigned: false });
+  });
+
   it('never in what a non-GM reads, and never who the requester is', () => {
     for (const field of ['revision', 'requester_confirms']) {
       expect(REQUEST_SUMMARY_FIELDS).not.toContain(field);

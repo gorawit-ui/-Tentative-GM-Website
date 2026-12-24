@@ -336,7 +336,7 @@ async function claimDigest(transaction: WorkerTransaction, path: string, outboxI
   if (person?.active !== true || !isGmRole(person.role)) return settle({ state: 'suppressed', errorCode: 'NO_ACCESS' }, now);
   // As with “แจ้ง GM ทุกคน” (D-S07-3); back at work, that day's digest has all of it.
   if (isOnLeave(gmProfileOf(recipientId, await transaction.get(`gm_profiles/${recipientId}`)), now)) return settle({ state: 'suppressed', errorCode: 'ON_LEAVE' }, now);
-  const groups = await readDigest(transaction, recipientId, now);
+  const groups = await readDigest(transaction, recipientId, now, person.role === 'gm_admin');
   if (groups.length === 0) return settle({ state: 'suppressed', errorCode: 'NOTHING_TO_TELL' }, now);
   const to = channelOf(person, recipientId);
   if (to === undefined) return settle({ state: 'failed', errorCode: 'NO_CHANNEL' }, now);

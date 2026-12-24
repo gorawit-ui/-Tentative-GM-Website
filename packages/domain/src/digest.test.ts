@@ -32,7 +32,7 @@ const numbers = (jobs: readonly DigestJob[], person = ME) => Object.fromEntries(
 describe('digestOf', () => {
   it('the groups in this order, only the ones that have something', () => {
     const [over, near, today, stale] = [job({ sla: OVER }), job({ sla: NEAR }), job({ sla: TODAY }), job({ stale: true })];
-    expect(DIGEST_GROUPS).toEqual(['over', 'near', 'today', 'stale']);
+    expect(DIGEST_GROUPS).toEqual(['over', 'near', 'today', 'stale', 'unassigned']);
     expect(digestOf([stale, today, near, over, job({ sla: FINE }), job()], ME, NOW).map((group) => group.key)).toEqual(['over', 'near', 'today', 'stale']);
     expect(numbers([near])).toEqual({ near: [near.requestId] });
     expect(digestOf([job({ sla: FINE }), job()], ME, NOW)).toEqual([]);
@@ -48,6 +48,19 @@ describe('digestOf', () => {
     const rest = [job({ sla: OVER, assigneeId: OTHER }), job({ sla: OVER, assigneeId: undefined })];
     expect(numbers([owned, handed, ...rest]).over).toEqual([owned.requestId, handed.requestId]);
     expect(numbers([owned, handed, ...rest], OTHER).over).toEqual([handed.requestId, rest[0]!.requestId]);
+  });
+
+  it('D-TP-71: a GM Admin also reads the jobs nobody has, for the same reasons, after their own', () => {
+    const nobody = { assigneeId: undefined, status: 'queued' as const };
+    const [stale, today, over, near] = [job({ ...nobody, stale: true }), job({ ...nobody, sla: TODAY }), job({ ...nobody, sla: OVER }), job({ ...nobody, sla: NEAR })];
+    const [own, fine, cancelled] = [job({ stale: true }), job({ ...nobody, sla: FINE }), job({ ...nobody, status: 'cancelled', cancelledAt: NOW, sla: OVER })];
+    const all = [stale, today, over, near, own, fine, cancelled, job({ sla: OVER, assigneeId: OTHER })];
+    const groups = digestOf(all, ME, NOW, true);
+    expect(groups.map((group) => [group.key, group.jobs.map((found) => [found.requestId, found.reason])])).toEqual([
+      ['stale', [[own.requestId, 'stale']]],
+      ['unassigned', [[over.requestId, 'over'], [near.requestId, 'near'], [today.requestId, 'today'], [stale.requestId, 'stale']]],
+    ]);
+    expect(digestOf(all, ME, NOW).map((group) => group.key)).toEqual(['stale']);
   });
 
   it('due before midnight is told this morning: tomorrow’s digest would find it late', () => {

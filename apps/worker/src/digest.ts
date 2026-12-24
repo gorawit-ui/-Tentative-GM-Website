@@ -50,14 +50,18 @@ function digestJobOf(requestId: string, summary: StoredData): DigestJob {
   };
 }
 
-/** The person's open jobs as the GM board has them now: main owner, or the one it was handed to (U10). */
-export async function readDigest(transaction: WorkerTransaction, personId: string, now: Instant): Promise<readonly DigestGroup[]> {
+/**
+ * The person's open jobs as the GM board has them now: main owner, or the one it was handed to (U10); for a GM Admin
+ * also those nobody has (D-TP-71).
+ */
+export async function readDigest(transaction: WorkerTransaction, personId: string, now: Instant, isAdmin: boolean): Promise<readonly DigestGroup[]> {
   const { query } = transaction;
   if (query === undefined) throw new Error('this store cannot query open requests');
   const jobs = new Map<string, DigestJob>();
-  for (const field of ['assignee_id', 'handler_id']) {
-    const rows = await query('gm_request_summaries', [{ field, op: '==', value: personId }, { field: 'status', op: 'in', value: OPEN_STATUSES }], MAX_DIGEST_READ);
+  const whose = [{ field: 'assignee_id', value: personId }, { field: 'handler_id', value: personId }, ...(isAdmin ? [{ field: 'is_assigned', value: false }] : [])];
+  for (const { field, value } of whose) {
+    const rows = await query('gm_request_summaries', [{ field, op: '==', value }, { field: 'status', op: 'in', value: OPEN_STATUSES }], MAX_DIGEST_READ);
     for (const { id, data } of rows) jobs.set(id, digestJobOf(id, data));
   }
-  return digestOf([...jobs.values()], personId, now);
+  return digestOf([...jobs.values()], personId, now, isAdmin);
 }

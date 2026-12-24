@@ -59,6 +59,8 @@ export interface GmRequestSummaryDocument extends Partial<GmRepairSummary> {
   /** U04: completing it waits for a requester with an account (F06) — whether, never who. */
   readonly requester_confirms: boolean;
   readonly is_confidential: boolean;
+  /** D-TP-71: a missing `assignee_id` cannot be queried; this can. */
+  readonly is_assigned: boolean;
   readonly assignee_id?: string;
   readonly assignee_label?: string;
   /** U10: the second GM; never in what a requester or viewer reads (D-TP-59). */
@@ -190,6 +192,7 @@ export function toGmRequestSummaryDocument(
     viewer_disclosure: viewerDisclosureOf(request),
     awaiting_confirmation: isAwaitingConfirmation(request),
     requester_confirms: request.requester_id !== undefined,
+    is_assigned: request.assignee_id !== undefined,
     ...(assigneeLabel === undefined ? {} : { assignee_label: assigneeLabel }),
     ...(handlerLabel === undefined ? {} : { handler_label: handlerLabel }),
     ...(waitingOn === undefined ? {} : { waiting_on_kind: waitingOn.kind }),

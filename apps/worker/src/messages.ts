@@ -8,7 +8,7 @@
 // signed URLs and GM-only notes cannot reach a message. Pure: no I/O, no clock.
 // M04: the morning digest is the one message about many requests; the same limits hold for each of them.
 // `composeNotice` gives the plain parts (Slack and e-mail, A08); `renderNotice` the Slack mrkdwn.
-import type { DigestGroup, DigestGroupKey } from '@gm/domain';
+import type { DigestGroup, DigestGroupKey, DigestReason } from '@gm/domain';
 import { formatThaiDate, formatThaiDateTime } from '@gm/time';
 import type { RequestMessage } from './adapters';
 
@@ -75,12 +75,14 @@ export interface RenderedNotice {
 const LINK_LABEL = 'เปิดงาน';
 const HOME_LABEL = 'เปิดหน้าแรก';
 /** M04: the same words as on the home page and the job cards. */
-const DIGEST_WORDS: Readonly<Record<DigestGroupKey, { readonly name: string; readonly when: string }>> = {
-  over: { name: 'เกิน SLA', when: 'เกินตั้งแต่' },
-  near: { name: 'ใกล้ครบ SLA', when: 'ครบ' },
-  today: { name: 'ครบ SLA วันนี้', when: 'ครบ' },
-  stale: { name: 'ไม่ขยับเกิน 3 วันทำการ', when: 'อัปเดตล่าสุด' },
+const DIGEST_GROUP_NAMES: Readonly<Record<DigestGroupKey, string>> = {
+  over: 'เกิน SLA',
+  near: 'ใกล้ครบ SLA',
+  today: 'ครบ SLA วันนี้',
+  stale: 'ไม่ขยับเกิน 3 วันทำการ',
+  unassigned: 'ยังไม่มีผู้รับผิดชอบ',
 };
+const DIGEST_WHEN: Readonly<Record<DigestReason, string>> = { over: 'เกินตั้งแต่', near: 'ครบ', today: 'ครบ', stale: 'อัปเดตล่าสุด' };
 /** C3: what a confidential request's line says instead of its title. */
 const DIGEST_CONFIDENTIAL_TEXT = 'ดูรายละเอียดในระบบ';
 /** Of each kind; the home page has the rest. */
@@ -206,11 +208,11 @@ export function requestLink(webBaseUrl: string, requestId: string): string {
 function composeDigest({ businessDate, groups }: DigestNotice['digest'], webBaseUrl: string): ComposedNotice {
   const lines = groups.flatMap(({ key, jobs }) => [
     '',
-    DIGEST_WORDS[key].name,
+    DIGEST_GROUP_NAMES[key],
     ...jobs.slice(0, MAX_DIGEST_JOBS).map(
       (job): NoticeItem => ({
         number: job.number,
-        text: job.isConfidential ? DIGEST_CONFIDENTIAL_TEXT : [oneLine(job.title, MAX_TITLE_CHARS), `${DIGEST_WORDS[key].when} ${formatThaiDateTime(job.at)}`].filter((part) => part !== undefined).join(' · '),
+        text: job.isConfidential ? DIGEST_CONFIDENTIAL_TEXT : [oneLine(job.title, MAX_TITLE_CHARS), `${DIGEST_WHEN[job.reason]} ${formatThaiDateTime(job.at)}`].filter((part) => part !== undefined).join(' · '),
         link: requestLink(webBaseUrl, job.requestId),
       }),
     ),
@@ -218,7 +220,7 @@ function composeDigest({ businessDate, groups }: DigestNotice['digest'], webBase
   ]);
   return {
     number: `สรุปงาน ${formatThaiDate(businessDate)}`,
-    headline: groups.map(({ key, jobs }) => `${DIGEST_WORDS[key].name} ${jobs.length}`).join(' · '),
+    headline: groups.map(({ key, jobs }) => `${DIGEST_GROUP_NAMES[key]} ${jobs.length}`).join(' · '),
     lines,
     link: `${webBaseUrl.replace(/\/+$/, '')}/`,
     linkLabel: HOME_LABEL,

@@ -243,7 +243,7 @@ function ReminderTime({ calendar, onSaved }: { readonly calendar: AdminCalendarV
       }}
     >
       <h2 id="reminder-heading">เวลาส่งข้อความตอนเช้า</h2>
-      <p className="gm-admin-muted">ทุกวันทำการ GM แต่ละคนได้สรุปงานของตัวเองที่เกิน SLA ใกล้ครบ ครบวันนี้ หรือไม่ขยับเกิน 3 วันทำการ และการเตือนที่กดไว้ในวันหยุดจะส่งเวลาเดียวกันนี้ของวันทำการถัดไป{calendar.working_morning_time_is_default ? ' (ใช้ค่าเริ่มต้นอยู่)' : ''}</p>
+      <p className="gm-admin-muted">ทุกวันทำการ GM แต่ละคนได้สรุปงานของตัวเองที่เกิน SLA ใกล้ครบ ครบวันนี้ หรือไม่ขยับเกิน 3 วันทำการ GM Admin ได้งานแบบเดียวกันที่ยังไม่มีผู้รับผิดชอบด้วย และการเตือนที่กดไว้ในวันหยุดจะส่งเวลาเดียวกันนี้ของวันทำการถัดไป{calendar.working_morning_time_is_default ? ' (ใช้ค่าเริ่มต้นอยู่)' : ''}</p>
       <label className="gm-field gm-field--narrow">
         <span>เวลาส่ง (Asia/Bangkok)</span>
         <input className="gm-input" type="time" value={time} onChange={(event) => setTime(event.target.value)} required />

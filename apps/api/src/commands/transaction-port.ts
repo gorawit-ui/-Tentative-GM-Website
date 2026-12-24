@@ -26,7 +26,7 @@ export interface CommandTransaction {
 }
 
 export type QueryFilter =
-  | { readonly field: string; readonly op: '=='; readonly value: string }
+  | { readonly field: string; readonly op: '=='; readonly value: string | boolean }
   | { readonly field: string; readonly op: 'in'; readonly value: readonly string[] };
 
 export interface CommandStore {

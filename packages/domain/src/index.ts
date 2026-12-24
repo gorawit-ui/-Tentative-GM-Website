@@ -197,7 +197,7 @@ export {
   type MaintenancePlace,
   type MaintenanceTopic,
 } from './maintenance-view';
-export { DIGEST_GROUPS, digestOf, type DigestGroup, type DigestGroupKey, type DigestJob } from './digest';
+export { DIGEST_GROUPS, digestOf, type DigestGroup, type DigestGroupKey, type DigestJob, type DigestReason, type ToldJob } from './digest';
 export { HOME_LISTS, homeView, type HomeList, type HomeLoad, type HomeView } from './home-view';
 export {
   canAttachToRequest,

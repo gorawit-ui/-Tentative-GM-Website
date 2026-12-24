@@ -1,4 +1,4 @@
-// M04 (B09, D-TP-30, D-TP-70, PRD §6.9) — the morning digest on the emulators, from real jobs with a real SLA: one
+// M04 (B09, D-TP-30, D-TP-70, D-TP-71, PRD §6.9) — the morning digest on the emulators, from real jobs with a real SLA: one
 // message per GM per working day at the Admin's morning time, from the one tick there is; what it says is what is true
 // when it goes; nobody outside the GM team gets one; a retry, a second worker, an outage or a closed day never makes two.
 // Emulator only (demo-* project): the adapters are the local one, a fake Slack on 127.0.0.1 or a stand-in for e-mail.
@@ -274,13 +274,22 @@ describe('who gets it (D-TP-30)', () => {
     expect(await entryOf(VIEWER)).toEqual([]);
   });
 
-  it('a job nobody has is in nobody’s', async () => {
-    const id = await newJob();
-    await harness.db.doc(`requests/${id}`).update({ assignee_id: null });
-    const { assignee_id: _none, ...summary } = (await harness.db.doc(`gm_request_summaries/${id}`).get()).data()!;
-    await harness.db.doc(`gm_request_summaries/${id}`).set(summary);
+  it('D-TP-71: a job nobody has is told to the GM Admin, not to every GM; given to someone, it is theirs', async () => {
+    const [left, other] = [await newJob({}, GM2), await newJob()];
+    // GM2’s account is switched off: their job has no owner (D-A10-2).
+    await post(ADMIN, '/api/admin/commands', 'set_person_active', { person_id: GM2, active: false, release_open_requests: 1 });
+    expect(await readDoc(harness.db, `gm_request_summaries/${left}`)).toMatchObject({ is_assigned: false, status: 'queued' });
+    expect(await readDoc(harness.db, `gm_request_summaries/${other}`)).toMatchObject({ is_assigned: true });
     await ticks([TUE('00:00'), TUE('09:00')]);
-    expect(digests).toEqual([]);
+    expect(new Map(told().map(([who, , groups]) => [who, groups]))).toEqual(new Map([
+      [ADMIN, { unassigned: [left] }],
+      [GM1, { near: [other] }],
+    ]));
+    digests.length = 0;
+    await act(left, 'assign_request', { assignee_id: GM1 }, ADMIN);
+    await ticks([WED('00:00'), WED('09:00')]);
+    expect(told().map(([who]) => who)).toEqual([GM1]);
+    expect(told()[0]![2]).toEqual({ over: expect.arrayContaining([left, other]) });
   });
 
   it('a GM who is on leave gets none that day, and all of it when they are back', async () => {
