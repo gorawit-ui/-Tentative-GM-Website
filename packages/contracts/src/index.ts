@@ -5,6 +5,9 @@
 export const SERVICE_NAMES = ['gm-api', 'gm-worker'] as const;
 export type ServiceName = (typeof SERVICE_NAMES)[number];
 
+/** Both services (Cloud Run start-up check, FU-88): not `/healthz`, a path Cloud Run may answer itself. */
+export const HEALTH_PATH = '/health';
+
 export interface HealthResponse {
   readonly status: 'ok';
   readonly service: ServiceName;

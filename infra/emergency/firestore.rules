@@ -1,0 +1,12 @@
+rules_version = '2';
+
+// FU-88 (8) — emergency only: closes every client read (and write) of Firestore while a leak or a wrong
+// Rules release is looked into. The API is a separate switch: it uses the Admin SDK and is not affected.
+// How and when, and how to go back: docs/DEV-DEPLOY-RUNBOOK.md §10. Never part of a normal deploy.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

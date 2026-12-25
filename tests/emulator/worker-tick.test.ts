@@ -687,7 +687,7 @@ describe('worker HTTP: the tick (Scheduler), outbox tasks (Cloud Tasks) and heal
       return { status: response.status, text, body: text === '' ? {} : (JSON.parse(text) as Record<string, unknown>) };
     };
     try {
-      expect(await call('GET', '/healthz')).toMatchObject({ status: 200, body: { status: 'ok', service: 'gm-worker', notificationMode: 'local' } });
+      expect(await call('GET', '/health')).toMatchObject({ status: 200, body: { status: 'ok', service: 'gm-worker', notificationMode: 'local' } });
       const task = await call('POST', '/internal/tasks/outbox', JSON.stringify({ outbox_ids: [id] }));
       expect(task).toMatchObject({ status: 200, body: { results: { sent: 1 } } });
       expect(await call('POST', '/internal/tasks/outbox', JSON.stringify({ outbox_ids: [id] }))).toMatchObject({ status: 200, body: { results: { skipped: 1 } } });

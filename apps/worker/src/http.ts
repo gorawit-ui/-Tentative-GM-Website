@@ -3,7 +3,7 @@
 // reaches this code (Part 6 §6.2; the IAM binding is set by the administrator, P7-INFRA-01). Bodies
 // are small JSON, responses carry counts only, and the log holds route + status + code.
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { healthResponse } from '@gm/contracts';
+import { HEALTH_PATH, healthResponse } from '@gm/contracts';
 import type { WorkerDeps } from './deps';
 import type { WorkerLogger } from './log';
 import type { NotificationMode } from './notification-mode';
@@ -86,7 +86,7 @@ export function createWorkerHandler(options: {
       send(response, 405, { error: 'METHOD_NOT_ALLOWED' }, { allow: allowed });
       return { route, status: 405, code: 'METHOD_NOT_ALLOWED' };
     };
-    if (path === '/healthz') {
+    if (path === HEALTH_PATH) {
       if (method !== 'GET' && method !== 'HEAD') {
         send(response, 405, { error: 'METHOD_NOT_ALLOWED' }, { allow: 'GET, HEAD' });
         return { route: 'health', status: 405, code: 'METHOD_NOT_ALLOWED' };

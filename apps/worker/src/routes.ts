@@ -2,7 +2,7 @@
 // Cloud Tasks call it with OIDC from their service accounts; there is no public tick).
 //   POST /internal/tick           one tick (the single Scheduler job; dev: manual tick)
 //   POST /internal/tasks/outbox   send these outbox entries (Cloud Tasks after the create commit)
-//   GET  /healthz
+//   GET  /health
 export const TICK_PATH = '/internal/tick';
 export const OUTBOX_TASK_PATH = '/internal/tasks/outbox';
 /** Outbox IDs per task (one create writes at most one entry per GM plus the requester). */

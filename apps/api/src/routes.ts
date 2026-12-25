@@ -1,4 +1,4 @@
-import { healthResponse } from '@gm/contracts';
+import { HEALTH_PATH, healthResponse } from '@gm/contracts';
 
 export interface JsonResponse {
   readonly status: number;
@@ -8,7 +8,7 @@ export interface JsonResponse {
 
 // S00 skeleton: health check only. Commands arrive from A01 with auth + ACL checks.
 export function route(method: string, path: string): JsonResponse {
-  if (path === '/healthz') {
+  if (path === HEALTH_PATH) {
     if (method !== 'GET' && method !== 'HEAD') {
       return { status: 405, body: { error: 'method_not_allowed' }, headers: { allow: 'GET, HEAD' } };
     }

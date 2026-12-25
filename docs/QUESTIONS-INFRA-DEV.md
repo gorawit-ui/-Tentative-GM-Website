@@ -87,7 +87,7 @@
 - [ ] Firestore: Native mode, **Standard edition**, database `(default)`, location ตามข้อ 4, เปิด delete protection
 - [ ] Artifact Registry: repository แบบ Docker ชื่อ `gm` ที่ region เดียวกัน พร้อมกฎลบ image เก่า
 - [ ] บัญชีระบบ (service account) 2 ตัว: `gm-api-run` และ `gm-worker-run`
-- [ ] Cloud Storage bucket ปิด 2 ที่ (uniform access, ห้าม public): `<project>-attachments` และ `<project>-backup`; รุ่นนี้ยังไม่ใช้รูป แต่ `gm-api` ต้องมีชื่อ bucket ถึงจะเริ่มทำงาน
+- [ ] Cloud Storage bucket ปิด 2 ที่ (uniform access, ห้าม public): `<project>-backup` สำหรับสำรองข้อมูล และ `<project>-attachments` ซึ่ง**ยังไม่ต้องสร้างก็ได้** เพราะรุ่นนี้ไม่ใช้รูป
 - [ ] Firebase Web App 1 ตัว (ได้ค่า config ของเว็บ ซึ่งไม่ใช่ความลับ)
 - [ ] Google login ตามข้อ 7
 - [ ] Firebase Hosting ผูกโดเมนตามข้อ 5
@@ -105,7 +105,7 @@
 | | `roles/run.invoker` | `gm-worker` (สั่งรอบทำงานเองใน dev แทน Scheduler) |
 | `gm-api-run` | `roles/datastore.user` | project dev |
 | `gm-worker-run` | `roles/datastore.user` | project dev |
-| ผู้ดูแล | เปิด `gm-api` ให้เรียกได้ตามข้อ 6, สร้างของในรายการ ก., ใส่ข้อมูลตั้งต้น 2 รายการ, สั่ง export/import | project dev |
+| ผู้ดูแล | เปิด `gm-api` ให้เรียกได้ตามข้อ 6, สร้างของในรายการ ก., สั่ง script ตั้ง GM Admin คนแรกหนึ่งครั้ง (ต้องมี `roles/datastore.user`), สั่ง export/import | project dev |
 
 - สิทธิ์ `run.developer` เปลี่ยนการเปิดสาธารณะของ service ไม่ได้ ผู้ดูแลจึงต้องตั้งของข้อ 6 ให้หนึ่งครั้งหลัง deploy ครั้งแรก
 - ถ้าขาดสิทธิ์ตอน deploy จะขอเพิ่มเฉพาะตัวที่ถูกปฏิเสธ ไม่ขอ Owner หรือ Editor

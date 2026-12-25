@@ -12,6 +12,8 @@
 | `npm run test:rules` | Firebase Emulator (Auth, Firestore, Storage) + authenticated client test matrix; API/command tests ผ่าน firebase-admin (S12) | direct reads/writes ที่ผิดสิทธิ์ต้อง deny; API ตรวจสิทธิ์เองทุก endpoint; ไม่มี request ออกนอก emulator (network guard) |
 | `npm run test:e2e` | Playwright + emulators seeded Thai fixtures | desktop/mobile sizes + main flows |
 | `npm run verify` | build → unit → rules → e 2 e | fail-fast ใด fail ห้าม release |
+| `npm run setup:first` | (G02 prep) ตั้ง GM Admin คนแรกและ `settings/routing` ครั้งเดียวต่อ project | เขียนได้เฉพาะ emulator หรือ project dev ที่อนุมัติ; ไม่แก้ของที่มีอยู่; ไม่แสดงอีเมล |
+| `docker build -t gm-one-stop .` | (G02 prep) image เดียวของ `gm-api` และ `gm-worker` | Node ตรงกับ `.nvmrc`, ไม่รันเป็น root, คัดลอกเฉพาะไฟล์ที่ระบุใน `.dockerignore` |
 | `npm run deploy:dev` | wrapper ตามวิธีพี่ทิมยืนยัน + `--project` explicit ทุก CLI | dev allowlist และ credential scope fail-closed |
 
 Proposed layout: `apps/web`, `apps/api`, `apps/worker`, `packages/time`, `packages/domain`, `packages/contracts`, `infra`, `tests/rules`, `tests/e2e`; API/worker ใช้ image เดียว route/server mode ต่างกัน ตาม Part 6 §6.2–6.3

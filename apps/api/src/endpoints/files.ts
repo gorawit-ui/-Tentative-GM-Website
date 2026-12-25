@@ -17,6 +17,7 @@ import {
 } from '@gm/contracts';
 import { canAttachToRequest, canContributeAsWatcher, canReadRequestDetail, type AccessViewer } from '@gm/domain';
 import { fromStored } from '../firestore/admin-store';
+import { requireAttachmentStorage } from './attachment-storage';
 import { authenticate, guarded } from './authenticate';
 import type { ApiDeps } from './deps';
 import { ApiError, notFound } from './errors';
@@ -50,9 +51,10 @@ export function createViewUrl(deps: ApiDeps, idToken: string | undefined, input:
     const request = await readableRequest(deps, viewer, input.requestId);
     const attachments = Array.isArray(request.attachment_ids) ? request.attachment_ids : [];
     if (target.requestId !== input.requestId || !attachments.includes(target.attachmentId)) throw notFound();
+    const { signer } = requireAttachmentStorage(deps);
     const issuedAt = deps.now();
     const expiresAt = issuedAt + VIEW_URL_TTL_SECONDS * 1000;
-    const url = await deps.signer.sign({ action: 'read', path: attachmentObjectPath(target.requestId, target.attachmentId), issuedAt, expiresAt });
+    const url = await signer.sign({ action: 'read', path: attachmentObjectPath(target.requestId, target.attachmentId), issuedAt, expiresAt });
     return { url, expires_at: expiresAt };
   });
 }
@@ -119,6 +121,7 @@ export function createUploadUrl(
     if (input.purpose !== 'attachment' && input.purpose !== 'watch_contribution') throw new ApiError(400, 'PURPOSE_INVALID');
     checkFile(input.contentType, input.sizeBytes);
     await checkPurpose(deps, viewer, input.requestId, input.purpose);
+    const { signer } = requireAttachmentStorage(deps);
     // U1 + D-S12-3: one contribution per watcher per request, with at most 3 photos in it.
     if (input.purpose === 'watch_contribution' && (await contributionPhotos(deps, uid, input.requestId)) >= MAX_PHOTOS_PER_SUBMISSION) {
       throw new ApiError(409, 'PHOTO_LIMIT_REACHED');
@@ -138,7 +141,7 @@ export function createUploadUrl(
       created_at: issuedAt,
       expire_at: issuedAt + UPLOAD_PENDING_TTL_MS,
     });
-    const url = await deps.signer.sign({
+    const url = await signer.sign({
       action: 'write',
       path: pendingPath,
       issuedAt,
@@ -174,7 +177,7 @@ export function finalizeUpload(
     const requestId = String(upload.request_id);
     const purpose = upload.purpose as UploadPurpose;
     await checkPurpose(deps, viewer, requestId, purpose);
-    const pending = deps.bucket.file(String(upload.object_path));
+    const pending = requireAttachmentStorage(deps).bucket.file(String(upload.object_path));
     const [exists] = await pending.exists();
     if (!exists) throw new ApiError(409, 'UPLOAD_MISSING');
     const [metadata] = await pending.getMetadata();

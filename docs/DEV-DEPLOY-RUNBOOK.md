@@ -16,18 +16,18 @@
 
 ## 2. งานโค้ดที่ต้องทำก่อน
 
-ตรวจจากโค้ดที่ commit `520b3af` — **ตอนนี้ยัง deploy ไม่ได้ ถึงจะมี project แล้วก็ตาม** รวมไว้ใน [FU-88](FOLLOW-UPS.md)
+**เหลือแถวเดียว: ตัว deploy (แถว 4) รอคำตอบพี่ทิม** ที่เหลือทำแล้วและทดสอบบนเครื่องจำลอง 25 ธ.ค. 2569 ([บันทึก](sessions/G02-prep.md), [FU-88](FOLLOW-UPS.md))
 
-| # | สิ่งที่ขาด | ถ้าไม่ทำ | เริ่มได้โดยไม่แตะ cloud |
-|---|---|---|---|
-| 1 | เว็บรับเฉพาะ project `demo-*` และที่อยู่บนเครื่องตัวเอง (`apps/web/src/config.ts`, FU-37) | build ของ dev เปิดไม่ได้ | ได้ ยกเว้นค่า config จริง |
-| 2 | ไม่มี `Dockerfile` / `.dockerignore`; `firebase-admin` ไม่ได้รวมใน bundle จึงต้องมี `node_modules` ฝั่ง production ใน image | ไม่มีอะไรให้ Cloud Run รัน | ได้ |
-| 3 | `firebase.json` ไม่มีส่วน `hosting`: หน้าเว็บทุก path → `index.html`, `/api/**` → `gm-api`, header และ CSP ที่ยอม `apis.google.com` | ไม่มีเว็บ และ API คนละโดเมน | ได้ |
-| 4 | `deploy:dev` ยังไม่มีตัว deploy และ `infra/deploy/dev-targets.json` ยังว่าง | คำสั่งหยุดทุกครั้ง (ตั้งใจ) | โครงได้; ค่าจริงรอคำถามข้อ 1, 3 |
-| 5 | `/healthz` — Cloud Run สงวน path บางตัวที่ลงท้ายด้วย z และมีรายงานว่า `/healthz` ได้ 404 ของ Google | ตรวจสุขภาพจากข้างนอกไม่ได้ | ได้ (เพิ่ม `/health`) |
-| 6 | ไม่มีทางตั้ง **GM Admin คนแรก** และ **`settings/routing`** จากหน้าเว็บ | ไม่มีใครเข้าหน้า Admin ได้ และสร้างงานไม่ได้เลย (503) | ได้ (เขียน script ใช้ครั้งเดียว) หรือให้ผู้ดูแลใส่ 2 เอกสารตามข้อ 5 |
-| 7 | `gm-api` ไม่ยอมเริ่มถ้าไม่มี `GM_ATTACHMENT_BUCKET` ทั้งที่รุ่นนี้ไม่ใช้รูป | เริ่มไม่ขึ้น | ได้ หรือตั้งชื่อ bucket ตามข้อ 3 |
-| 8 | ไม่มี Rules ฉุกเฉินแบบปิดทุกอย่าง — หน้าเว็บอ่าน Firestore ตรง ปิด API หรือเว็บอย่างเดียวไม่หยุดการอ่าน | ถ้าข้อมูลรั่ว หยุดได้ช้า | ได้ |
+| # | เรื่อง | สถานะ |
+|---|---|---|
+| 1 | เว็บรับ config ของ project จริง | ทำแล้ว — ค่าในข้อ 3, `apps/web/src/config.ts` |
+| 2 | Docker image | ทำแล้ว — `Dockerfile`, `.dockerignore`; image เดียวใช้ทั้ง 2 service |
+| 3 | Hosting: หน้าเว็บ, `/api/**` → `gm-api`, header และ CSP | ทำแล้ว — `firebase.json`; **region เขียนไว้เป็น `asia-southeast1` ถ้าคำถามข้อ 4 ตอบอย่างอื่นต้องแก้ตรงนี้ด้วย** |
+| 4 | `deploy:dev` ยังไม่มีตัว deploy และ `infra/deploy/dev-targets.json` ยังว่าง | **ยังไม่ทำ** คำสั่งหยุดทุกครั้ง (ตั้งใจ) จนได้คำตอบข้อ 1, 3 |
+| 5 | path ตรวจสุขภาพ | ทำแล้ว — `/health` ทั้ง 2 service (`/healthz` เลิกใช้ เพราะ Cloud Run สงวน path บางตัวที่ลงท้ายด้วย z) |
+| 6 | GM Admin คนแรกและ `settings/routing` | ทำแล้ว — `npm run setup:first` (ข้อ 5) |
+| 7 | `gm-api` เริ่มได้โดยไม่มี bucket รูป | ทำแล้ว — ไม่ตั้ง = API รูปตอบ 503 ส่วนอื่นใช้ได้ปกติ |
+| 8 | Rules ฉุกเฉินแบบปิดทุกอย่าง | ทำแล้ว — `infra/emergency/` (ข้อ 10 วิธีที่ 4) |
 
 ไม่กั้น dev แต่ต้องรู้: Cloud Tasks ยังไม่ต่อ (FU-20) แจ้งเตือนรอรอบ tick; Slack/อีเมลยังไม่ต่อ (FU-33, FU-34); งานสำรองข้อมูลรายวันยังไม่ได้เขียน (FU-89); Trello เปิดบน project จริงไม่ได้จนถึง Y05
 
@@ -36,15 +36,20 @@
 | ที่ | ค่า | ใน dev | หมายเหตุ |
 |---|---|---|---|
 | ทั้งสอง service | `GM_ENVIRONMENT` | `dev` | เลขงานขึ้นต้น `DEV-` |
-| | `HOST` | `0.0.0.0` | ค่าเริ่มต้น `127.0.0.1` ทำให้ Cloud Run เรียกไม่ถึง; `PORT` Cloud Run ใส่ให้เอง |
-| `gm-api` | `GM_ATTACHMENT_BUCKET` | ชื่อ bucket ปิดของ dev | ไม่ตั้ง = เริ่มไม่ขึ้น |
+| | `HOST` | ไม่ต้องตั้ง | image ตั้ง `0.0.0.0` ไว้แล้ว; `PORT` Cloud Run ใส่ให้เอง |
+| `gm-api` | `GM_ATTACHMENT_BUCKET` | ไม่ตั้ง | รุ่นนี้ไม่ใช้รูป; ตั้งแล้วแต่ไม่ใช่ชื่อ bucket = ไม่ยอมเริ่ม |
 | | `GM_ALLOWED_ORIGINS` | `https://gm-dev.tdfb.co` | เป็นค่าเริ่มต้นอยู่แล้ว ตั้งเมื่อโดเมนจริงต่างไป; รับ localhost ไม่ได้ |
 | | `GM_REPAIR_INTAKE` | ไม่ตั้ง (ปิด) | ฟอร์มแจ้งซ่อมยังไม่เปิดใช้ |
 | `gm-worker` | `GM_NOTIFICATION_ADAPTER` | `local` | เขียน log อย่างเดียว ไม่มีข้อความออกไปหาใคร; `disabled` = ปิดสนิท |
 | | `GM_NOTIFY_SANDBOX` | ไม่ตั้ง | ไม่ตั้ง = ไม่ส่งถึงใครเลย |
 | | `GM_WEB_BASE_URL` | `https://gm-dev.tdfb.co` | ลิงก์ในข้อความ |
 | ห้ามตั้ง | `GM_TRELLO_*` | — | เปิดกับ project จริงแล้ว `gm-api` ไม่ยอมเริ่ม จนกว่าจะถึง Y05 |
-| เว็บ (ตอน build) | ค่า Firebase ของ dev, API แบบโดเมนเดียวกัน | รองานข้อ 2 แถว 1 | `VITE_GM_PROD_BASE_URL` ไม่ตั้ง QR จึงมีลายน้ำ “ตัวอย่าง” |
+| เว็บ (ตอน build) | `VITE_GM_ENVIRONMENT` | `dev` | ไม่ตั้ง = build สำหรับเครื่องตัวเอง ซึ่ง deploy ไม่ได้ |
+| | `VITE_GM_FIREBASE_PROJECT_ID` | project ID ของ dev | ชื่อเหมือน prod = build หยุด |
+| | `VITE_GM_FIREBASE_API_KEY` | ค่า `apiKey` ของ Firebase Web App | ไม่ใช่ความลับ แต่ไม่ commit ลง repo |
+| | `VITE_GM_FIREBASE_AUTH_DOMAIN` | `gm-dev.tdfb.co` | โดเมนของเราเอง **ไม่ใช่** `…firebaseapp.com` ที่ console ให้มา ต้องตรงกับที่ผู้ใช้เปิด |
+| | ห้ามตั้ง: `VITE_GM_API_BASE_URL`, `VITE_GM_*_EMULATOR_*` | — | API อยู่โดเมนเดียวกับเว็บ; ตั้งแล้ว build หยุด |
+| | `VITE_GM_PROD_BASE_URL` | ไม่ตั้ง | QR จึงมีลายน้ำ “ตัวอย่าง” |
 
 ขนาด service (Part 6 §6.2): `gm-api` 1 vCPU / 512 MiB, concurrency 20, min 0, max 3 — `gm-worker` 1 vCPU / 512 MiB, concurrency 4, min 0, max 1, timeout 600 วินาที
 
@@ -94,8 +99,10 @@ gcloud firestore fields ttls list --project=$GM_DEV_PROJECT_ID
 ### 4.3 API และ worker
 
 ```sh
-docker build -t $IMAGE . && docker push $IMAGE
+docker build --platform=linux/amd64 -t $IMAGE . && docker push $IMAGE
 ```
+
+`--platform` จำเป็นเมื่อ build จาก Mac ชิป Apple; ขนาดที่ build ได้บนเครื่องจำลองประมาณ 95 MB แบบบีบอัด (448 MB บนดิสก์)
 
 **ครั้งแรก** (ยังไม่มี service จึงใช้ `--no-traffic` ไม่ได้ — gcloud ปฏิเสธ):
 
@@ -104,13 +111,13 @@ gcloud run deploy gm-worker --image=$IMAGE --region=$REGION --project=$GM_DEV_PR
   --command=node --args=--enable-source-maps,apps/worker/dist/main.js \
   --service-account=gm-worker-run@$GM_DEV_PROJECT_ID.iam.gserviceaccount.com \
   --no-allow-unauthenticated --cpu=1 --memory=512Mi --concurrency=4 --min=0 --max=1 --timeout=600 \
-  --set-env-vars=GM_ENVIRONMENT=dev,HOST=0.0.0.0,GM_NOTIFICATION_ADAPTER=local,GM_WEB_BASE_URL=https://gm-dev.tdfb.co
+  --set-env-vars=GM_ENVIRONMENT=dev,GM_NOTIFICATION_ADAPTER=local,GM_WEB_BASE_URL=https://gm-dev.tdfb.co
 
 gcloud run deploy gm-api --image=$IMAGE --region=$REGION --project=$GM_DEV_PROJECT_ID \
   --command=node --args=--enable-source-maps,apps/api/dist/main.js \
   --service-account=gm-api-run@$GM_DEV_PROJECT_ID.iam.gserviceaccount.com \
   --no-allow-unauthenticated --cpu=1 --memory=512Mi --concurrency=20 --min=0 --max=3 \
-  --set-env-vars=GM_ENVIRONMENT=dev,HOST=0.0.0.0,GM_ATTACHMENT_BUCKET=<bucket>,GM_ALLOWED_ORIGINS=https://gm-dev.tdfb.co
+  --set-env-vars=GM_ENVIRONMENT=dev,GM_ALLOWED_ORIGINS=https://gm-dev.tdfb.co
 ```
 
 - [ ] ผู้ดูแลเปิด `gm-api` ให้เรียกได้ ตามคำถามข้อ 6 (`gm-worker` ต้องปิดต่อไป)
@@ -119,7 +126,7 @@ gcloud run deploy gm-api --image=$IMAGE --region=$REGION --project=$GM_DEV_PROJE
 
 ```sh
 gcloud run deploy gm-api --image=$IMAGE --region=$REGION --project=$GM_DEV_PROJECT_ID --no-traffic --tag=next
-curl -i https://next---<ที่อยู่ของ gm-api>/api/public/contact        # ต้องได้ 200
+curl -i https://next---<ที่อยู่ของ gm-api>/health        # ต้องได้ 200 และ "service":"gm-api"
 gcloud run services update-traffic gm-api --to-revisions=<revision ใหม่>=100 --region=$REGION --project=$GM_DEV_PROJECT_ID
 ```
 
@@ -128,20 +135,32 @@ gcloud run services update-traffic gm-api --to-revisions=<revision ใหม่>
 ### 4.4 เว็บ
 
 ```sh
-npm run build -w @gm/web        # พร้อมค่า config ของ dev จากข้อ 2 แถว 1
+VITE_GM_ENVIRONMENT=dev VITE_GM_FIREBASE_PROJECT_ID=$GM_DEV_PROJECT_ID \
+  VITE_GM_FIREBASE_API_KEY=<apiKey ของ dev> VITE_GM_FIREBASE_AUTH_DOMAIN=gm-dev.tdfb.co \
+  npm run build -w @gm/web
 npx firebase deploy --only hosting -m "$COMMIT" --non-interactive --project=$GM_DEV_PROJECT_ID
 ```
 
+ค่าผิดหรือขาด = build หยุดพร้อมบอกชื่อค่า และ `firebase deploy` ตรวจอีกชั้นก่อนส่งไฟล์: build สำหรับเครื่องตัวเองหรือของ project อื่นส่งขึ้นไม่ได้ (`scripts/check-hosting-build.mjs`) **`npm run build` ทั้ง repo เขียนทับโฟลเดอร์เดียวกัน** จึงให้ build เว็บเป็นคำสั่งสุดท้ายก่อน deploy
+
 ไม่ใช้ preview channel ทดสอบ login หรือบันทึกงาน: ที่อยู่ของ preview ไม่อยู่ใน `GM_ALLOWED_ORIGINS` API จะตอบ 403 (ลองแล้วบน emulator)
 
-## 5. ใช้ครั้งแรก: ข้อมูลที่ผู้ดูแลต้องใส่ด้วยมือ 2 รายการ
+## 5. ใช้ครั้งแรก: ตั้ง GM Admin คนแรก
 
-ลองแล้วบน emulator ตั้งแต่ฐานข้อมูลว่างจนสร้างงานแรกได้ (`DEV-0001`) ใส่ผ่านหน้า Firestore ใน console:
+ผู้ดูแลสั่งครั้งเดียว หลังข้อ 4.2 (project ต้องอยู่ใน `infra/deploy/dev-targets.json` แล้ว):
 
-| เอกสาร | ฟิลด์ |
-|---|---|
-| `people/<อีเมล GM Admin คนแรก ตัวพิมพ์เล็ก>` | `email` (string, เหมือนชื่อเอกสาร), `name` (string), `role` = `gm_admin` (string), `active` = `true` (**boolean**) |
-| `settings/routing` | `default_owner_by_type` (map ว่าง) |
+```sh
+gcloud auth application-default login        # บัญชีผู้ดูแลเอง ไม่ใช้ไฟล์ key
+GM_DEV_PROJECT_ID=$GM_DEV_PROJECT_ID npm run setup:first
+```
+
+script ถามอีเมลและชื่อของ GM Admin คนแรก แล้วให้พิมพ์ project ID ยืนยัน จากนั้นสร้าง 2 อย่างที่ไม่มีหน้าจอไหนสร้างได้: คนแรกใน `people` และ `settings/routing`
+
+- สั่งซ้ำได้ ไม่แก้ของที่มีอยู่
+- มี GM Admin แล้ว = หยุดด้วย `ADMIN_EXISTS` คนต่อไปเพิ่มในหน้า Admin
+- คนนั้นอยู่ในรายชื่อด้วย role อื่นหรือถูกปิดอยู่ = หยุดด้วย `PERSON_EXISTS`
+- ไม่แสดงอีเมลหรือชื่อออกหน้าจอหรือ log
+- prod ใช้ script นี้ไม่ได้ วิธีของ prod ตกลงกับผู้ดูแลตอนเตรียม pilot
 
 ไม่ต้องสร้าง `access/…` ระบบสร้างเองตอน login ครั้งแรก
 
@@ -162,6 +181,17 @@ dev ใช้งานทดสอบ ไม่ใส่รายชื่อพ
 ### 7.1 ใช้งานได้
 
 - [ ] `https://gm-dev.tdfb.co` เปิดได้ HTTPS ถูกต้อง และเปิดลิงก์ลึก (เช่น `/admin/users`) ตรงๆ ได้
+- [ ] ตรวจ header ก่อน login เพราะเป็นครั้งแรกที่ใช้ Hosting จริง (เครื่องจำลองใช้ตัวจับ path ตัวเดียวกับ CLI แต่ไม่ใช่ Hosting):
+
+```sh
+curl -sI https://gm-dev.tdfb.co/ | grep -i "content-security\|cache-control"              # มี CSP และ no-cache
+curl -sI https://gm-dev.tdfb.co/admin/users | grep -i "content-security\|cache-control"   # เหมือนกัน
+curl -sI https://gm-dev.tdfb.co/__/auth/iframe | grep -i "content-security"               # ต้องไม่มี CSP ของเรา
+curl -s  https://gm-dev.tdfb.co/gm-build.json | head -c 60                                # ต้องเป็นหน้าเว็บ ไม่ใช่ JSON
+curl -sI https://gm-dev.tdfb.co/api/public/contact                                        # 200 จาก gm-api
+```
+
+- [ ] ระหว่าง login และใช้งาน เปิด console ดูว่าไม่มี error ที่ขึ้นต้น “Refused to …” หรือพูดถึง Content Security Policy ถ้า Google login ติด CSP ให้แก้ค่าใน `firebase.json` แล้ว deploy ใหม่ ไม่ลบ CSP ทั้งบรรทัด
 - [ ] Google login ผ่านบน Chrome, **iPhone/Safari และ Android จริง** (emulator พิสูจน์แทนไม่ได้, FU-87)
 - [ ] สร้างงาน → รับงาน → รอผู้อื่น → เสร็จ; GM สองคนเปิดบอร์ดพร้อมกันเห็นงานเปลี่ยนโดยไม่ต้องโหลดใหม่
 - [ ] เปิดครบทุกหน้าในเมนูด้วยข้อมูลจริง ดู console ว่าไม่มี error เรื่อง index
@@ -207,7 +237,7 @@ npm run tick:local -w @gm/worker
 
 | ส่วน | วิธีถอย | ต้องรู้ |
 |---|---|---|
-| เว็บ | Firebase console → Hosting → ประวัติ release → Rollback หรือ `npx firebase hosting:clone <site>@<version เดิม> <site>:live --project=$GM_DEV_PROJECT_ID` | ไม่ต้อง build ใหม่ คนที่เปิดค้างต้องโหลดหน้าใหม่ |
+| เว็บ | Firebase console → Hosting → ประวัติ release → Rollback หรือ `npx firebase hosting:clone <site>@<version เดิม> <site>:live --project=$GM_DEV_PROJECT_ID` | ไม่ต้อง build ใหม่ คนที่เปิดค้างต้องโหลดหน้าใหม่; ถ้ารูปหรือฟอนต์หายเฉพาะบางเครื่องหลังถอย ให้ล้าง cache ของ browser (ไฟล์ใน `/assets` ถูกจำไว้ 1 ปี รวมคำตอบ 404 ที่เจอช่วงสลับรุ่น) |
 | `gm-api`, `gm-worker` | `gcloud run services update-traffic <service> --to-revisions=<revision เดิม>=100 --region=$REGION --project=$GM_DEV_PROJECT_ID` | ค่า environment กลับไปเป็นของ revision นั้นด้วย; ห้ามลบ image ที่ revision เดิมใช้ |
 | Rules | `git worktree add ../gm-prev <commit เดิม>` แล้ว deploy `--only firestore:rules` จากโฟลเดอร์นั้น | ตรวจข้อ 7.2 ซ้ำทุกครั้ง |
 | Index | ไม่ต้องถอย ปล่อยตัวที่เพิ่มไว้ | การลบ index ทำให้เว็บรุ่นที่ยังใช้อยู่พัง |
@@ -254,7 +284,13 @@ npm run tick:local -w @gm/worker
 1. **คนเดียว** — ปิดบัญชีใน `/admin/users` มีผลทั้ง API และฐานข้อมูล
 2. **แจ้งเตือน** — `gm-worker` ตั้ง `GM_NOTIFICATION_ADAPTER=disabled` (แล้ว `update-traffic` ไป revision ใหม่) และไม่สั่ง tick
 3. **ห้ามบันทึก** — ผู้ดูแลปิดการเรียก `gm-api` จากภายนอก; หน้าเว็บที่เปิดอยู่**ยังอ่านข้อมูลได้**
-4. **ห้ามอ่านทั้งหมด** — deploy Rules แบบปิดทุกอย่าง (ข้อ 2 แถว 8) นี่คือวิธีเดียวที่หยุดหน้าเว็บที่เปิดค้างจากการอ่าน Firestore
+4. **ห้ามอ่านทั้งหมด** — deploy Rules แบบปิดทุกอย่าง นี่คือวิธีเดียวที่หยุดหน้าเว็บที่เปิดค้างจากการอ่าน Firestore:
+
+   ```sh
+   npx firebase deploy --config infra/emergency/firebase.json --only firestore:rules --non-interactive --project=$GM_DEV_PROJECT_ID
+   ```
+
+   ปิดเฉพาะการอ่าน/เขียนตรงจาก browser: `gm-api` และ `gm-worker` ยังทำงาน ถ้าต้องหยุดทั้งหมดให้ทำข้อ 3 ด้วย; เปิดกลับ = `npx firebase deploy --only firestore:rules --non-interactive --project=$GM_DEV_PROJECT_ID` แล้วตรวจข้อ 7.2
 
 จากนั้นแจ้งเจ้าของโครงการและพี่ทิม เก็บ log และเวลาไว้ก่อนแก้
 
@@ -287,5 +323,7 @@ npm run tick:local -w @gm/worker
 - สิทธิ์ที่ Firestore ต้องมีเพื่อเขียน/อ่าน bucket สำรอง
 - เวลาที่โดเมนและใบรับรอง HTTPS พร้อมใช้, เวลาที่สร้าง index เสร็จ
 - เวลาที่ Rules ใหม่มีผลกับหน้าที่เปิดค้างไว้ (สำคัญกับข้อ 10)
-- Google login แบบ popup ผ่านโดเมนของเราบนมือถือจริง
+- Google login แบบ popup ผ่านโดเมนของเราบนมือถือจริง และ script ของ Google (`apis.google.com`) ทำงานใต้ CSP ของเราหรือไม่ — เครื่องจำลองใช้ตัวแทนของ script นี้
+- Hosting จริงตีความ path แบบยกเว้น (`!/__/**`) ใน `firebase.json` เหมือนที่ทดสอบหรือไม่ (ตรวจด้วย `curl` ในข้อ 7.1)
+- image รันบน Cloud Run จริง (ทดสอบแล้วแค่กับ Docker บนเครื่องและ emulator)
 - ความเร็วและค่าใช้จ่ายจริงที่สิงคโปร์

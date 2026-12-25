@@ -22,6 +22,7 @@
     "test:e2e": "node scripts/emulators.mjs e2e",
     "verify": "npm run check:deps && npm run build && npm run test:unit && npm run test:rules && npm run test:e2e",
     "deploy:dev": "node scripts/deploy-dev.mjs",
+    "setup:first": "tsx scripts/first-setup.ts",
     "check:deps": "node scripts/check-deps.mjs",
     "docs:acl-matrix": "tsx tests/rules/fixtures/write-acl-matrix-doc.ts"
   },
@@ -37,6 +38,7 @@
     "esbuild": "0.28.2",
     "firebase": "12.19.0",
     "firebase-tools": "15.32.1",
+    "superstatic": "10.0.0",
     "tsx": "4.23.15",
     "typescript": "6.0.3",
     "vite": "8.3.2",

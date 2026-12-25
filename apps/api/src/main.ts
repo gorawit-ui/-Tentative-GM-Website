@@ -10,6 +10,7 @@ import { getStorage } from 'firebase-admin/storage';
 import { REQUEST_NUMBER_PREFIXES, parseFeatureFlag, parseTrelloSync, parseTrelloWebhook, type DeploymentEnvironment } from '@gm/domain';
 import { firestoreMaintenanceCatalog } from './firestore/catalog';
 import { consoleLogger, storageUrlSigner, type StorageBucket } from './endpoints/index';
+import { attachmentBucketName } from './endpoints/attachment-storage';
 import type { SignableBucket } from './endpoints/url-signer';
 import { adminCommandStore } from './firestore/admin-store';
 import { transactionPeopleDirectory, transactionRoutingDirectory } from './firestore/directories';
@@ -24,7 +25,9 @@ function environmentOf(value: string | undefined): DeploymentEnvironment {
 
 const environment = environmentOf(process.env.GM_ENVIRONMENT);
 const app = initializeApp();
-const bucket = getStorage(app).bucket(process.env.GM_ATTACHMENT_BUCKET);
+// FU-88 (7): no bucket → the API still starts; only the attachment endpoints refuse.
+const bucketName = attachmentBucketName(process.env.GM_ATTACHMENT_BUCKET);
+const bucket = bucketName === undefined ? undefined : getStorage(app).bucket(bucketName);
 const db = getFirestore(app);
 // Y02/Y03: off unless GM_TRELLO_SYNC=on, which only the emulators take until Y05.
 const emulators = (process.env.FIRESTORE_EMULATOR_HOST ?? '') !== '';
@@ -35,8 +38,9 @@ const handler = createApiHandler({
   api: {
     db,
     auth: getAuth(app),
-    bucket: bucket as unknown as StorageBucket,
-    signer: storageUrlSigner(bucket as unknown as SignableBucket),
+    ...(bucket === undefined
+      ? {}
+      : { attachments: { bucket: bucket as unknown as StorageBucket, signer: storageUrlSigner(bucket as unknown as SignableBucket) } }),
     now: () => Date.now(),
     newId: () => `up-${randomUUID()}`,
     log: consoleLogger,

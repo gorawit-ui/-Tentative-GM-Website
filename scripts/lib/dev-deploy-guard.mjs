@@ -121,19 +121,24 @@ function definesDefaultProject(firebaserc) {
 }
 
 /**
- * Decides whether `npm run deploy:dev` may continue. Throws GuardError otherwise.
- * @param {object} input
- * @param {Readonly<Record<string, string | undefined>>} input.env
- * @param {DevTargetsConfig} input.config
- * @param {unknown} input.firebaserc parsed .firebaserc or null
- * @returns {{ projectId: string, adapter: string }}
+ * @typedef {object} TargetInput
+ * @property {Readonly<Record<string, string | undefined>>} env
+ * @property {DevTargetsConfig} config
+ * @property {unknown} firebaserc parsed .firebaserc or null
  */
-export function resolveDevDeployTarget({ env, config, firebaserc }) {
+
+/**
+ * The dev project a command on the team's machine may touch: named, approved, and nothing in the environment
+ * that points elsewhere or replaces the approved identity. Throws GuardError otherwise.
+ * @param {TargetInput} input
+ * @returns {string} the project ID
+ */
+export function approvedDevProject({ env, config, firebaserc }) {
   const raw = env.GM_DEV_PROJECT_ID;
   if (raw === undefined || raw.trim() === '') {
     throw new GuardError(
       'TARGET_EMPTY',
-      'GM_DEV_PROJECT_ID is not set. deploy:dev never falls back to a default or ambient project.',
+      'GM_DEV_PROJECT_ID is not set. Nothing falls back to a default or ambient project.',
     );
   }
   if (raw !== raw.trim() || !PROJECT_ID_PATTERN.test(raw)) {
@@ -144,7 +149,7 @@ export function resolveDevDeployTarget({ env, config, firebaserc }) {
   if (config.deniedProjectIds.includes(projectId) || PROD_LIKE_PATTERN.test(projectId)) {
     throw new GuardError(
       'TARGET_PROD',
-      `${projectId} is a production target. deploy:dev never deploys to production; production releases belong to the administrator.`,
+      `${projectId} is a production target. Dev commands never touch production; production belongs to the administrator.`,
     );
   }
   if (!config.allowedDevProjectIds.includes(projectId)) {
@@ -165,7 +170,7 @@ export function resolveDevDeployTarget({ env, config, firebaserc }) {
   if (credentialOverrides.length > 0) {
     throw new GuardError(
       'CREDENTIAL_OVERRIDE_SET',
-      `${credentialOverrides.join(', ')} is set. deploy:dev only runs with the approved dev identity, never key files or tokens.`,
+      `${credentialOverrides.join(', ')} is set. Dev commands only run with the approved dev identity, never key files or tokens.`,
     );
   }
   if (definesDefaultProject(firebaserc)) {
@@ -174,6 +179,17 @@ export function resolveDevDeployTarget({ env, config, firebaserc }) {
       '.firebaserc defines a "default" project. Remove it: nothing may fall back to a default project.',
     );
   }
+  return projectId;
+}
+
+/**
+ * Decides whether `npm run deploy:dev` may continue. Throws GuardError otherwise.
+ * @param {TargetInput} input
+ * @returns {{ projectId: string, adapter: string }}
+ */
+export function resolveDevDeployTarget(input) {
+  const projectId = approvedDevProject(input);
+  const { config } = input;
   if (config.adapter === null) {
     throw new GuardError(
       'ADAPTER_MISSING',

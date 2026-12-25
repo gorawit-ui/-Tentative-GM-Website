@@ -263,7 +263,7 @@ export async function importPeople(api: Pick<ApiDeps, 'db'>, store: CommandStore
 
 // ---------- role, account, add (Admin commands, one transaction each) ----------
 
-async function activeGmAdmins(transaction: CommandTransaction): Promise<string[]> {
+export async function activeGmAdmins(transaction: CommandTransaction): Promise<string[]> {
   if (transaction.list === undefined) throw new Error('this store cannot list people');
   const rows = await transaction.list('people', 'role', 'gm_admin', MAX_ADMINS);
   return rows.filter((row) => row.data.active === true).map((row) => row.id);
@@ -380,7 +380,13 @@ export async function updatePerson(transaction: CommandTransaction, input: { rea
 }
 
 /** “เพิ่มเข้ารายชื่อ” from the logins not on the list (or by hand): an ordinary user, access at once. */
-export async function addPerson(transaction: CommandTransaction, input: { readonly email: string; readonly name: string; readonly team?: string | undefined }, now: Instant) {
+export async function addPerson(
+  transaction: CommandTransaction,
+  input: { readonly email: string; readonly name: string; readonly team?: string | undefined },
+  now: Instant,
+  /** Only the first set-up of an empty system names another role (first-setup.ts); the Admin page adds a requester. */
+  role: Role = 'requester',
+) {
   const name = input.name.replace(/\s+/g, ' ').trim();
   const team = (input.team ?? '').replace(/\s+/g, ' ').trim();
   if (name === '' || [...name].length > MAX_PERSON_NAME_CHARS || [...team].length > MAX_TEAM_LABEL_CHARS) throw new CommandRejected('LABEL_INVALID', 'Name 1–100 and team up to 60 characters');
@@ -392,7 +398,7 @@ export async function addPerson(transaction: CommandTransaction, input: { readon
     email: input.email,
     name,
     ...(team === '' ? {} : { team_label: team }),
-    role: 'requester',
+    role,
     active: true,
     created_at: now,
     updated_at: now,

@@ -75,6 +75,11 @@ function documentUrl({ host, project }: EmulatorTarget, collection: string, id: 
   return `http://${host}/v1/projects/${project}/databases/(default)/documents/${collection}/${encodeURIComponent(id)}`;
 }
 
+/** One connection per call: an emulator closes an idle one, and a call that reuses it at that moment fails ("other side closed"). */
+function send(url: string, init: { readonly method?: string; readonly headers?: Record<string, string>; readonly body?: string } = {}): Promise<Response> {
+  return fetch(url, { ...init, headers: { ...init.headers, connection: 'close' } });
+}
+
 async function expectOk(response: Response, action: string): Promise<Response> {
   if (!response.ok) throw new Error(`${action} failed: ${response.status} ${await response.text()}`);
   return response;
@@ -82,11 +87,11 @@ async function expectOk(response: Response, action: string): Promise<Response> {
 
 export async function clearFirestore({ host, project }: EmulatorTarget): Promise<void> {
   const url = `http://${host}/emulator/v1/projects/${project}/databases/(default)/documents`;
-  await expectOk(await fetch(url, { method: 'DELETE' }), 'clear Firestore emulator');
+  await expectOk(await send(url, { method: 'DELETE' }), 'clear Firestore emulator');
 }
 
 export async function writeDocument(target: EmulatorTarget, collection: string, id: string, data: FixtureData) {
-  const response = await fetch(documentUrl(target, collection, id), {
+  const response = await send(documentUrl(target, collection, id), {
     method: 'PATCH',
     headers: { ...OWNER, 'content-type': 'application/json; charset=utf-8' },
     body: JSON.stringify({ fields: toFields(data) }),
@@ -97,7 +102,7 @@ export async function writeDocument(target: EmulatorTarget, collection: string, 
 /** Many documents in one commit: the emulator takes writes one at a time, about 0.4 s each late in a full run. */
 export async function writeDocuments(target: EmulatorTarget, collection: string, documents: readonly { readonly id: string; readonly data: FixtureData }[]) {
   const root = documentUrl(target, collection, '').replace(/\/[^/]*\/$/, '');
-  const response = await fetch(`${root}:commit`, {
+  const response = await send(`${root}:commit`, {
     method: 'POST',
     headers: { ...OWNER, 'content-type': 'application/json; charset=utf-8' },
     body: JSON.stringify({
@@ -108,11 +113,11 @@ export async function writeDocuments(target: EmulatorTarget, collection: string,
 }
 
 export async function removeDocument(target: EmulatorTarget, collection: string, id: string): Promise<void> {
-  await expectOk(await fetch(documentUrl(target, collection, id), { method: 'DELETE', headers: OWNER }), `remove ${collection}/${id}`);
+  await expectOk(await send(documentUrl(target, collection, id), { method: 'DELETE', headers: OWNER }), `remove ${collection}/${id}`);
 }
 
 export async function readDocument(target: EmulatorTarget, collection: string, id: string): Promise<FixtureData> {
-  const response = await expectOk(await fetch(documentUrl(target, collection, id), { headers: OWNER }), `read ${collection}/${id}`);
+  const response = await expectOk(await send(documentUrl(target, collection, id), { headers: OWNER }), `read ${collection}/${id}`);
   const document = (await response.json()) as { fields?: Record<string, FirestoreValue> };
   return fromValue({ mapValue: { fields: document.fields ?? {} } }) as FixtureData;
 }
@@ -129,7 +134,7 @@ export function fixtureAuthUsers(): FixtureAuthUser[] {
 }
 
 export async function clearAuthUsers({ project }: EmulatorTarget): Promise<void> {
-  await expectOk(await fetch(`http://${authHost()}/emulator/v1/projects/${project}/accounts`, { method: 'DELETE' }), 'clear Auth emulator');
+  await expectOk(await send(`http://${authHost()}/emulator/v1/projects/${project}/accounts`, { method: 'DELETE' }), 'clear Auth emulator');
 }
 
 /**
@@ -137,7 +142,7 @@ export async function clearAuthUsers({ project }: EmulatorTarget): Promise<void>
  * as that UID (the Google subject is the account's provider raw ID).
  */
 export async function createAuthUsers({ project }: EmulatorTarget, users: readonly FixtureAuthUser[]): Promise<void> {
-  const response = await fetch(`http://${authHost()}/identitytoolkit.googleapis.com/v1/projects/${project}/accounts:batchCreate`, {
+  const response = await send(`http://${authHost()}/identitytoolkit.googleapis.com/v1/projects/${project}/accounts:batchCreate`, {
     method: 'POST',
     headers: { ...OWNER, 'content-type': 'application/json; charset=utf-8' },
     body: JSON.stringify({

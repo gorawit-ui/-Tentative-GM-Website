@@ -1,0 +1,20 @@
+# Nothing goes to the image build unless it is named here, so a key, an .env file or data never gets in by accident.
+**
+!package.json
+!package-lock.json
+!.npmrc
+!tsconfig.base.json
+!apps/web/package.json
+!apps/api/package.json
+!apps/api/tsconfig.json
+!apps/api/src/**
+!apps/worker/package.json
+!apps/worker/tsconfig.json
+!apps/worker/src/**
+!packages/*/package.json
+!packages/*/tsconfig.json
+!packages/*/src/**
+**/*.test.ts
+**/.env*
+**/node_modules
+**/dist

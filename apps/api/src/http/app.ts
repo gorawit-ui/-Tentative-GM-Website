@@ -6,7 +6,7 @@
 // no-store; errors carry a code (and a field path for contract errors), never request data. The log
 // line per request has the route name, status and code only.
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { ContractRejected, adminCommandNeedsRepairIntake, commandNeedsRepairIntake, parseAdminCommand, parseCommand, parseGmProfileCommand, parsePeopleImportBody, parseTechnicianCommand } from '@gm/contracts';
+import { ContractRejected, HEALTH_PATH, adminCommandNeedsRepairIntake, commandNeedsRepairIntake, parseAdminCommand, parseCommand, parseGmProfileCommand, parsePeopleImportBody, parseTechnicianCommand } from '@gm/contracts';
 import { DEFAULT_FEATURES, LifecycleRejected, RequestRejected, requireGmActor, requireGmAdmin, type DeploymentEnvironment, type FeatureFlags } from '@gm/domain';
 import { executeAdminCommand } from '../admin/commands';
 import { randomAreaId, randomQrId } from '../admin/ids';
@@ -646,7 +646,7 @@ export function createApiHandler(deps: HttpDeps): (request: IncomingMessage, res
             status: 204,
             headers: { 'access-control-allow-methods': ALLOWED_METHODS, 'access-control-allow-headers': ALLOWED_HEADERS, 'access-control-max-age': '600' },
           };
-        } else if (path === '/healthz') {
+        } else if (path === HEALTH_PATH) {
           routeName = 'health';
           const health = healthRoute(method, path);
           reply = { status: health.status, body: health.body, ...(health.headers === undefined ? {} : { headers: health.headers }) };

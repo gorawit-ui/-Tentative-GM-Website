@@ -6,6 +6,47 @@
   "storage": {
     "rules": "infra/storage.rules"
   },
+  "hosting": {
+    "public": "apps/web/dist",
+    "ignore": ["gm-build.json", "**/.*"],
+    "predeploy": ["node scripts/check-hosting-build.mjs"],
+    "rewrites": [
+      {
+        "source": "/api/**",
+        "run": {
+          "serviceId": "gm-api",
+          "region": "asia-southeast1"
+        }
+      },
+      {
+        "source": "!/@(__|assets)/**",
+        "destination": "/index.html"
+      }
+    ],
+    "headers": [
+      {
+        "source": "!/__/**",
+        "headers": [
+          { "key": "Content-Security-Policy", "value": "default-src 'none'; script-src 'self' https://apis.google.com; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data: https://www.google.com/images/cleardot.gif; font-src 'self'; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; frame-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'" },
+          { "key": "X-Content-Type-Options", "value": "nosniff" },
+          { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
+          { "key": "Permissions-Policy", "value": "camera=(), geolocation=(), microphone=()" }
+        ]
+      },
+      {
+        "source": "!/@(__|api|assets)/**",
+        "headers": [
+          { "key": "Cache-Control", "value": "no-cache" }
+        ]
+      },
+      {
+        "source": "/assets/**",
+        "headers": [
+          { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
+        ]
+      }
+    ]
+  },
   "emulators": {
     "singleProjectMode": true,
     "auth": { "host": "127.0.0.1", "port": 9099 },

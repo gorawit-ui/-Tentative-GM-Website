@@ -485,11 +485,30 @@ describe('S12 endpoints over HTTP (FU-16)', () => {
     ).toMatchObject({ status: 400, body: { error: 'PATH_INVALID' } });
     expect(await call('POST', '/api/attachments/finalize', { token: tokens.get(GM1), body: { upload_id: upload.body.upload_id } })).toMatchObject({ status: 404 });
   });
+
+  it('FU-88(7): with no bucket everything else works; attachments refuse after the access check and write nothing', async () => {
+    const { attachments: _off, ...withoutBucket } = harness.deps;
+    const server = await start({ api: withoutBucket });
+    const created = await call('POST', '/api/commands', { token: tokens.get(EMPLOYEE), body: maintenance(), server });
+    expect(created.status).toBe(200);
+    const id = (created.body.result as { request_id: string }).request_id;
+    await harness.db.doc(`requests/${id}`).update({ attachment_ids: ['att-1'] });
+    const uploads = (await readCollection(harness.db, 'uploads')).size;
+    const upload = { request_id: id, purpose: 'attachment', content_type: 'image/jpeg', size_bytes: 1000 };
+    const view = { request_id: id, object_path: `requests/${id}/attachments/att-1` };
+    const refused = { status: 503, body: { error: 'ATTACHMENTS_NOT_CONFIGURED' } };
+    expect(await call('POST', '/api/attachments/upload-url', { token: tokens.get(EMPLOYEE), body: upload, server })).toMatchObject(refused);
+    expect(await call('POST', '/api/attachments/view-url', { token: tokens.get(EMPLOYEE), body: view, server })).toMatchObject(refused);
+    // Somebody without access still gets “not found”, never a hint that the job exists.
+    expect(await call('POST', '/api/attachments/view-url', { token: tokens.get(COLLEAGUE), body: view, server })).toMatchObject({ status: 404 });
+    expect(await call('POST', '/api/attachments/upload-url', { token: tokens.get(COLLEAGUE), body: upload, server })).toMatchObject({ status: 404 });
+    expect((await readCollection(harness.db, 'uploads')).size).toBe(uploads);
+  });
 });
 
 describe('HTTP hygiene', () => {
   it('health check, unknown route, wrong method', async () => {
-    expect(await call('GET', '/healthz')).toMatchObject({ status: 200, body: { status: 'ok', service: 'gm-api' } });
+    expect(await call('GET', '/health')).toMatchObject({ status: 200, body: { status: 'ok', service: 'gm-api' } });
     expect(await call('GET', '/api/nope', { token: tokens.get(GM1) })).toMatchObject({ status: 404, body: { error: 'NOT_FOUND' } });
     expect((await call('GET', '/api/commands', { token: tokens.get(GM1) })).status).toBe(405);
   });

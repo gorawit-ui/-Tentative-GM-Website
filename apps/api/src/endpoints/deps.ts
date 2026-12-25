@@ -44,11 +44,17 @@ export interface UrlSigner {
   sign(request: SignedUrlRequest): Promise<string>;
 }
 
+/** The private bucket and what signs its links (Part 6 §6.10). */
+export interface AttachmentStorage {
+  readonly bucket: StorageBucket;
+  readonly signer: UrlSigner;
+}
+
 export interface ApiDeps {
   readonly db: Firestore;
   readonly auth: TokenVerifier;
-  readonly bucket: StorageBucket;
-  readonly signer: UrlSigner;
+  /** Absent while there is no bucket (FU-88): the attachment endpoints answer ATTACHMENTS_NOT_CONFIGURED. */
+  readonly attachments?: AttachmentStorage;
   readonly now: () => Instant;
   readonly newId: () => string;
   readonly log: ApiLogger;
