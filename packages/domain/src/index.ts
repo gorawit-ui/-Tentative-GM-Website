@@ -143,6 +143,7 @@ export {
   formatRequestNumber,
   nextRequestSequence,
   requestNumberPrefix,
+  requestNumberSequence,
   type DeploymentEnvironment,
 } from './request-number';
 export { MAX_COMMENT_CHARS, commentOn } from './comments';
@@ -250,6 +251,25 @@ export {
   type ScheduledWorkKind,
   type TickStep,
 } from './scheduled-work';
+export {
+  BACKUP_DAYS_KEPT,
+  BACKUP_STALE_AFTER_MS,
+  BACKUP_TIMEOUT_MS,
+  MAX_EXPORTS_PER_DAY,
+  backupHealth,
+  backupPrefix,
+  type BackupHealth,
+  type BackupState,
+} from './backup';
+export {
+  RESTORE_REVIEW_NOTE,
+  accountsAfterRestore,
+  closedOffReaders,
+  lastIssuedAfterRestore,
+  narrowerReaders,
+  type AccountState,
+  type JobReaders,
+} from './restore';
 export {
   NO_REQUESTER_NOTICE_ISSUE,
   noAccountNotice,

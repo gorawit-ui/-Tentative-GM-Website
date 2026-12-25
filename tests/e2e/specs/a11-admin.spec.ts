@@ -288,19 +288,23 @@ test.describe('สุขภาพระบบ (FU-25)', () => {
     await expect(slack).toContainText('20 ต.ค. 2569 08:00 น.');
     await expect(slack).toContainText('ส่งทางอีเมลแทน');
     await expect(page.getByTestId('health-jobs')).toContainText('presence_reset-2026-10-19');
+    // FU-89: nothing was ever copied here.
+    await expect(page.getByTestId('health-backup')).toHaveAttribute('data-level', 'warning');
+    await expect(page.getByTestId('health-backup')).toContainText('ยังไม่เคยสำรองสำเร็จ');
     // Counts are of the last 7 days (D-A11-6); the fixture's dates are fixed, so only the wording here.
     await expect(page.getByTestId('health-outbox')).toContainText(/ส่งไม่สำเร็จ \d+/);
     await expect(page.getByText('a11.fixture.private@tdfb.co')).toHaveCount(0);
     await expectLayout(page);
   });
 
-  test('a tick older than 30 minutes is red; a recent one is normal', async ({ page }) => {
+  test('a tick older than 30 minutes and a night without a backup are red; recent ones are normal', async ({ page }) => {
     const now = Date.now();
     const body = (completed: number) => ({
       level: 'red',
       checked_at: now,
       tick: { level: now - completed > 30 * 60_000 ? 'red' : 'ok', ...(now - completed > 30 * 60_000 ? { reason: 'TICK_LATE' } : {}), last_started_at: completed - 1_000, last_completed_at: completed },
       slack_app: { level: 'ok' },
+      backup: now - completed > 30 * 60_000 ? { level: 'red', reason: 'BACKUP_LATE', snapshot_at: Date.parse('2026-10-18T02:59:00+07:00') } : { level: 'ok', snapshot_at: Date.parse('2026-10-20T03:00:00+07:00') },
       outbox: { failed: 0, delivery_unknown: 0, email_cap_pending: 0 },
       slack_fallback: {},
       failed_jobs: [],
@@ -313,9 +317,13 @@ test.describe('สุขภาพระบบ (FU-25)', () => {
     await openAdmin(page, '/admin/health', 'สุขภาพระบบ');
     await expect(page.getByTestId('health-tick')).toHaveAttribute('data-level', 'red');
     await expect(page.getByTestId('health-tick')).toContainText('ไม่ได้ทำงานเกิน 30 นาที');
+    await expect(page.getByTestId('health-backup')).toHaveAttribute('data-level', 'red');
+    await expect(page.getByTestId('health-backup')).toContainText('18 ต.ค. 2569 02:59 น. — เก่ากว่า 30 ชั่วโมง');
     reply = { ...body(now - 5 * 60_000), level: 'ok' };
     await page.getByRole('button', { name: 'ตรวจอีกครั้ง' }).click();
     await expect(page.getByTestId('health-tick')).toHaveAttribute('data-level', 'ok');
+    await expect(page.getByTestId('health-backup')).toHaveAttribute('data-level', 'ok');
+    await expect(page.getByTestId('health-backup')).toContainText('ข้อมูลสำรองล่าสุดเป็นข้อมูล ณ 20 ต.ค. 2569 03:00 น.');
     await expect(page.getByTestId('health-summary')).toContainText('ปกติ');
   });
 });

@@ -365,6 +365,19 @@ export async function runReleaseJob(store: CommandStore, jobId: string, context:
   return released;
 }
 
+/**
+ * FU-89: the account as it has to be after a restore (`accountsAfterRestore`), with what follows from it — the
+ * picker, the access, and the open jobs of somebody who is no GM any more (D-A10-2, run by the worker's tick).
+ */
+export async function restorePerson(transaction: CommandTransaction, input: { readonly personId: string; readonly role: Role; readonly active: boolean; readonly uid?: string | undefined; readonly jobId: string }, now: Instant): Promise<void> {
+  const { personId, role, active, uid } = input;
+  const stored = await transaction.get(personPath(personId));
+  if (stored === undefined) return;
+  const open = active && isGmRole(role) ? [] : await openAssignedIds(transaction, personId);
+  writePerson(transaction, personId, { ...stored, role, active, ...(uid === undefined ? {} : { uid }), updated_at: now });
+  if (open.length > 0) writeReleaseJob(transaction, input.jobId, personId, open, now);
+}
+
 /** D-A10-6: name and team edited by hand (blank team = cleared); open requests follow (FU-11). */
 export async function updatePerson(transaction: CommandTransaction, input: { readonly personId: string; readonly name: string; readonly team?: string | undefined; readonly jobId: string }, now: Instant) {
   const name = input.name.replace(/\s+/g, ' ').trim();

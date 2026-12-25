@@ -10,6 +10,9 @@ const KINDS = [
 ];
 
 describe('eventWords', () => {
+  it('FU-89: put back from a copy', () => {
+    expect(words('restored')).toBe('กู้คืนข้อมูลจากชุดสำรอง งานกลับไปเป็นอย่างตอนที่สำรองไว้');
+  });
   it('every kind says something of its own; one nobody knows is only a change', () => {
     const said = KINDS.map((kind) => words(kind));
     expect(new Set(said).size).toBe(KINDS.length);

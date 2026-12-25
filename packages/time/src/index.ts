@@ -22,7 +22,7 @@ export {
   type TimeInterval, type WaitingInterval, type HoldInterval, type SlaClock,
 } from './waiting-time';
 export { SLA_NEAR_SHARE, slaReading, type SlaReading } from './sla-reading';
-export { NIGHT_ROUND_HOUR, nightRoundAt } from './night-round';
+export { BACKUP_ROUND_HOUR, NIGHT_ROUND_HOUR, backupRoundAt, lastWholeMinute, nightRoundAt } from './night-round';
 export { instantOfObjectId } from './object-id';
 export { formatThaiDateTime, formatThaiUpdated } from './thai-date';
 export {

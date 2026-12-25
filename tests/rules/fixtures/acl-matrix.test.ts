@@ -101,6 +101,7 @@ describe('ACL matrix — shape', () => {
       'integration_inbox',
       'integration_state',
       'board_counters',
+      'restore_runs',
       'trello_boards',
       'trello_links',
       'trello_cards',

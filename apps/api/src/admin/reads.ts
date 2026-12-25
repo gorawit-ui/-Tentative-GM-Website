@@ -123,9 +123,10 @@ export async function readHealth(api: Pick<ApiDeps, 'db' | 'now'>): Promise<Admi
   // e-mail cap queue is what waits now, so it is counted whole.
   const since = now - HEALTH_WINDOW_MS;
   const recent = (query: Query) => query.where('next_attempt_at', '>=', Timestamp.fromMillis(since));
-  const [tick, slackApp, failed, deliveryUnknown, emailCapPending, fallbackCounts, failedJobs, failedJobCount, defaultOwnerIssues] = await Promise.all([
+  const [tick, slackApp, backup, failed, deliveryUnknown, emailCapPending, fallbackCounts, failedJobs, failedJobCount, defaultOwnerIssues] = await Promise.all([
     db.doc('scheduled_work/tick').get(),
     db.doc('integration_state/slack_app').get(),
+    db.doc('integration_state/backup').get(),
     countOf(recent(outbox.where('state', '==', 'failed'))),
     countOf(recent(outbox.where('state', '==', 'delivery_unknown'))),
     countOf(outbox.where('state', '==', 'pending').where('last_error_code', '==', 'EMAIL_CAP_REACHED')),
@@ -145,6 +146,7 @@ export async function readHealth(api: Pick<ApiDeps, 'db' | 'now'>): Promise<Admi
     now,
     tick: tick.exists ? fromStored(tick.data() ?? {}) : undefined,
     slackApp: slackApp.exists ? fromStored(slackApp.data() ?? {}) : undefined,
+    backup: backup.exists ? fromStored(backup.data() ?? {}) : undefined,
     outbox: { failed, deliveryUnknown, emailCapPending },
     slackFallback,
     failedJobs: jobs,
@@ -165,6 +167,7 @@ export async function readHealth(api: Pick<ApiDeps, 'db' | 'now'>): Promise<Admi
     checked_at: now,
     tick: tickBody,
     slack_app: health.slackApp,
+    backup: { level: health.backup.level, ...('reason' in health.backup ? { reason: health.backup.reason } : {}), ...('snapshotAt' in health.backup ? { snapshot_at: health.backup.snapshotAt } : {}) } as AdminHealthView['backup'],
     outbox: { failed, delivery_unknown: deliveryUnknown, email_cap_pending: emailCapPending },
     slack_fallback: health.slackFallback,
     failed_jobs: health.failedJobs,

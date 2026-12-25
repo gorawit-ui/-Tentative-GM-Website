@@ -50,11 +50,18 @@ export type AdminTickView =
   | { readonly level: 'ok'; readonly last_started_at?: Instant; readonly last_completed_at: Instant }
   | { readonly level: 'red'; readonly reason: 'TICK_LATE' | 'TICK_NEVER_COMPLETED'; readonly last_started_at?: Instant; readonly last_completed_at?: Instant };
 
+/** FU-89: the newest copy of the database; `snapshot_at` = the moment it shows. */
+export type AdminBackupView =
+  | { readonly level: 'ok'; readonly snapshot_at: Instant }
+  | { readonly level: 'warning'; readonly reason: 'BACKUP_NEVER' }
+  | { readonly level: 'red'; readonly reason: 'BACKUP_LATE'; readonly snapshot_at: Instant };
+
 export interface AdminHealthView {
   readonly level: 'ok' | 'warning' | 'red';
   readonly checked_at: Instant;
   readonly tick: AdminTickView;
   readonly slack_app: { readonly level: 'ok' } | { readonly level: 'red'; readonly code: string; readonly since?: Instant };
+  readonly backup: AdminBackupView;
   readonly outbox: { readonly failed: number; readonly delivery_unknown: number; readonly email_cap_pending: number };
   readonly slack_fallback: Readonly<Record<string, number>>;
   readonly failed_jobs: readonly { readonly id: string; readonly kind: string; readonly code?: string; readonly at?: Instant }[];

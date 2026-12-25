@@ -48,7 +48,7 @@ Y01–Y04 ทำกับ label ฉบับร่างได้ — ถ้า�
 | ID | Depends | งาน | แทน |
 |---|---|---|---|
 | G01 ✓ | U01–U10,M01–M05,Y04 | regression: มือถือ/accessibility/ความเป็นส่วนตัว/โหมดช่องทางแจ้งเตือนปิด | A24, A25 |
-| G02 | G01 + อนุมัติ deploy dev | dev staging, ตรวจ usage/loop, rollback, ซ้อมกู้คืน, Y05 — เอกสารเตรียมไว้แล้ว: [คำถามถึงพี่ทิม](../QUESTIONS-INFRA-DEV.md), [runbook](../DEV-DEPLOY-RUNBOOK.md); งานโค้ดที่ทำได้โดยไม่แตะ cloud เสร็จแล้ว ([บันทึก](../sessions/G02-prep.md)) เหลือตัว deploy ของ `deploy:dev` (FU-88 ข้อ 4) | A26 |
+| G02 | G01 + อนุมัติ deploy dev | dev staging, ตรวจ usage/loop, rollback, ซ้อมกู้คืน, Y05 — เอกสารเตรียมไว้แล้ว: [คำถามถึงพี่ทิม](../QUESTIONS-INFRA-DEV.md), [runbook](../DEV-DEPLOY-RUNBOOK.md); งานโค้ดที่ทำได้โดยไม่แตะ cloud เสร็จแล้ว ([เตรียมขึ้น dev](../sessions/G02-prep.md), [สำรอง/กู้คืน](../sessions/FU89.md)) เหลือตัว deploy ของ `deploy:dev` (FU-88 ข้อ 4) | A26 |
 | G03 | G02 | ทีม GM อนุมัติ pilot + เก็บ baseline | A27 |
 
 ## หลัง pilot (ยังใช้แถวเดิมของด่าน B)

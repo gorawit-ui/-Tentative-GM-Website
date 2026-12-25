@@ -31,6 +31,12 @@ export function formatRequestNumber(sequence: number, environment: DeploymentEnv
   return `${requestNumberPrefix(environment)}${digits}`;
 }
 
+/** The sequence of a stored number; nothing for what is not one of ours. */
+export function requestNumberSequence(value: unknown): number | undefined {
+  const digits = typeof value === 'string' ? /^(?:GM|DEV)-(\d{4,15})$/.exec(value)?.[1] : undefined;
+  return digits === undefined ? undefined : Number(digits);
+}
+
 /**
  * Next sequence from the last issued one (`undefined` = new environment → 1). The counter is the
  * only input, so a cancelled or deleted request never gives its number back; a corrupt counter

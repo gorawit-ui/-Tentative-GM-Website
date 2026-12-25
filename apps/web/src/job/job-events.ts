@@ -88,6 +88,8 @@ export function eventWords(event: JobEventView): string {
     }
     case 'team_changed':
       return 'เปลี่ยนป้ายทีมของงาน';
+    case 'restored':
+      return 'กู้คืนข้อมูลจากชุดสำรอง งานกลับไปเป็นอย่างตอนที่สำรองไว้';
     case 'watcher_contribution':
       return 'แจ้งปัญหาเดียวกันเพิ่ม';
     default:

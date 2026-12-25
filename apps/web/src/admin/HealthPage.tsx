@@ -1,6 +1,6 @@
 // A11 — สุขภาพระบบ (FU-25): the last tick (red when the last finished tick is over 30 minutes old or
 // none finished, D-A02-5), the Slack app (D-A08-6: down → every Slack message goes by e-mail), failed
-// scheduled jobs (D-A05-5) and notices not delivered. Each state is said in words with its level, never
+// scheduled jobs (D-A05-5), the newest copy of the database (FU-89) and notices not delivered. Each state is said in words with its level, never
 // colour alone; counts and codes only — the API never sends who a notice was for. Read on open and on
 // “ตรวจอีกครั้ง” (no listener).
 import type { ReactNode } from 'react';
@@ -48,6 +48,12 @@ function TickText({ tick }: { readonly tick: AdminHealthView['tick'] }) {
   return <p>{`ไม่ได้ทำงานเกิน 30 นาที — ทำงานเสร็จล่าสุด ${tick.last_completed_at === undefined ? '-' : formatThaiDateTime(tick.last_completed_at)} ตรวจ Cloud Scheduler และ worker`}</p>;
 }
 
+function BackupText({ backup }: { readonly backup: AdminHealthView['backup'] }) {
+  if (backup.level === 'warning') return <p>ยังไม่เคยสำรองสำเร็จ — ถ้าข้อมูลเสียหายจะกู้กลับไม่ได้ ให้ผู้ดูแลระบบตั้งที่เก็บข้อมูลสำรอง</p>;
+  const at = `ข้อมูลสำรองล่าสุดเป็นข้อมูล ณ ${formatThaiDateTime(backup.snapshot_at)}`;
+  return <p>{backup.level === 'ok' ? `${at} (สำรองทุกคืน เก็บ 7 วัน)` : `${at} — เก่ากว่า 30 ชั่วโมง แปลว่าคืนที่ผ่านมาสำรองไม่สำเร็จ ให้ผู้ดูแลระบบตรวจ`}</p>;
+}
+
 function HealthBody({ health, onRetry }: { readonly health: AdminHealthView; readonly onRetry: () => void }) {
   const fallback = Object.entries(health.slack_fallback);
   const outboxLevel = health.outbox.failed + health.outbox.delivery_unknown + health.outbox.email_cap_pending > 0 ? 'warning' : 'ok';
@@ -70,6 +76,9 @@ function HealthBody({ health, onRetry }: { readonly health: AdminHealthView; rea
           ) : (
             <p>{`แอป Slack ใช้ไม่ได้ (${health.slack_app.code})${health.slack_app.since === undefined ? '' : ` ตั้งแต่ ${formatThaiDateTime(health.slack_app.since)}`} — ข้อความ Slack ทั้งหมดส่งทางอีเมลแทนอยู่ จนกว่า Slack จะส่งสำเร็จอีกครั้ง`}</p>
           )}
+        </Card>
+        <Card testId="health-backup" level={health.backup.level} title="ข้อมูลสำรอง">
+          <BackupText backup={health.backup} />
         </Card>
         <Card testId="health-jobs" level={health.failed_job_count > 0 ? 'red' : 'ok'} title="งานตามเวลาที่ล้มเหลว">
           {health.failed_job_count === 0 ? (

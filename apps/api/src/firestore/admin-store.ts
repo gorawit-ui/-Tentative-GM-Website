@@ -58,6 +58,11 @@ export const INSTANT_FIELDS: ReadonlySet<string> = new Set([
   'linked_at',
   'first_seen_at',
   'last_seen_at',
+  // FU-89: the copies of the database, and what a restore keeps.
+  'snapshot_at',
+  'export_started_at',
+  'captured_at',
+  'repaired_at',
 ]);
 
 const isPlainObject = (value: unknown): value is Record<string, unknown> =>

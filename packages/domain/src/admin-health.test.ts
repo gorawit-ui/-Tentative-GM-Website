@@ -43,6 +43,7 @@ const healthy: HealthFacts = {
   now: NOW,
   tick: { last_started_at: NOW - 5 * MIN, last_completed_at: NOW - 5 * MIN },
   slackApp: { status: 'ok' },
+  backup: { snapshot_at: NOW - 6 * 60 * MIN },
   outbox: { failed: 0, deliveryUnknown: 0, emailCapPending: 0 },
   slackFallback: {},
   failedJobs: [],
@@ -57,6 +58,11 @@ describe('systemHealth', () => {
 
   it('late tick → red', () => {
     expect(systemHealth({ ...healthy, tick: { last_completed_at: NOW - 45 * MIN } }).level).toBe('red');
+  });
+
+  it('FU-89: no copy of the database yet → to check; a night without one → red', () => {
+    expect(systemHealth({ ...healthy, backup: undefined })).toMatchObject({ level: 'warning', backup: { level: 'warning', reason: 'BACKUP_NEVER' } });
+    expect(systemHealth({ ...healthy, backup: { snapshot_at: NOW - 31 * 60 * MIN } })).toMatchObject({ level: 'red', backup: { level: 'red', reason: 'BACKUP_LATE' } });
   });
 
   it('D-A08-6: the Slack app is down → red with its code and since when', () => {

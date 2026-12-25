@@ -295,6 +295,10 @@ export function seedDocuments(): ReadonlyMap<string, object> {
     'imports/imp-1': { state: 'preview' },
     'integration_inbox/in-1': { provider: 'slack' },
     'integration_state/slack': { cursor: 'x' },
+    'integration_state/backup': { snapshot_at: T0, completed_at: T0, prefix: 'firestore/2026-10-19-1' },
+    'restore_runs/run-1': { state: 'captured', captured_at: T0 },
+    'restore_runs/run-1/requests/req-1': { request_number: 'GM-0001', is_confidential: true },
+    'restore_runs/run-1/people/acl.someone@tdfb.co': { role: 'gm_staff', active: true },
     'integration_state/slack_app': { status: 'app_error', code: 'SLACK_INVALID_AUTH', since: T0 },
     'trello_boards/abcd1234abcd1234abcd1234': { name: 'GM Main', active: true, label_ids: { asset_building: 'lbl000001' }, owner_person_ids: [] },
     [`trello_links/${GENERAL_REQUEST_ID}`]: { request_id: GENERAL_REQUEST_ID, allowed: {}, cards: { abcd1234abcd1234abcd1234: { state: 'live', main: true, card_id: 'card0001' } }, created_at: T0, updated_at: T0 },
@@ -537,6 +541,26 @@ export const RESOURCES: readonly AclResource[] = [
     'unlisted_logins',
     'unlisted_logins/acl.unlisted@tdfb.co',
     'คนที่ login แต่ไม่อยู่ในรายชื่อ (D-A09-1: อีเมล + เวลา): API เขียนตอน login ครั้งแรก; อ่านได้เฉพาะ GM Admin ผ่าน API — client ทุก role ปฏิเสธ',
+  ),
+  deniedEverywhere(
+    'integration_state.backup',
+    'integration_state/backup',
+    'ข้อมูลสำรองล่าสุดเป็นของเวลาไหน (FU-89, D-TP-80): worker เขียน; Admin ดูผ่าน API — client ทุก role ปฏิเสธ (มีที่เก็บใน bucket)',
+  ),
+  deniedEverywhere(
+    'restore_runs',
+    'restore_runs/run-1',
+    'การกู้คืนหนึ่งครั้ง (FU-89, D-TP-81): เขียน/อ่านโดย script ของผู้ดูแลเท่านั้น — client ทุก role ปฏิเสธ',
+  ),
+  deniedEverywhere(
+    'restore_runs.requests',
+    'restore_runs/run-1/requests/req-1',
+    'ใครเห็นงานไหนได้ก่อนกู้คืน (FU-89, D-TP-81) ลบทิ้งเมื่อซ่อมเสร็จ — client ทุก role ปฏิเสธ',
+  ),
+  deniedEverywhere(
+    'restore_runs.people',
+    'restore_runs/run-1/people/acl.someone@tdfb.co',
+    'บัญชีและบทบาทก่อนกู้คืน (FU-89, D-TP-81) ลบทิ้งเมื่อซ่อมเสร็จ — client ทุก role ปฏิเสธ',
   ),
   deniedEverywhere(
     'integration_state.slack_app',

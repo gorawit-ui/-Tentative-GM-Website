@@ -58,7 +58,8 @@
 
 ## ตามมาทีหลังได้ ไม่กั้นการเริ่ม dev
 
-**10. สำรองข้อมูล** — ที่เสนอ: export Firestore วันละครั้ง เก็บ 7 ชุด ใน bucket ปิดที่สิงคโปร์ ข้อมูลหายได้ไม่เกิน 24 ชั่วโมง และกู้เสร็จภายใน 1 วันทำการ
+**10. สำรองข้อมูล** — ที่เสนอ: export Firestore ทุกคืนหลังตี 3 เก็บ 7 วัน ใน bucket ปิดที่สิงคโปร์ ข้อมูลหายได้ไม่เกิน 24 ชั่วโมง และกู้เสร็จภายใน 1 วันทำการ
+ขอ 3 อย่าง: bucket ที่ใช้สำรองอย่างเดียว, กฎลบอัตโนมัติจากไฟล์ `infra/backup-bucket-lifecycle.json` และสิทธิ์ตามตาราง ข.
 ต้องได้ก่อน: ซ้อมกู้คืนบน dev
 ตอบ:
 
@@ -105,8 +106,11 @@
 | | `roles/run.invoker` | `gm-worker` (สั่งรอบทำงานเองใน dev แทน Scheduler) |
 | `gm-api-run` | `roles/datastore.user` | project dev |
 | `gm-worker-run` | `roles/datastore.user` | project dev |
+| | สิทธิ์สั่ง export และดูผลเท่านั้น: `datastore.databases.export`, `datastore.operations.get`, `datastore.operations.list` (custom role) **ไม่ให้** import หรือลบฐานข้อมูล | project dev — ให้เมื่อเปิดสำรอง (ข้อ 10) |
+| บัญชีบริการของ Firestore (Google สร้างให้) | เขียนและอ่าน object | เฉพาะ bucket สำรอง |
 | ผู้ดูแล | เปิด `gm-api` ให้เรียกได้ตามข้อ 6, สร้างของในรายการ ก., สั่ง script ตั้ง GM Admin คนแรกหนึ่งครั้ง (ต้องมี `roles/datastore.user`), สั่ง export/import | project dev |
 
+- ชื่อสิทธิ์ของการสำรองสองแถวข้างบนยังไม่ได้ยืนยันกับเอกสาร Google (เปิดหน้าไม่ได้) ขอให้พี่ทิมตรวจก่อนให้สิทธิ์
 - สิทธิ์ `run.developer` เปลี่ยนการเปิดสาธารณะของ service ไม่ได้ ผู้ดูแลจึงต้องตั้งของข้อ 6 ให้หนึ่งครั้งหลัง deploy ครั้งแรก
 - ถ้าขาดสิทธิ์ตอน deploy จะขอเพิ่มเฉพาะตัวที่ถูกปฏิเสธ ไม่ขอ Owner หรือ Editor
 

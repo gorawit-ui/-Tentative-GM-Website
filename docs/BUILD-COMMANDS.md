@@ -13,6 +13,7 @@
 | `npm run test:e2e` | Playwright + emulators seeded Thai fixtures | desktop/mobile sizes + main flows |
 | `npm run verify` | build → unit → rules → e 2 e | fail-fast ใด fail ห้าม release |
 | `npm run setup:first` | (G02 prep) ตั้ง GM Admin คนแรกและ `settings/routing` ครั้งเดียวต่อ project | เขียนได้เฉพาะ emulator หรือ project dev ที่อนุมัติ; ไม่แก้ของที่มีอยู่; ไม่แสดงอีเมล |
+| `npm run restore:before` / `restore:check` / `restore:repair` | (FU-89) ก่อนและหลังนำข้อมูลสำรองกลับมา ตาม [runbook ข้อ 9.3](DEV-DEPLOY-RUNBOOK.md); ไม่ได้สั่ง import ให้ | emulator หรือ project dev ที่อนุมัติเท่านั้น; `check` ไม่เขียนอะไร; พิมพ์แค่เลขงานและจำนวน |
 | `docker build -t gm-one-stop .` | (G02 prep) image เดียวของ `gm-api` และ `gm-worker` | Node ตรงกับ `.nvmrc`, ไม่รันเป็น root, คัดลอกเฉพาะไฟล์ที่ระบุใน `.dockerignore` |
 | `npm run deploy:dev` | wrapper ตามวิธีพี่ทิมยืนยัน + `--project` explicit ทุก CLI | dev allowlist และ credential scope fail-closed |
 
