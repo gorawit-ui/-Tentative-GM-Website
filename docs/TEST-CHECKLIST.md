@@ -69,6 +69,8 @@
 
 ## 6. ทุก dev deploy — `P7-COST-01..03`
 
+วิธีตรวจทีละข้อและตารางบันทึกผล: [DEV-DEPLOY-RUNBOOK](DEV-DEPLOY-RUNBOOK.md) ข้อ 7 และ 11
+
 - [ ] before / after Firestore usage reads/writes/deletes/listener counts; ทิ้งบอร์ด idle ไม่มี writes วน; 3 GM live boundaries
 - [ ] route change/unmount/filter/reconnect unsubscribe; ไม่ subscribe ซ้ำจาก rerender; closed 7 day cutoff/pending confirm always; all history pagination ไม่ live
 - [ ] worker/trigger ไม่เขียนกลับ document ที่ฟังแล้วเรียกตัวเองวน; duplicate outbox/job/inbox ไม่มี unbounded retry; backoff/lease/max dispatch

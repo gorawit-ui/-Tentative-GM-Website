@@ -20,6 +20,8 @@ Dev wrapper ต้องตรวจ `GM_DEV_PROJECT_ID` เทียบ configu
 
 `deploy:dev` ทำตาม adapter ที่เลือกใน P7-INFRA-01 ไม่เดา deploy CLI บริษัท; ช่วง W0 ยังไม่ทราบให้ไม่มี deploy adapter และแจ้งข้อที่ขาดอย่างชัดเจน build/test local ไม่ต้องมี cloud credential
 
+ขั้นตอนขึ้น dev, ตรวจหลังขึ้น และวิธีถอยกลับ (ร่าง ยังไม่เคยรันจริง): [DEV-DEPLOY-RUNBOOK](DEV-DEPLOY-RUNBOOK.md)
+
 Production release: ผู้ดูแลรับ commit/image digest ที่ตรวจแล้ว ตรวจ config แยก prod, deploy backend compatible ก่อน web, smoke/privacy/usage, เก็บ release ก่อนหน้าและ rollback runbook ไม่มี `deploy:prod` shortcut สำหรับ Claude Code
 
 ## เครื่องที่ต้องเตรียมก่อน S00

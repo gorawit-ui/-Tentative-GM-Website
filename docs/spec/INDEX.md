@@ -47,6 +47,7 @@
 | Build plan/milestones/capacity/success metrics | [Part 7](../Part-7-Build-Plan.md) | §7.1–7.8 |
 | Before build / owners / A blockers / questions | [WEEK-0](../WEEK-0.md) | P7-INFRA/ADMIN/ASSUME + dev IAM |
 | One-session tasks / DoD / dependencies | [SESSION-TASKS](../SESSION-TASKS.md) | S00–S12 → A01–27 → B01–35 (B27–B35 จาก Scope Addendum) → optional T01–03 |
+| คำถาม infrastructure ที่รอพี่ทิม / ขั้นตอนขึ้น dev + ถอยกลับ | [QUESTIONS-INFRA-DEV](../QUESTIONS-INFRA-DEV.md) / [DEV-DEPLOY-RUNBOOK](../DEV-DEPLOY-RUNBOOK.md) | P7-INFRA-01, G02; ร่าง 25 ธ.ค. 2569 ยังไม่เคยรันกับ project จริง |
 | Build/test/dev deploy command contract | [BUILD-COMMANDS](../BUILD-COMMANDS.md) | S00 scripts; not yet implemented |
 | Gate evidence / viewport / cost bug checklist | [TEST-CHECKLIST](../TEST-CHECKLIST.md) | suites 1–7 |
 | All decisions + source | [DECISIONS](DECISIONS.md) | C/A/U/P/F/R/P7 one line each |
