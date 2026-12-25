@@ -12,6 +12,9 @@
 | `npm run test:rules` | Firebase Emulator (Auth, Firestore, Storage) + authenticated client test matrix; API/command tests ผ่าน firebase-admin (S12) | direct reads/writes ที่ผิดสิทธิ์ต้อง deny; API ตรวจสิทธิ์เองทุก endpoint; ไม่มี request ออกนอก emulator (network guard) |
 | `npm run test:e2e` | Playwright + emulators seeded Thai fixtures | desktop/mobile sizes + main flows |
 | `npm run verify` | build → unit → rules → e 2 e | fail-fast ใด fail ห้าม release |
+| `npm run setup:first` | (G02 prep) ตั้ง GM Admin คนแรกและ `settings/routing` ครั้งเดียวต่อ project | เขียนได้เฉพาะ emulator หรือ project dev ที่อนุมัติ; ไม่แก้ของที่มีอยู่; ไม่แสดงอีเมล |
+| `npm run restore:before` / `restore:check` / `restore:repair` | (FU-89, FU-92) ก่อนและหลังนำข้อมูลสำรองกลับมา ตาม [runbook ข้อ 9.3](DEV-DEPLOY-RUNBOOK.md); ไม่ได้สั่ง import ให้ และไม่ติดต่อ Trello; `check`/`repair` รับ `-- --without-capture` และ `--jobs-follow-cards` หรือ `--cards-follow-jobs` | emulator หรือ project dev ที่อนุมัติเท่านั้น; `check` ไม่เขียนอะไร; พิมพ์แค่เลขงานและจำนวน |
+| `docker build -t gm-one-stop .` | (G02 prep) image เดียวของ `gm-api` และ `gm-worker` | Node ตรงกับ `.nvmrc`, ไม่รันเป็น root, คัดลอกเฉพาะไฟล์ที่ระบุใน `.dockerignore` |
 | `npm run deploy:dev` | wrapper ตามวิธีพี่ทิมยืนยัน + `--project` explicit ทุก CLI | dev allowlist และ credential scope fail-closed |
 
 Proposed layout: `apps/web`, `apps/api`, `apps/worker`, `packages/time`, `packages/domain`, `packages/contracts`, `infra`, `tests/rules`, `tests/e2e`; API/worker ใช้ image เดียว route/server mode ต่างกัน ตาม Part 6 §6.2–6.3
@@ -19,6 +22,8 @@ Proposed layout: `apps/web`, `apps/api`, `apps/worker`, `packages/time`, `packag
 Dev wrapper ต้องตรวจ `GM_DEV_PROJECT_ID` เทียบ configuration ที่ผู้ดูแลรับรอง ไม่เชื่อเพียง suffix `-dev`; ห้าม fallback default project, ห้ามอ่าน prod secrets, ห้าม bootstrap billing/project/API/IAM เอง CI/test credentials ไม่ให้ `actAs` prod ยืนยัน guard ด้วย negative test prod/empty/unknown target **ก่อน network call**
 
 `deploy:dev` ทำตาม adapter ที่เลือกใน P7-INFRA-01 ไม่เดา deploy CLI บริษัท; ช่วง W0 ยังไม่ทราบให้ไม่มี deploy adapter และแจ้งข้อที่ขาดอย่างชัดเจน build/test local ไม่ต้องมี cloud credential
+
+ขั้นตอนขึ้น dev, ตรวจหลังขึ้น และวิธีถอยกลับ (ร่าง ยังไม่เคยรันจริง): [DEV-DEPLOY-RUNBOOK](DEV-DEPLOY-RUNBOOK.md)
 
 Production release: ผู้ดูแลรับ commit/image digest ที่ตรวจแล้ว ตรวจ config แยก prod, deploy backend compatible ก่อน web, smoke/privacy/usage, เก็บ release ก่อนหน้าและ rollback runbook ไม่มี `deploy:prod` shortcut สำหรับ Claude Code
 

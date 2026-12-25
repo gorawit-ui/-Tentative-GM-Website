@@ -1,12 +1,14 @@
 // A11 — Admin commands (Part 3 §13.1–13.4, Part 6 §6.4 “GM Admin แก้ผ่าน API”, FU-30). One transaction
-// each, idempotent by `command_id` like request commands (`commands/{id}`: same key + same body →
-// the first result again; same key + another body → COMMAND_ID_CONFLICT). The role is checked before
-// anything is read; the rules are @gm/domain's; every read happens before the first write.
+// each, idempotent by `command_id` (./run-once.ts). The role is checked before anything is read; the
+// rules are @gm/domain's; every read happens before the first write.
 //   locations/{id}      label, active, order                  (5 from the brief + the Admin's, D-A11-4; closed, never deleted)
 //   areas/{id}          location_id, label, active, order, qr_id?
 //   qr_codes/{qr_id}    location_id, area_id, active          (random 128-bit ID, moves without reprint)
 //   calendars/company   timezone, open_weekdays, holidays (ค.ศ.), holiday_names, revision
 //   settings/notifications  working_morning_time (FU-30, D-S06-2)
+//   sla_policies/{topic}--{priority}                  (M01, ./sla.ts)
+//   content_pages/contact|team                        (U08, ./content.ts)
+//   trello_boards/{id}  + people.trello_member_id     (TP05, ./trello.ts)
 import type { AdminCommand } from '@gm/contracts';
 import {
   PLACE_SEED,
@@ -31,10 +33,13 @@ import {
   type QrFacts,
 } from '@gm/domain';
 import type { Instant } from '@gm/time';
-import { COMMANDS_COLLECTION, COMMAND_EXPIRY_FIELD, COMMAND_RETENTION_MS, CommandRejected } from '../commands/execute-command';
-import { commandFingerprint } from '../commands/fingerprint';
+import { CommandRejected } from '../commands/execute-command';
 import type { CommandStore, CommandTransaction, StoredData } from '../commands/transaction-port';
+import { saveContent } from './content';
 import { addPerson, setPersonActive, setPersonRole, updatePerson } from './people';
+import { runOnce, type StandaloneOutcome, type StandaloneResult } from './run-once';
+import { setSlaPolicies } from './sla';
+import { runTrelloCommand } from './trello';
 
 export const COMPANY_CALENDAR_PATH = 'calendars/company';
 export const NOTIFICATION_SETTINGS_PATH = 'settings/notifications';
@@ -52,12 +57,8 @@ export interface AdminCommandContext {
   readonly newQrId: () => string;
 }
 
-export type AdminCommandResult = Readonly<Record<string, unknown>>;
-
-export interface AdminCommandOutcome {
-  readonly replayed: boolean;
-  readonly result: AdminCommandResult;
-}
+export type AdminCommandResult = StandaloneResult;
+export type AdminCommandOutcome = StandaloneOutcome;
 
 const locationPath = (id: string) => `locations/${id}`;
 const areaPath = (id: string) => `areas/${id}`;
@@ -226,6 +227,19 @@ async function run(transaction: CommandTransaction, command: AdminCommand, conte
       return addPerson(transaction, command.payload, now);
     case 'update_person':
       return updatePerson(transaction, { personId: command.payload.person_id, name: command.payload.name, team: command.payload.team, jobId: `display_refresh-${command.command_id}` }, now);
+    case 'register_board':
+    case 'rename_board':
+    case 'set_board_label_map':
+    case 'set_board_active':
+    case 'set_board_owners':
+    case 'set_board_inbox':
+    case 'set_person_trello_member':
+      return runTrelloCommand(transaction, command, now);
+    case 'save_prelogin_contacts':
+    case 'save_team_page':
+      return saveContent(transaction, command, now);
+    case 'set_sla_policies':
+      return setSlaPolicies(transaction, command.payload, { actorId: context.actor.personId, now });
     case 'set_reminder_time': {
       const stored = await transaction.get(NOTIFICATION_SETTINGS_PATH);
       transaction.set(NOTIFICATION_SETTINGS_PATH, { ...stored, working_morning_time: command.payload.working_morning_time, updated_at: now });
@@ -236,26 +250,8 @@ async function run(transaction: CommandTransaction, command: AdminCommand, conte
 
 export async function executeAdminCommand(store: CommandStore, command: AdminCommand, context: AdminCommandContext): Promise<AdminCommandOutcome> {
   requireGmAdmin(context.actor);
-  const fingerprint = commandFingerprint(context.actor.personId, command);
-  const commandPath = `${COMMANDS_COLLECTION}/${command.command_id}`;
   // Chosen once, so every attempt of the transaction writes the same IDs.
   const areaSuffix = context.newAreaId();
   const qrId = context.newQrId();
-  return store.runTransaction(async (transaction) => {
-    const stored = await transaction.get(commandPath);
-    if (stored !== undefined) {
-      if (stored.fingerprint !== fingerprint) throw new CommandRejected('COMMAND_ID_CONFLICT', 'This command ID was already used for a different command');
-      return { replayed: true, result: stored.result as AdminCommandResult };
-    }
-    const result = await run(transaction, command, context, areaSuffix, qrId);
-    transaction.set(commandPath, {
-      type: `admin.${command.type}`,
-      actor_id: context.actor.personId,
-      fingerprint,
-      result,
-      created_at: context.now,
-      [COMMAND_EXPIRY_FIELD]: context.now + COMMAND_RETENTION_MS,
-    });
-    return { replayed: false, result };
-  });
+  return runOnce(store, command, { actorId: context.actor.personId, now: context.now, family: 'admin' }, (transaction) => run(transaction, command, context, areaSuffix, qrId));
 }

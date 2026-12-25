@@ -7,7 +7,8 @@
 //   visibility epoch when the flag changes (§6.4.1), user_state unread clocks (D-A03-5) and references
 //   of newly related people, focus release (D-S07-6), caller documents (auto-close job, waiting
 //   interval), the outbox, (D-A06-6) the latest status notice per recipient and (A05) the request's
-//   stale check (`scheduled_work/stale-{id}`).
+//   stale check (`scheduled_work/stale-{id}`), (M01) how its SLA stands after the change (sla.ts),
+//   (Y02) the sync of its Trello cards (trello-links.ts; Y03: not of a change that came from there), and (M06) when what was typed about a technician goes (technician-purge.ts).
 import {
   buildRequestProjections,
   canonicalJson,
@@ -26,6 +27,7 @@ import {
   GM_SUMMARIES_COLLECTION,
   OUTBOX_COLLECTION,
   PUBLIC_SUMMARIES_COLLECTION,
+  VIEWER_JOBS_COLLECTION,
   outboxDocument,
   REQUESTS_COLLECTION,
   type CommandResult,
@@ -34,7 +36,10 @@ import {
   type RoutingFacts,
 } from './execute-command';
 import { OUTBOX_HEADS_COLLECTION, outboxHeadAfter, type OutboxEntry } from './outbox';
+import { withSla, type LabelChange } from './sla';
 import { staleJobDocument, staleJobPath } from './stale-job';
+import { technicianPurgeJob, technicianPurgeJobPath } from './technician-purge';
+import { syncsToTrello, trelloSyncJobDocument, trelloSyncJobPath } from './trello-links';
 import type { CommandTransaction, StoredData } from './transaction-port';
 
 /** The part of a transaction the pipeline uses (the worker's transaction has the same three). */
@@ -80,15 +85,16 @@ export function advanced(record: RequestRecord, now: Instant): Pick<RequestRecor
   return { revision: record.revision + 1, activity_seq: (record.activity_seq ?? 0) + 1, last_activity_at: now };
 }
 
-/** `history/r{revision}`: one event per revision. */
+/** `history/r{revision}`: one event per revision, except a GM-only change (M05), which is in `gm_history` alone. */
 export function historyPath(requestId: string, revision: number): string {
   return `${REQUESTS_COLLECTION}/${requestId}/history/r${String(revision).padStart(6, '0')}`;
 }
 
 /** `gm_history/r{revision}`: what only GM read (Part 6 §6.4: through the API), e.g. D-A04-8. */
 export function gmHistoryPath(requestId: string, revision: number): string {
-  return `${REQUESTS_COLLECTION}/${requestId}/gm_history/r${String(revision).padStart(6, '0')}`;
+  return `${gmHistoryPrefix(requestId)}r${String(revision).padStart(6, '0')}`;
 }
+const gmHistoryPrefix = (requestId: string): string => `${REQUESTS_COLLECTION}/${requestId}/gm_history/`;
 
 /** “งานภายใน X รายการ” counts confidential requests not closed or cancelled (D-S09-4). */
 function countsAsInternalOpen(record: RequestRecord): boolean {
@@ -109,13 +115,17 @@ function activityViewers(record: RequestRecord, actorId: string, statusChanged: 
 export interface RequestChange {
   /** The request after the command, revision and unread step already advanced (`advanced`). */
   readonly next: RequestRecord;
-  /** The history event, stored at `history/r{revision}`. */
-  readonly history: Readonly<Record<string, unknown>>;
+  /** The history event, stored at `history/r{revision}`. Absent (M05): a change only GM may know of — nobody's unread clock moves. */
+  readonly history?: Readonly<Record<string, unknown>>;
+  /** U06: a comment — no history event and the same revision, but people with access have something new to read. */
+  readonly commented?: true;
   readonly notices: readonly OutboxEntry[];
   /** Other documents of the same change (auto-close job, waiting intervals). */
   readonly extraWrites?: readonly { readonly path: string; readonly data: object }[];
   /** People who just became related: their “คำขอของฉัน” reference is created (or a watcher's upgraded). */
   readonly addedRelatedIds?: readonly string[];
+  /** M01: set when the topic or priority changed, so the SLA terms are looked up again. */
+  readonly labels?: LabelChange;
 }
 
 export interface Persisted {
@@ -131,12 +141,17 @@ export async function persistChange(
   context: { readonly actorId: string; readonly now: Instant; readonly routing: RoutingFacts; readonly peopleDirectory: PeopleDirectory },
 ): Promise<Persisted> {
   const { requestId, record } = loaded;
-  const { next, notices } = change;
   const { now, routing } = context;
+  const { fromTrello } = routing;
+  // Y03: whoever did it on Trello; the command itself was run by the system.
+  const actorId = fromTrello === undefined ? context.actorId : (fromTrello.personId ?? 'system');
+  const notices = fromTrello === undefined ? change.notices : change.notices.filter((notice) => fromTrello.quiet !== true && notice.data.recipient_id !== fromTrello.personId);
+  const signed = <T extends object>(event: T) => (fromTrello === undefined ? event : { ...event, actor_id: 'system', via: 'trello', ...(fromTrello.personId === undefined ? {} : { trello_actor_id: fromTrello.personId }) });
 
   // Reads.
+  const next = await withSla(transaction, { requestId, record, next: change.next, writes: change.extraWrites ?? [], labels: change.labels }, { now, workCalendar: routing.workCalendar });
   const waitedPerson = next.status === 'waiting' && next.waiting_on?.kind === 'person' ? next.waiting_on.person_id : undefined;
-  const people = [next.created_by_id, next.requester_id, next.assignee_id, waitedPerson, ...next.related_person_ids].filter((id): id is string => id !== undefined);
+  const people = [next.created_by_id, next.requester_id, next.assignee_id, next.handler_id, waitedPerson, ...next.related_person_ids].filter((id): id is string => id !== undefined);
   const names = await context.peopleDirectory.displayNames(transaction, [...new Set(people)]);
   // D-S09-1: the public summary shows a waited person's team, never their name.
   const teams = waitedPerson === undefined || next.is_confidential || context.peopleDirectory.teamLabels === undefined ? new Map<string, string>() : await context.peopleDirectory.teamLabels(transaction, [waitedPerson]);
@@ -144,11 +159,11 @@ export async function persistChange(
   const counter = counterDelta === 0 ? undefined : await transaction.get(BOARD_COUNTER_PATH);
   const visibilityChanged = next.is_confidential !== record.is_confidential;
   const visibility = visibilityChanged ? await transaction.get(PUBLIC_VISIBILITY_PATH) : undefined;
-  const viewers = activityViewers(next, context.actorId, next.status !== record.status);
+  const viewers = change.history === undefined && change.commented !== true ? [] : activityViewers(next, actorId, next.status !== record.status);
   const viewerStates = new Map<string, StoredData | undefined>();
   for (const personId of viewers) viewerStates.set(personId, await transaction.get(`user_state/${personId}/requests/${requestId}`));
   // The actor acted on the latest revision, so they have seen everything up to this step (D-A03-5).
-  const actorState = context.actorId === 'system' ? undefined : await transaction.get(`user_state/${context.actorId}/requests/${requestId}`);
+  const actorState = actorId === 'system' ? undefined : await transaction.get(`user_state/${actorId}/requests/${requestId}`);
   const unpinned: { readonly personId: string; readonly stored: StoredData }[] = [];
   for (const member of routing.members) {
     const profile = member.profile;
@@ -174,10 +189,13 @@ export async function persistChange(
   // §6.4.1: a confidential request has no public summary.
   if (projections.public !== null) transaction.set(`${PUBLIC_SUMMARIES_COLLECTION}/${requestId}`, projections.public);
   else if (!record.is_confidential) transaction.delete(`${PUBLIC_SUMMARIES_COLLECTION}/${requestId}`);
+  // TP04: the viewer document follows every change (topic, confidential flag, status, PIC).
+  if (projections.viewer !== null) transaction.set(`${VIEWER_JOBS_COLLECTION}/${requestId}`, projections.viewer);
+  else transaction.delete(`${VIEWER_JOBS_COLLECTION}/${requestId}`);
   if (JSON.stringify(projections.gmDetail) !== JSON.stringify(splitRequestRecord(record).gmDetail)) {
     transaction.set(`${GM_REQUEST_DETAILS_COLLECTION}/${requestId}`, projections.gmDetail);
   }
-  transaction.set(historyPath(requestId, next.revision), change.history);
+  if (change.history !== undefined) transaction.set(historyPath(requestId, next.revision), signed(change.history));
   if (counterDelta !== 0) {
     const previous = typeof counter?.internal_board_count === 'number' ? counter.internal_board_count : 0;
     transaction.set(BOARD_COUNTER_PATH, { internal_board_count: Math.max(0, previous + counterDelta), as_of: now });
@@ -197,11 +215,13 @@ export async function persistChange(
       transaction.set(path, { type: 'related', activity_seq: next.activity_seq, last_seen_activity_seq: 0, created_at: now, last_activity_at: now });
     }
   }
+  // A comment names no revision: it says nothing about steps its writer had not opened yet.
+  const actorCaughtUp = change.commented !== true || (actorState?.last_seen_activity_seq ?? 0) === (record.activity_seq ?? 0);
   if (actorState !== undefined) {
-    transaction.set(`user_state/${context.actorId}/requests/${requestId}`, {
+    transaction.set(`user_state/${actorId}/requests/${requestId}`, {
       ...actorState,
       activity_seq: next.activity_seq,
-      last_seen_activity_seq: next.activity_seq,
+      ...(actorCaughtUp ? { last_seen_activity_seq: next.activity_seq } : {}),
       last_activity_at: now,
     });
   }
@@ -211,7 +231,12 @@ export async function persistChange(
   }
   // A05: the stale check moves with every write (GM progress, revision, or no longer open).
   transaction.set(staleJobPath(requestId), staleJobDocument(requestId, next, routing.workCalendar, now));
-  for (const write of change.extraWrites ?? []) transaction.set(write.path, write.data);
+  // M06: a name and phone typed into a job that ended have a last day.
+  const purge = technicianPurgeJob(requestId, next, now);
+  if (purge !== undefined) transaction.set(technicianPurgeJobPath(requestId), purge);
+  // Y02: its Trello cards follow, from the job as it is when the worker gets there.
+  if (routing.trelloSync === true && fromTrello === undefined && change.commented !== true && syncsToTrello(next)) transaction.set(trelloSyncJobPath(requestId), trelloSyncJobDocument(requestId, now));
+  for (const write of change.extraWrites ?? []) transaction.set(write.path, write.path.startsWith(gmHistoryPrefix(requestId)) ? signed(write.data) : write.data);
   for (const notice of notices) transaction.set(`${OUTBOX_COLLECTION}/${notice.id}`, outboxDocument(notice.data));
   if (head !== undefined) transaction.set(headPath, head);
   return {
@@ -236,7 +261,7 @@ export async function refreshRequestNames(
   const { record, stored } = loaded;
   if (record.status === 'cancelled' || record.closed_at !== undefined) return false;
   const waitedPerson = record.status === 'waiting' && record.waiting_on?.kind === 'person' ? record.waiting_on.person_id : undefined;
-  const people = [record.created_by_id, record.requester_id, record.assignee_id, waitedPerson, ...record.related_person_ids].filter((id): id is string => id !== undefined);
+  const people = [record.created_by_id, record.requester_id, record.assignee_id, record.handler_id, waitedPerson, ...record.related_person_ids].filter((id): id is string => id !== undefined);
   if (!context.involves(people)) return false;
   const names = await context.peopleDirectory.displayNames(transaction, [...new Set(people)]);
   const teams = waitedPerson === undefined || record.is_confidential || context.peopleDirectory.teamLabels === undefined ? new Map<string, string>() : await context.peopleDirectory.teamLabels(transaction, [waitedPerson]);
@@ -254,7 +279,7 @@ export async function refreshRequestNames(
     transaction.set(`${REQUESTS_COLLECTION}/${requestId}`, projections.detail);
     wrote = true;
   }
-  // Only the labels move here; the stale flag stays the stale job's (U4).
+  // `viewer_jobs` names nobody (D-TP-68), so a name never changes it. Only the labels move here; the stale flag stays the stale job's (U4).
   const gm = gmStored === undefined ? projections.gm : { ...projections.gm, stale: gmStored.stale, stale_threshold_at: gmStored.stale_threshold_at };
   if (!same(gmStored, gm)) {
     transaction.set(`${GM_SUMMARIES_COLLECTION}/${requestId}`, gm);

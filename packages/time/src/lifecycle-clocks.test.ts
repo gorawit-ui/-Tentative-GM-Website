@@ -2,7 +2,7 @@
 // stale: strictly MORE than 3 business days since last_updated_at ("เกิน").
 // auto-close: AT LEAST 3 business days since completed_at ("ครบ").
 import { describe, expect, it } from 'vitest';
-import { BUSINESS_DAY_MS, autoCloseDue, isAutoCloseDue, staleDueAt, staleState, type CalendarSnapshot } from './index';
+import { BUSINESS_DAY_MS, autoCloseDue, isAutoCloseDue, staleDueAt, staleState, typedContactPurgeAt, type CalendarSnapshot } from './index';
 
 const at = (iso: string) => Date.parse(iso);
 const utc = (instant: number) => new Date(instant).toISOString();
@@ -14,6 +14,12 @@ const COMPANY: CalendarSnapshot = {
   openWeekdays: [1, 2, 3, 4, 5],
   holidays: ['2026-12-31', '2027-01-01'],
 };
+
+describe('typedContactPurgeAt (Q-TP-17)', () => {
+  it('90 calendar days after the job ended, holidays and weekends counted', () => {
+    expect(utc(typedContactPurgeAt(at('2026-12-30T16:00:00+07:00')))).toBe(utc(at('2027-03-30T16:00:00+07:00')));
+  });
+});
 
 describe('autoCloseDue — completed_at + 3 business days', () => {
   it('completed Wed 30 Dec 2026 16:00 → auto-close Wed 6 Jan 2027 16:00', () => {

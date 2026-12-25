@@ -1,19 +1,13 @@
 // A11 — pieces every Admin page shares (Part 3 §13 + its states table): a heading that takes the focus,
 // loading / failed states with “ลองใหม่”, a status line after a save, the active/closed badge, and the
 // one layout switch (mobile list → desktop table) decided by the same 1024px line as the shell.
-import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
-
-const WIDE = '(min-width: 1024px)';
-
-function subscribeWide(onChange: () => void): () => void {
-  const query = window.matchMedia(WIDE);
-  query.addEventListener('change', onChange);
-  return () => query.removeEventListener('change', onChange);
-}
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { QuestionDialog } from '../components/QuestionDialog';
+import { useMinWidth } from '../components/use-min-width';
 
 /** Desktop layout (≥ 1024px): tables; below it cards and lists — one of them is rendered, not both. */
 export function useWide(): boolean {
-  return useSyncExternalStore(subscribeWide, () => window.matchMedia(WIDE).matches, () => false);
+  return useMinWidth(1024);
 }
 
 export type Load<T> = { readonly kind: 'loading' } | { readonly kind: 'failed'; readonly error: unknown } | { readonly kind: 'ready'; readonly data: T };
@@ -97,10 +91,7 @@ export function SaveLine({ saved }: { readonly saved: Saved }) {
   return null;
 }
 
-/**
- * A question before a change that cannot be taken back quietly (D-A11-5: deleting a holiday). Focus
- * starts on “ยกเลิก”; Escape cancels; the buttons are full-size targets on every screen.
- */
+/** A question before a change that cannot be taken back quietly (D-A11-5: deleting a holiday). */
 export function ConfirmDialog({
   title,
   confirm,
@@ -114,43 +105,33 @@ export function ConfirmDialog({
   readonly onCancel: () => void;
   readonly onConfirm: () => Promise<void>;
 }) {
-  const titleId = useId();
-  const cancelRef = useRef<HTMLButtonElement>(null);
   const [busy, setBusy] = useState(false);
-  useEffect(() => {
-    cancelRef.current?.focus();
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onCancel();
-    };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [onCancel]);
   return (
-    <div className="gm-dialog-backdrop">
-      <div className="gm-dialog" role="alertdialog" aria-modal="true" aria-labelledby={titleId}>
-        <h2 id={titleId}>{title}</h2>
-        <div className="gm-admin-stack">{children}</div>
-        <div className="gm-admin-row-buttons gm-dialog-buttons">
-          <button ref={cancelRef} type="button" className="gm-btn gm-btn--secondary" onClick={onCancel} disabled={busy}>
-            ยกเลิก
-          </button>
-          <button
-            type="button"
-            className="gm-btn gm-btn--danger"
-            disabled={busy}
-            onClick={async () => {
-              setBusy(true);
-              try {
-                await onConfirm();
-              } finally {
-                setBusy(false);
-              }
-            }}
-          >
-            {confirm}
-          </button>
-        </div>
-      </div>
-    </div>
+    <QuestionDialog
+      title={title}
+      alert
+      cancel="ยกเลิก"
+      busy={busy}
+      onCancel={onCancel}
+      action={
+        <button
+          type="button"
+          className="gm-btn gm-btn--danger"
+          disabled={busy}
+          onClick={async () => {
+            setBusy(true);
+            try {
+              await onConfirm();
+            } finally {
+              setBusy(false);
+            }
+          }}
+        >
+          {confirm}
+        </button>
+      }
+    >
+      {children}
+    </QuestionDialog>
   );
 }

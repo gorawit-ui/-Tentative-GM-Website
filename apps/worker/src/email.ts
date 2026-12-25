@@ -21,14 +21,14 @@ export interface EmailContent {
 }
 
 export const EMAIL_FOOTER = 'อีเมลนี้ส่งอัตโนมัติ การตอบกลับจะไม่ถูกบันทึกในงาน กรุณาเปิดลิงก์เพื่อตอบ';
-const LINK_LABEL = 'เปิดงาน';
 /** RFC 3676 signature separator: the footer is not part of the notice. */
 const SIGNATURE = '-- ';
 
 export function emailContent(notice: ComposedNotice): EmailContent {
+  const lines = notice.lines.flatMap((line) => (typeof line === 'string' ? [line] : [`• ${line.number} ${line.text}`, `  ${line.link}`]));
   return {
     subject: `[${notice.number}] ${notice.headline}`,
-    body: [`${notice.number} ${notice.headline}`, ...notice.lines, '', `${LINK_LABEL}: ${notice.link}`, '', SIGNATURE, EMAIL_FOOTER].join('\n'),
+    body: [`${notice.number} ${notice.headline}`, ...lines, '', `${notice.linkLabel}: ${notice.link}`, '', SIGNATURE, EMAIL_FOOTER].join('\n'),
   };
 }
 

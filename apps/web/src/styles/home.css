@@ -1,0 +1,88 @@
+/* U08 — the GM team's home page (design v3 A2), the contact page (UI-09) and the form of its text (UI-12 §13.5).
+   app.css imports this file into the `components` layer: no layer here. Mobile first. */
+.gm-home { gap: var(--gm-space-4); }
+.gm-home h2 { font-size: var(--gm-font-size-h3); }
+.gm-home h2 > span { font-size: var(--gm-font-size-body); font-weight: var(--gm-font-weight-regular); }
+
+.gm-home-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gm-space-3); min-width: 0; }
+.gm-home-main, .gm-home-hub, .gm-home-chips { grid-column: 1 / -1; min-width: 0; }
+.gm-home-main { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gm-space-1); padding: var(--gm-space-1); background: rgb(var(--gm-brand-solid)); border-radius: var(--gm-radius-card); }
+.gm-home-tile { display: grid; align-content: space-between; gap: var(--gm-space-1); min-width: 0; min-height: 80px; padding: var(--gm-space-3) var(--gm-space-4); color: rgb(var(--gm-brand-fg)); text-align: left; background: rgb(var(--gm-brand-soft)); border: 1px solid transparent; border-radius: var(--gm-radius-card); cursor: pointer; }
+.gm-home-tile span { font-weight: var(--gm-font-weight-semibold); line-height: var(--gm-line-height-label); }
+.gm-home-tile strong { font-size: var(--gm-font-size-h1); line-height: 1.1; font-variant-numeric: tabular-nums; }
+.gm-home-tile[data-tile="over"] { color: rgb(var(--gm-sla-over-fg)); background: rgb(var(--gm-sla-over-bg)); }
+.gm-home-tile[data-tile="near"] { color: rgb(var(--gm-sla-near-fg)); background: rgb(var(--gm-sla-near-bg)); }
+.gm-home-tile:hover { border-color: currentColor; }
+.gm-home-tile[aria-pressed="true"] { border-color: currentColor; box-shadow: inset 0 0 0 1px currentColor; }
+.gm-home-main .gm-home-tile { color: rgb(var(--gm-on-brand)); background: transparent; border-radius: calc(var(--gm-radius-card) - var(--gm-space-1)); }
+.gm-home-main .gm-home-tile:focus-visible { outline-color: rgb(var(--gm-on-brand)); outline-offset: -5px; }
+
+.gm-home-hub { display: flex; align-items: center; justify-content: space-between; gap: var(--gm-space-3); padding: var(--gm-space-2) var(--gm-space-3); background: rgb(var(--gm-surface)); border: 1px solid rgb(var(--gm-border)); border-radius: var(--gm-radius-card); }
+.gm-home-hub p { display: grid; flex: 1; min-width: 0; padding: var(--gm-space-2) var(--gm-space-3); background: rgb(var(--gm-brand-soft)); border-radius: var(--gm-radius-control); }
+.gm-home-hub p > span { color: rgb(var(--gm-brand-fg)); font-size: var(--gm-font-size-caption); font-weight: var(--gm-font-weight-semibold); }
+.gm-home-hub img { width: 64px; height: auto; flex-shrink: 0; }
+.gm-home-chips { display: flex; flex-wrap: wrap; gap: var(--gm-space-2); }
+.gm-home-chip strong { font-variant-numeric: tabular-nums; }
+
+.gm-home-columns { display: grid; gap: var(--gm-space-5); min-width: 0; }
+.gm-home-section { display: grid; align-content: start; gap: var(--gm-space-2); min-width: 0; }
+.gm-home-section { scroll-margin-top: calc(64px + var(--gm-space-4)); }
+.gm-home-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--gm-space-3); min-height: var(--gm-touch-min); }
+.gm-home-link { display: inline-flex; align-items: center; min-height: var(--gm-touch-min); color: rgb(var(--gm-brand-fg)); font-weight: var(--gm-font-weight-semibold); }
+
+.gm-home-team { margin: 0; padding: 0 var(--gm-space-4); list-style: none; background: rgb(var(--gm-surface)); border: 1px solid rgb(var(--gm-border)); border-radius: var(--gm-radius-card); }
+.gm-home-team > li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--gm-space-2) var(--gm-space-3); padding-block: var(--gm-space-3); border-top: 1px solid rgb(var(--gm-border)); }
+.gm-home-team > li:first-child { border-top: 0; }
+.gm-home-avatar { width: 36px; height: 36px; font-size: var(--gm-font-size-body); background: rgb(var(--gm-brand-soft)); }
+.gm-home-who { display: grid; align-content: start; min-width: 0; font-size: var(--gm-font-size-caption); overflow-wrap: anywhere; }
+.gm-home-who > strong { font-size: var(--gm-font-size-body); font-weight: var(--gm-font-weight-semibold); }
+.gm-home-who a { display: inline-block; padding-block: 12px; margin-block: -6px; color: rgb(var(--gm-text)); font-weight: var(--gm-font-weight-semibold); }
+.gm-home-away { color: rgb(var(--gm-warning-fg)); font-weight: var(--gm-font-weight-semibold); }
+.gm-home-load { display: grid; align-content: start; justify-items: end; }
+.gm-home-load > strong { font-size: var(--gm-font-size-h2); line-height: 1.2; font-variant-numeric: tabular-nums; }
+.gm-home-late { color: rgb(var(--gm-sla-over-fg)); font-size: var(--gm-font-size-caption); font-weight: var(--gm-font-weight-semibold); }
+.gm-home-bar { display: flex; grid-column: 1 / -1; height: 8px; overflow: hidden; background: rgb(var(--gm-surface-muted)); border-radius: var(--gm-radius-pill); }
+.gm-home-bar > span { background: rgb(var(--gm-brand-solid)); }
+.gm-home-bar > [data-late] { background: rgb(var(--gm-danger-solid)); }
+.gm-home-mine { display: flex; flex-wrap: wrap; grid-column: 1 / -1; gap: var(--gm-space-2); }
+
+/* /team */
+.gm-contact { display: grid; gap: var(--gm-space-5); max-width: 60rem; }
+.gm-contact > section { display: grid; gap: var(--gm-space-3); min-width: 0; }
+.gm-contact h2 { font-size: var(--gm-font-size-h3); }
+.gm-contact h3 { font-size: var(--gm-font-size-body); font-weight: var(--gm-font-weight-semibold); }
+.gm-contact-cards { display: grid; gap: var(--gm-space-3); margin: 0; padding: 0; list-style: none; }
+.gm-contact-cards > li { display: grid; align-content: start; gap: var(--gm-space-1); min-width: 0; padding: var(--gm-space-4); overflow-wrap: anywhere; background: rgb(var(--gm-surface)); border: 1px solid rgb(var(--gm-border)); border-radius: var(--gm-radius-card); }
+.gm-contact-cards .gm-contact-label { font-weight: var(--gm-font-weight-semibold); }
+.gm-lines { white-space: pre-line; overflow-wrap: anywhere; }
+.gm-faq { min-width: 0; background: rgb(var(--gm-surface)); border: 1px solid rgb(var(--gm-border)); border-radius: var(--gm-radius-card); }
+.gm-faq > details + details { border-top: 1px solid rgb(var(--gm-border)); }
+.gm-faq summary { min-height: var(--gm-control-typical); padding: var(--gm-space-3) var(--gm-space-4); font-weight: var(--gm-font-weight-semibold); overflow-wrap: anywhere; cursor: pointer; }
+.gm-faq details > p { padding: 0 var(--gm-space-4) var(--gm-space-4); }
+
+/* /admin/content */
+.gm-content-form { display: grid; gap: var(--gm-space-5); min-width: 0; }
+.gm-content-list { display: grid; gap: var(--gm-space-3); min-width: 0; margin: 0; padding: 0; border: 0; }
+.gm-content-list > legend { margin-bottom: var(--gm-space-2); padding: 0; font-weight: var(--gm-font-weight-semibold); }
+.gm-content-entry { display: grid; gap: var(--gm-space-3); min-width: 0; margin: 0; padding: var(--gm-space-3); border: 1px solid rgb(var(--gm-border)); border-radius: var(--gm-radius-card); }
+.gm-content-entry > legend { padding: 0 var(--gm-space-1); color: rgb(var(--gm-text-muted)); font-size: var(--gm-font-size-caption); }
+.gm-content-entry textarea { resize: vertical; }
+.gm-content-entry .gm-error:empty { display: none; }
+
+@media (min-width: 768px) {
+  .gm-home-summary { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .gm-home-main { grid-column: span 2; }
+  .gm-home > .gm-page-head h1 { font-size: var(--gm-font-size-h2); }
+  .gm-contact-cards, .gm-content-entry { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .gm-content-entry > .gm-content-wide { grid-column: 1 / -1; }
+}
+@media (min-width: 1024px) {
+  .gm-home-summary { grid-template-columns: minmax(0, 5fr) minmax(0, 3fr) minmax(0, 4fr); grid-template-rows: repeat(2, minmax(80px, auto)) auto; }
+  .gm-home-main { grid-column: 1; grid-row: 1 / 3; }
+  .gm-home-summary > [data-tile="near"] { grid-column: 2; grid-row: 1; }
+  .gm-home-summary > [data-tile="over"] { grid-column: 2; grid-row: 2; }
+  .gm-home-hub { grid-column: 3; grid-row: 1 / 3; }
+  .gm-home-hub img { width: 136px; }
+  .gm-home-main .gm-home-tile strong { font-size: 48px; }
+  .gm-home-columns { grid-template-columns: minmax(0, 7fr) minmax(320px, 4fr); align-items: start; }
+}

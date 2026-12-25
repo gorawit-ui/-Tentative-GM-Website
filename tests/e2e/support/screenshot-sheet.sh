@@ -24,24 +24,24 @@ fi
 FIRST=$(ls "$SHOTS/${COLS[0]}" | sort | head -1)
 rows=()
 header=("$TMP/h-label.png")
-convert -size 170x28 xc:'#FAF8F3' -font DejaVu-Sans -pointsize 13 -fill '#2D2A26' -gravity west -annotate +8+0 "${SHEET_TITLE:-A09} · page \\ size" "$TMP/h-label.png"
+convert -size 170x28 xc:'#F5F5F0' -font DejaVu-Sans -pointsize 13 -fill '#243443' -gravity west -annotate +8+0 "${SHEET_TITLE:-A09} · page \\ size" "$TMP/h-label.png"
 for col in "${COLS[@]}"; do
   w=$(convert "$SHOTS/$col/$FIRST" -resize x"$H" -format '%w' info:)
-  convert -size "${w}x28" xc:'#FAF8F3' -font DejaVu-Sans -pointsize 13 -fill '#2D2A26' -gravity center -annotate +0+0 "${col#*-}" "$TMP/h-$col.png"
+  convert -size "${w}x28" xc:'#F5F5F0' -font DejaVu-Sans -pointsize 13 -fill '#243443' -gravity center -annotate +0+0 "${col#*-}" "$TMP/h-$col.png"
   header+=("$TMP/h-$col.png")
 done
 convert "${header[@]}" +append "$TMP/header.png"
 for row in $(ls "$SHOTS/${COLS[0]}" | sed 's/\.png$//' | sort); do
   tiles=()
-  convert -size 170x"$H" xc:'#FAF8F3' -font DejaVu-Sans -pointsize 13 -fill '#2D2A26' -gravity west -annotate +8+0 "${row%%-*} ${LABEL[$row]}" "$TMP/$row-label.png"
+  convert -size 170x"$H" xc:'#F5F5F0' -font DejaVu-Sans -pointsize 13 -fill '#243443' -gravity west -annotate +8+0 "${row%%-*} ${LABEL[$row]}" "$TMP/$row-label.png"
   tiles+=("$TMP/$row-label.png")
   for col in "${COLS[@]}"; do
-    convert "$SHOTS/$col/$row.png" -resize x"$H" -bordercolor '#DADBD2' -border 1 -bordercolor '#FAF8F3' -border 3 "$TMP/$row-$col.png"
+    convert "$SHOTS/$col/$row.png" -resize x"$H" -bordercolor '#DADBD2' -border 1 -bordercolor '#F5F5F0' -border 3 "$TMP/$row-$col.png"
     tiles+=("$TMP/$row-$col.png")
   done
-  convert "${tiles[@]}" -background '#FAF8F3' -gravity center +append "$TMP/row-$row.png"
+  convert "${tiles[@]}" -background '#F5F5F0' -gravity center +append "$TMP/row-$row.png"
   rows+=("$TMP/row-$row.png")
 done
-convert "$TMP/header.png" "${rows[@]}" -background '#FAF8F3' -gravity west -append -quality "$Q" -define webp:method=6 "$OUT"
+convert "$TMP/header.png" "${rows[@]}" -background '#F5F5F0' -gravity west -append -quality "$Q" -define webp:method=6 "$OUT"
 rm -rf "$TMP"
 identify -format '%wx%h %b\n' "$OUT"

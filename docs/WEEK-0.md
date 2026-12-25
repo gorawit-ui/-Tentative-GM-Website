@@ -10,6 +10,8 @@
 | `P7-ADMIN-03` | Slack Admin: plan/free app slots, app owner, scopes/Signing Secret, employee Slack IDs; test channel/recipients | **ไม่**; ไม่มีอนุมัติใช้ Gmail ที่อนุมัติแล้ว หรือในแอป | ตรวจ free-plan app ceiling ก่อนสร้าง; ถ้าปิด Slack ไม่ทำ provider call และงานยังบันทึกได้; mapping ไม่เดาผู้รับ |
 | `P7-ADMIN-04` | GM Admin + พี่ทิม: วันหยุดบริษัท ธ.ค.2569–ม.ค.2570, FAQ/contact, default owner/types, GM roles, ผู้รับ budget alerts, ผู้ทดสอบครบ 5 สถานที่ | **ใช่เฉพาะ** company calendar จริง, people/roles, FAQ/contact, privacy + operational readiness; per-site calendars/SLA รอ B | ลง holiday จริงก่อน pilot; ไม่มีการอนุมานวันหยุดจาก test fixture; QR/login มี contact; smoke auto-close ปีใหม่; budget alerts recipients ที่ผู้ดูแลตั้งค่า |
 
+คำถาม `P7-INFRA-01` แบบส่งต่อให้พี่ทิมตอบได้เลย: [QUESTIONS-INFRA-DEV](QUESTIONS-INFRA-DEV.md) (25 ธ.ค. 2569) และขั้นตอนหลังได้คำตอบ: [DEV-DEPLOY-RUNBOOK](DEV-DEPLOY-RUNBOOK.md)
+
 ## คำตอบที่ยังไม่ทราบ — ห้ามเดาเงียบๆ
 
 - วิธีพี่ทิม deploy จริง: ยังไม่ทราบ ใช้ Docker/Cloud Run adapter เป็นข้อเสนอจนยืนยัน

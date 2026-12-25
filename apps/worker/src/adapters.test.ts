@@ -32,8 +32,12 @@ describe('localAdapter', () => {
 });
 
 describe('disabledAdapter', () => {
-  it('refuses permanently: the entry ends `failed` and the GM sees it was not sent', async () => {
-    await expect(disabledAdapter().send(message)).resolves.toEqual({ kind: 'permanent', code: 'CHANNEL_DISABLED' });
+  it('e-mail refuses permanently: the entry ends `failed` and the GM sees it was not sent', async () => {
+    await expect(disabledAdapter().send({ ...message, channel: 'email' })).resolves.toEqual({ kind: 'permanent', code: 'CHANNEL_DISABLED' });
+  });
+
+  it('G01: Slack reaches nobody, so the dispatcher goes on to the e-mail', async () => {
+    await expect(disabledAdapter().send(message)).resolves.toEqual({ kind: 'unmapped', code: 'CHANNEL_DISABLED' });
   });
 });
 
@@ -41,7 +45,7 @@ describe('notificationAdapter', () => {
   it('maps the two modes and nothing else', async () => {
     const log = recordingLog();
     await expect(notificationAdapter('local', log).send(message)).resolves.toMatchObject({ kind: 'accepted' });
-    await expect(notificationAdapter('disabled', log).send(message)).resolves.toMatchObject({ kind: 'permanent' });
+    await expect(notificationAdapter('disabled', log).send({ ...message, channel: 'email' })).resolves.toMatchObject({ kind: 'permanent' });
   });
 });
 

@@ -49,6 +49,7 @@ firebase-export-*/
 
 # --- Build / test output ---
 dist/
+dist-*/
 coverage/
 *.tsbuildinfo
 playwright-report/

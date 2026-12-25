@@ -1,0 +1,67 @@
+/* U07 — the pages for everyone outside the GM team (design v3 C1–C2): home and job list. app.css imports this file into
+   the `components` layer: no layer here. Mobile first. A place's card takes its tint from `data-tint`. */
+.gm-viewer { gap: var(--gm-space-5); }
+.gm-viewer h2 { font-size: var(--gm-font-size-h3); }
+
+.gm-viewer-hero { display: flex; align-items: center; justify-content: space-between; gap: var(--gm-space-3); min-width: 0; }
+.gm-viewer-hero > div { min-width: 0; }
+.gm-viewer-hero h1 { font-size: var(--gm-font-size-mobile-h2); text-wrap: balance; }
+.gm-viewer-hero h1 span { color: rgb(var(--gm-brand-fg)); }
+.gm-viewer-hero p { margin-top: var(--gm-space-2); color: rgb(var(--gm-text-muted)); overflow-wrap: anywhere; }
+.gm-viewer-hero img { width: 96px; height: auto; flex-shrink: 0; }
+.gm-viewer-search { display: block; width: 100%; max-width: 36rem; }
+.gm-viewer-hero + .gm-quick-grid { margin-bottom: 0; }
+.gm-viewer-asof { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--gm-space-3); color: rgb(var(--gm-text-muted)); font-size: var(--gm-font-size-caption); }
+
+.gm-viewer-section { display: grid; align-content: start; gap: var(--gm-space-3); min-width: 0; }
+.gm-viewer-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--gm-space-3); min-height: var(--gm-touch-min); }
+.gm-viewer-head > strong { color: rgb(var(--gm-brand-fg)); font-variant-numeric: tabular-nums; }
+.gm-viewer-columns { display: grid; gap: var(--gm-space-5); min-width: 0; }
+
+.gm-place-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gm-space-3); margin: 0; padding: 0; list-style: none; }
+.gm-place-cards > li { --place-bg: var(--gm-brand-soft); --place-fg: var(--gm-brand-fg); min-width: 0; }
+.gm-place-cards > [data-tint="cerulean"] { --place-bg: var(--gm-accent-cerulean-bg); --place-fg: var(--gm-accent-cerulean-fg); }
+.gm-place-cards > [data-tint="aqua-sky"] { --place-bg: var(--gm-accent-aqua-sky-bg); --place-fg: var(--gm-accent-aqua-sky-fg); }
+.gm-place-cards > [data-tint="very-peri"] { --place-bg: var(--gm-accent-very-peri-bg); --place-fg: var(--gm-accent-very-peri-fg); }
+.gm-place-cards > [data-tint="serenity"] { --place-bg: var(--gm-accent-serenity-bg); --place-fg: var(--gm-accent-serenity-fg); }
+.gm-place-cards > [data-tint="peach-fuzz"] { --place-bg: var(--gm-accent-peach-fuzz-bg); --place-fg: var(--gm-accent-peach-fuzz-fg); }
+.gm-place-card { display: grid; align-content: start; justify-items: start; gap: var(--gm-space-1); height: 100%; padding: var(--gm-space-4); color: rgb(var(--gm-text)); text-decoration: none; background: rgb(var(--place-bg)); border: 1px solid transparent; border-radius: var(--gm-radius-card); }
+a.gm-place-card:hover { border-color: rgb(var(--place-fg)); }
+.gm-place-card > img { width: 78px; height: auto; }
+.gm-place-card > svg.gm-icon { width: 48px; height: 48px; margin: 9px 0; color: rgb(var(--place-fg)); }
+.gm-place-name { overflow-wrap: anywhere; font-weight: var(--gm-font-weight-semibold); }
+a.gm-place-card svg.gm-icon:last-child { margin-left: auto; transform: rotate(-90deg); }
+.gm-place-open { display: flex; align-items: center; gap: var(--gm-space-2); width: 100%; color: rgb(var(--place-fg)); font-size: var(--gm-font-size-caption); }
+.gm-place-open strong { font-size: var(--gm-font-size-h2); line-height: 1.2; font-variant-numeric: tabular-nums; }
+
+.gm-viewer-categories, .gm-viewer-rows { margin: 0; padding: var(--gm-space-1) var(--gm-space-4); list-style: none; background: rgb(var(--gm-surface)); border: 1px solid rgb(var(--gm-border)); border-radius: var(--gm-radius-card); }
+.gm-viewer-categories > li { display: flex; align-items: center; justify-content: space-between; gap: var(--gm-space-3); min-height: var(--gm-touch-min); }
+.gm-viewer-categories a { display: inline-flex; align-items: center; min-height: var(--gm-touch-min); color: inherit; text-decoration: underline; text-underline-offset: 4px; }
+.gm-viewer-categories strong { font-variant-numeric: tabular-nums; }
+.gm-viewer-rows > :first-child, .gm-viewer-categories > :first-child { border-top: 0; }
+.gm-viewer-title { display: inline-flex; align-items: center; min-height: var(--gm-touch-min); color: rgb(var(--gm-text)); font-weight: var(--gm-font-weight-semibold); text-decoration: underline; text-decoration-color: rgb(var(--gm-control-border)); text-underline-offset: 4px; }
+.gm-viewer-title:hover { text-decoration-color: currentColor; }
+.gm-viewer-rows .gm-mt-public { gap: 0; padding-block: var(--gm-space-2) var(--gm-space-3); }
+.gm-viewer-rows .gm-mt-public > .gm-badge { margin-top: var(--gm-space-2); }
+
+.gm-viewer-filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gm-space-2); min-width: 0; }
+.gm-viewer-filters > .gm-search { grid-column: 1 / -1; }
+.gm-viewer-others { display: grid; gap: var(--gm-space-2); color: rgb(var(--gm-text-muted)); }
+.gm-viewer-others ul { display: flex; flex-wrap: wrap; gap: var(--gm-space-1) var(--gm-space-4); margin: 0; padding: 0; list-style: none; }
+
+@media (min-width: 768px) {
+  .gm-viewer-hero img { width: 176px; margin-right: var(--gm-space-8); }
+  .gm-place-cards { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+  .gm-place-card { padding: var(--gm-space-5); }
+  .gm-place-card > img { width: 110px; justify-self: center; }
+  .gm-place-card > svg.gm-icon { width: 60px; height: 60px; margin: 17px 0 16px; justify-self: center; }
+  .gm-viewer-filters { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr); }
+  .gm-viewer-filters > .gm-search { grid-column: auto; }
+  .gm-viewer-rows .gm-mt-public { grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--gm-space-4); }
+  .gm-viewer-rows .gm-mt-public > .gm-badge { grid-area: 1 / 2 / span 2; align-self: center; margin-top: 0; }
+}
+@media (min-width: 1024px) {
+  .gm-viewer-hero h1 { font-size: var(--gm-font-size-h1); }
+  .gm-viewer .gm-board-tools { grid-template-columns: auto minmax(0, 56rem); justify-content: space-between; }
+  .gm-viewer-columns { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

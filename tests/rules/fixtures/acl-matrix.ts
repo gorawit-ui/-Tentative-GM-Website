@@ -153,6 +153,8 @@ export const OTHER_PERSON_ID = 'acl.someone.else@tdfb.co';
 
 export const GENERAL_REQUEST_ID = 'req-acl-general';
 export const SECRET_REQUEST_ID = 'req-acl-secret';
+/** TP04: a GM task whose title a viewer may read (#ซ่อมบำรุง), so it has a `viewer_jobs` document. */
+export const VIEWER_TITLE_REQUEST_ID = 'req-acl-viewer-title';
 const T0 = Date.parse('2026-12-28T09:00:00+07:00');
 
 const BASE_REQUEST: RequestRecord = {
@@ -206,6 +208,29 @@ export const SAMPLE_REQUESTS: Readonly<Record<string, RequestRecord>> = {
     confidential_grant_ids: [personOf('related_person'), personOf('waiting_party'), personOf('viewer_related')],
     watcher_ids: [],
   },
+  [VIEWER_TITLE_REQUEST_ID]: {
+    request_number: 'DEV-0903',
+    type: 'gm_task',
+    source: 'trello',
+    origin: 'gm_initiated',
+    created_by_id: personOf('gm_staff'),
+    created_at: T0,
+    summary_title: 'ซ่อมไฟทางเดินโกดัง',
+    category: 'assets_facilities',
+    topic: 'asset_maintenance',
+    priority: 'urgent',
+    location_id: 'loc-wh300',
+    assignee_id: personOf('gm_staff'),
+    is_confidential: false,
+    related_person_ids: [],
+    watcher_ids: [],
+    status: 'in_progress',
+    revision: 2,
+    last_updated_at: T0,
+    completion_cycle_id: 0,
+    handler_id: personOf('gm_admin'),
+    repair_details: { repair_type: 'light_bulb', technician_name: 'ช่างตัวอย่าง', technician_phone: '000-000-0000' },
+  },
 };
 
 const COMPANY = snapshotCalendar({ timeZone: 'Asia/Bangkok', openWeekdays: [1, 2, 3, 4, 5], holidays: ['2026-12-31', '2027-01-01'] });
@@ -222,9 +247,10 @@ export function seedDocuments(): ReadonlyMap<string, object> {
     });
     docs.set(`requests/${id}`, projections.detail);
     if (projections.public !== null) docs.set(`request_summaries/${id}`, projections.public);
+    if (projections.viewer !== null) docs.set(`viewer_jobs/${id}`, projections.viewer);
     docs.set(`gm_request_summaries/${id}`, projections.gm);
     docs.set(`gm_request_details/${id}`, projections.gmDetail);
-    for (const child of ['history/evt-1', 'comments/cmt-1', 'gm_history/gmh-1', 'waiting_intervals/1']) {
+    for (const child of ['history/evt-1', 'comments/cmt-1', 'gm_history/gmh-1', 'waiting_intervals/1', 'hold_intervals/h000001']) {
       docs.set(`requests/${id}/${child}`, { request_id: id });
     }
   }
@@ -238,19 +264,21 @@ export function seedDocuments(): ReadonlyMap<string, object> {
     }
   }
   docs.set(`access/${OTHER_UID}`, { person_id: OTHER_PERSON_ID, role: 'requester', enabled: true });
+  docs.set(`gm_seen/${personOf('gm_staff')}/requests/${GENERAL_REQUEST_ID}`, { seq: 0, at: T0 });
   docs.set(`user_state/${OTHER_PERSON_ID}/requests/${GENERAL_REQUEST_ID}`, { type: 'requester', last_seen_activity_seq: 0 });
   const singles: Record<string, Readonly<Record<string, unknown>>> = {
     [`gm_profiles/${personOf('gm_staff')}`]: { presence_status: { kind: 'off_site' }, focus_request_id: SECRET_REQUEST_ID },
     [`gm_profile_summaries/${personOf('gm_staff')}`]: { presence_label: 'ออกนอกสถานที่', focus_label: 'งานภายใน' },
     'board_counters/public': { internal_board_count: 1, as_of: T0 },
     'board_counters/gm_only': { as_of: T0 },
+    'technicians/tech-acl-1': { name: 'ช่างตัวอย่าง', phone: '089-000-0000', types: ['aircon'], active: true, revision: 1 },
     'locations/loc-wh300': { label: 'WH300', active: true },
     'areas/area-wh300-pack-1': { location_id: 'loc-wh300', label: 'ห้องแพ็คชั้น 1' },
     'qr_codes/qr-acl-1': { location_id: 'loc-wh300', area_id: 'area-wh300-pack-1' },
     'calendars/company': { timezone: 'Asia/Bangkok' },
     'sla_policies/default': { duration: 1 },
     'settings/routing': { default_owner_by_type: {} },
-    'content_pages/contact': { title: 'ติดต่อ GM' },
+    'content_pages/contact': { prelogin_contacts: [{ label: 'โทรหาทีม GM' }] },
     'announcements/ann-1': { title: 'ประกาศ' },
     'renewal_items/ri-1': { title: 'สัญญาเช่า' },
     'renewal_items/ri-1/cycles/c-1': { cycle_number: 1 },
@@ -267,7 +295,18 @@ export function seedDocuments(): ReadonlyMap<string, object> {
     'imports/imp-1': { state: 'preview' },
     'integration_inbox/in-1': { provider: 'slack' },
     'integration_state/slack': { cursor: 'x' },
+    'integration_state/backup': { snapshot_at: T0, completed_at: T0, prefix: 'firestore/2026-10-19-1' },
+    'restore_runs/run-1': { state: 'captured', captured_at: T0 },
+    'restore_runs/run-1/requests/req-1': { request_number: 'GM-0001', is_confidential: true },
+    'restore_runs/run-1/people/acl.someone@tdfb.co': { role: 'gm_staff', active: true },
+    'restore_runs/run-1/trello_links/req-1': { request_id: 'req-1', cards: {} },
+    'restore_runs/run-1/trello_boards/abcd1234abcd1234abcd1234': { name: 'บอร์ด', active: true },
+    'integration_state/trello_relink': { since: T0, rule: 'jobs_follow_cards', request_ids: ['req-1'] },
     'integration_state/slack_app': { status: 'app_error', code: 'SLACK_INVALID_AUTH', since: T0 },
+    'trello_boards/abcd1234abcd1234abcd1234': { name: 'GM Main', active: true, label_ids: { asset_building: 'lbl000001' }, owner_person_ids: [] },
+    [`trello_links/${GENERAL_REQUEST_ID}`]: { request_id: GENERAL_REQUEST_ID, allowed: {}, cards: { abcd1234abcd1234abcd1234: { state: 'live', main: true, card_id: 'card0001' } }, created_at: T0, updated_at: T0 },
+    'trello_cards/card0001': { request_id: GENERAL_REQUEST_ID, board_id: 'abcd1234abcd1234abcd1234' },
+    'trello_unclassified/card0002': { board_id: 'abcd1234abcd1234abcd1234', title: 'การ์ดที่ยังไม่ระบุประเภท', problems: ['MULTIPLE_CATEGORIES'], is_confidential: false },
     'unlisted_logins/acl.unlisted@tdfb.co': { email: 'acl.unlisted@tdfb.co', uid: 'uid-unlisted', first_seen_at: T0, last_seen_at: T0, count: 1 },
     'uploads/up-acl-1': { request_id: GENERAL_REQUEST_ID, purpose: 'attachment', state: 'pending' },
     'unknown_collection/doc-1': { anything: true },
@@ -306,11 +345,32 @@ const deniedEverywhere = (key: string, path: string, description: string): AclRe
 
 export const RESOURCES: readonly AclResource[] = [
   {
+    key: 'viewer_jobs',
+    description: 'สรุปสำหรับคนนอกทีมของงานที่เปิดชื่อได้ (D-TP-35 `title`): ทุกบัญชีที่ใช้งานได้ (TP04, D-TP-44)',
+    path: `viewer_jobs/${VIEWER_TITLE_REQUEST_ID}`,
+    collectionPath: 'viewer_jobs',
+    allow: readFor(ACTIVE_SUBJECTS),
+  },
+  {
+    key: 'viewer_jobs.count_only_absent',
+    description: 'งานที่เห็นแค่จำนวน (เช่น งานทรัพย์สินไม่มีหัวข้อ) ไม่มี document: เปิดด้วย ID ตรงถูกปฏิเสธทุก role (TP04); list collection ได้ตามแถวบน',
+    path: `viewer_jobs/${GENERAL_REQUEST_ID}`,
+    collectionPath: 'viewer_jobs',
+    allow: readFor(ACTIVE_SUBJECTS, ['list']),
+  },
+  {
+    key: 'viewer_jobs.confidential_absent',
+    description: 'งานลับ/#HR & Payroll ไม่มี document: เปิดด้วย ID ตรงถูกปฏิเสธทุก role (TP04)',
+    path: `viewer_jobs/${SECRET_REQUEST_ID}`,
+    collectionPath: 'viewer_jobs',
+    allow: readFor(ACTIVE_SUBJECTS, ['list']),
+  },
+  {
     key: 'request_summaries',
-    description: 'สรุปสาธารณะของงานไม่ลับ: ทุกบัญชีที่ใช้งานได้ (§6.5)',
+    description: 'สรุปเดิมของงานไม่ลับ (มีชื่องานทุกหมวด): GM เท่านั้นตั้งแต่ TP04 (D-TP-44); API ยังอ่านให้หน้าฟอร์มแจ้งซ่อม',
     path: `request_summaries/${GENERAL_REQUEST_ID}`,
     collectionPath: 'request_summaries',
-    allow: readFor(ACTIVE_SUBJECTS),
+    allow: readFor(GM_SUBJECTS),
   },
   {
     key: 'requests.general',
@@ -331,7 +391,7 @@ export const RESOURCES: readonly AclResource[] = [
     description: 'งานลับไม่มี document ที่นี่ เปิดแล้วไม่พบอะไร (กติกาเดียวกับ collection นี้)',
     path: `request_summaries/${SECRET_REQUEST_ID}`,
     collectionPath: 'request_summaries',
-    allow: readFor(ACTIVE_SUBJECTS),
+    allow: readFor(GM_SUBJECTS),
   },
   {
     key: 'gm_request_summaries',
@@ -342,7 +402,7 @@ export const RESOURCES: readonly AclResource[] = [
   },
   {
     key: 'gm_request_details',
-    description: 'รายชื่อ watcher และหมายเหตุธงลับ: GM เท่านั้น (D-S09-5)',
+    description: 'รายชื่อ watcher, หมายเหตุธงลับ (D-S09-5) และรายละเอียดช่างรวมชื่อ/เบอร์ (M05, D-TP-51): GM เท่านั้น',
     path: `gm_request_details/${SECRET_REQUEST_ID}`,
     collectionPath: 'gm_request_details',
     allow: readFor(GM_SUBJECTS),
@@ -351,12 +411,20 @@ export const RESOURCES: readonly AclResource[] = [
   deniedEverywhere('requests.comments', `requests/${GENERAL_REQUEST_ID}/comments/cmt-1`, 'คอมเมนต์ผ่าน API เท่านั้น'),
   deniedEverywhere('requests.gm_history', `requests/${GENERAL_REQUEST_ID}/gm_history/gmh-1`, 'watcher contribution/ข้อมูล GM ผ่าน API'),
   deniedEverywhere('requests.waiting_intervals', `requests/${GENERAL_REQUEST_ID}/waiting_intervals/1`, 'ช่วงรอ/recipients ผ่าน API'),
+  deniedEverywhere('requests.hold_intervals', `requests/${GENERAL_REQUEST_ID}/hold_intervals/h000001`, 'ช่วงพักงาน (TP02) ผ่าน API'),
   deniedEverywhere('people', `people/${personOf('employee')}`, 'อีเมล/Slack ID: server เท่านั้น'),
   {
     key: 'people_picker',
     description: 'ชื่อ อีเมล และทีมสำหรับช่องเลือกคน: GM เท่านั้น เพราะช่องเลือกคนมีแค่ในงานของ GM (D-ACL-1)',
     path: `people_picker/${personOf('employee')}`,
     collectionPath: 'people_picker',
+    allow: readFor(GM_SUBJECTS),
+  },
+  {
+    key: 'technicians',
+    description: 'ทะเบียนช่าง (ชื่อ เบอร์ LINE): GM เท่านั้น เขียนผ่าน API (M06, Q-TP-17)',
+    path: 'technicians/tech-acl-1',
+    collectionPath: 'technicians',
     allow: readFor(GM_SUBJECTS),
   },
   {
@@ -367,14 +435,14 @@ export const RESOURCES: readonly AclResource[] = [
     allow: readFor([...ACTIVE_SUBJECTS, 'inactive'], ['get']),
   },
   deniedEverywhere('access.other', `access/${OTHER_UID}`, 'access ของคนอื่น'),
-  deniedEverywhere('gm_profiles', `gm_profiles/${personOf('gm_staff')}`, 'profile GM เต็ม: ผ่าน API'),
   {
-    key: 'gm_profile_summaries',
-    description: 'สถานะที่อยู่/งานที่กำลังทำของ GM (งานลับแสดง “งานภายใน”): ทุกบัญชีที่ใช้งานได้',
-    path: `gm_profile_summaries/${personOf('gm_staff')}`,
-    collectionPath: 'gm_profile_summaries',
-    allow: readFor(ACTIVE_SUBJECTS),
+    key: 'gm_profiles',
+    description: 'สถานะที่อยู่ วันลา และงานที่ปักว่ากำลังทำของ GM แต่ละคน: GM เท่านั้น เขียนผ่าน API (U08, D-TP-69)',
+    path: `gm_profiles/${personOf('gm_staff')}`,
+    collectionPath: 'gm_profiles',
+    allow: readFor(GM_SUBJECTS),
   },
+  deniedEverywhere('gm_profile_summaries', `gm_profile_summaries/${personOf('gm_staff')}`, 'ฉบับสำหรับคนนอกทีมที่เคยวางแผนไว้: ไม่มีใครเขียนและไม่เปิดอ่าน คนนอกทีมไม่เห็นชื่อและที่อยู่ของ GM (D-TP-30, D-TP-69)'),
   {
     key: 'user_state.own',
     description: 'สถานะอ่านแล้วของตัวเองเท่านั้น',
@@ -386,10 +454,10 @@ export const RESOURCES: readonly AclResource[] = [
   deniedEverywhere('user_state.other', `user_state/${OTHER_PERSON_ID}/requests/${GENERAL_REQUEST_ID}`, 'ของคนอื่น'),
   {
     key: 'board_counters',
-    description: 'ตัวเลข “งานภายใน X รายการ” (งานลับที่ยังเปิด, D-S09-4): get document public เท่านั้น ไม่ list (D-ACL-3)',
+    description: 'ตัวเลข “งานภายใน X รายการ” (งานลับที่ยังเปิด, D-S09-4): GM เท่านั้นตั้งแต่ TP04 (D-TP-35 งานลับไม่นับแม้ในจำนวน); get document public เท่านั้น ไม่ list (D-ACL-3)',
     path: 'board_counters/public',
     collectionPath: 'board_counters',
-    allow: readFor(ACTIVE_SUBJECTS, ['get']),
+    allow: readFor(GM_SUBJECTS, ['get']),
   },
   deniedEverywhere('board_counters.other', 'board_counters/gm_only', 'document อื่นใน board_counters (ถ้ามีในอนาคต) ไม่เปิดให้ client (D-ACL-3)'),
   ...(['locations/loc-wh300', 'areas/area-wh300-pack-1', 'qr_codes/qr-acl-1', 'content_pages/contact', 'announcements/ann-1'] as const).map(
@@ -448,9 +516,69 @@ export const RESOURCES: readonly AclResource[] = [
     'ตัวนับอีเมลที่ส่ง (A08, Part 6 §6.10: เพดานของแอป 30 ฉบับ/นาที, 500 ฉบับ/วัน): worker เท่านั้น — client ทุก role ปฏิเสธ',
   ),
   deniedEverywhere(
+    'gm_seen',
+    `gm_seen/${personOf('gm_staff')}/requests/${GENERAL_REQUEST_ID}`,
+    'GM คนนี้เปิดอ่านงานถึงไหนแล้ว (U06/FU-50, จุด “มีอัปเดตใหม่” ฝั่ง GM): ผ่าน API ของเจ้าของเท่านั้น — client ทุก role ปฏิเสธ',
+  ),
+  deniedEverywhere(
+    'trello_boards',
+    'trello_boards/abcd1234abcd1234abcd1234',
+    'ทะเบียนบอร์ด Trello + แผนที่ label ID ต่อบอร์ด (TP05, D-TP-13/14): GM Admin ตั้งผ่าน API เท่านั้น — client ทุก role ปฏิเสธ (ไม่มี ID/ชื่อบอร์ดส่วนตัวหลุดไปหน้าเว็บ)',
+  ),
+  deniedEverywhere(
+    'trello_links',
+    `trello_links/${GENERAL_REQUEST_ID}`,
+    'การ์ด Trello ของงาน (Y02, D-TP-14/52): API/worker เท่านั้น GM เห็นสถานะผ่านหน้างาน — client ทุก role ปฏิเสธ (มี card ID และชื่อเรื่องที่ส่งไป)',
+  ),
+  deniedEverywhere(
+    'trello_unclassified',
+    'trello_unclassified/card0002',
+    'การ์ด Trello ที่ label อ่านไม่ได้ (Y04, D-TP-5): API/worker เท่านั้น; GM Admin อ่านผ่าน `GET /api/admin/trello` ชื่อของการ์ดลับไม่ถูกเก็บ — client ทุก role ปฏิเสธ',
+  ),
+  deniedEverywhere(
+    'trello_cards',
+    'trello_cards/card0001',
+    'การ์ด Trello ใบไหนเป็นของงานไหน (Y03, ให้ webhook หางานเจอ): API/worker เท่านั้น — client ทุก role ปฏิเสธ',
+  ),
+  deniedEverywhere(
     'unlisted_logins',
     'unlisted_logins/acl.unlisted@tdfb.co',
     'คนที่ login แต่ไม่อยู่ในรายชื่อ (D-A09-1: อีเมล + เวลา): API เขียนตอน login ครั้งแรก; อ่านได้เฉพาะ GM Admin ผ่าน API — client ทุก role ปฏิเสธ',
+  ),
+  deniedEverywhere(
+    'integration_state.backup',
+    'integration_state/backup',
+    'ข้อมูลสำรองล่าสุดเป็นของเวลาไหน (FU-89, D-TP-80): worker เขียน; Admin ดูผ่าน API — client ทุก role ปฏิเสธ (มีที่เก็บใน bucket)',
+  ),
+  deniedEverywhere(
+    'restore_runs',
+    'restore_runs/run-1',
+    'การกู้คืนหนึ่งครั้ง (FU-89, D-TP-81): เขียน/อ่านโดย script ของผู้ดูแลเท่านั้น — client ทุก role ปฏิเสธ',
+  ),
+  deniedEverywhere(
+    'restore_runs.requests',
+    'restore_runs/run-1/requests/req-1',
+    'ใครเห็นงานไหนได้ก่อนกู้คืน (FU-89, D-TP-81) ลบทิ้งเมื่อซ่อมเสร็จ — client ทุก role ปฏิเสธ',
+  ),
+  deniedEverywhere(
+    'restore_runs.people',
+    'restore_runs/run-1/people/acl.someone@tdfb.co',
+    'บัญชีและบทบาทก่อนกู้คืน (FU-89, D-TP-81) ลบทิ้งเมื่อซ่อมเสร็จ — client ทุก role ปฏิเสธ',
+  ),
+  deniedEverywhere(
+    'restore_runs.trello_links',
+    'restore_runs/run-1/trello_links/req-1',
+    'การ์ด Trello ของงานก่อนกู้คืน (FU-92, D-TP-82) ลบทิ้งเมื่อซ่อมเสร็จ — client ทุก role ปฏิเสธ (มีชื่อเรื่องที่ส่งไปบนการ์ด)',
+  ),
+  deniedEverywhere(
+    'restore_runs.trello_boards',
+    'restore_runs/run-1/trello_boards/abcd1234abcd1234abcd1234',
+    'ทะเบียนบอร์ดก่อนกู้คืน (FU-92, D-TP-82) ลบทิ้งเมื่อซ่อมเสร็จ — client ทุก role ปฏิเสธ',
+  ),
+  deniedEverywhere(
+    'integration_state.trello_relink',
+    'integration_state/trello_relink',
+    'ต้องค้นหาการ์ดที่สร้างหลังชุดสำรองก่อน (FU-92, D-TP-82): script กู้คืนเขียน worker ลบ — client ทุก role ปฏิเสธ',
   ),
   deniedEverywhere(
     'integration_state.slack_app',
@@ -494,6 +622,9 @@ export function matrixCells(): readonly MatrixCell[] {
 
 /** How each resource reads in docs/spec/ACL-MATRIX.md (generic IDs, not the sample IDs). */
 const RESOURCE_PATTERNS: Readonly<Record<string, string>> = {
+  viewer_jobs: 'viewer_jobs/{id} (งานที่เปิดชื่อได้)',
+  'viewer_jobs.count_only_absent': 'viewer_jobs/{id} ของงานที่เห็นแค่จำนวน (ไม่มี document)',
+  'viewer_jobs.confidential_absent': 'viewer_jobs/{id} ของงานลับ / #HR & Payroll (ไม่มี document)',
   request_summaries: 'request_summaries/{id} (งานไม่ลับ)',
   'request_summaries.confidential_absent': 'request_summaries/{id} ของงานลับ (ไม่มี document)',
   'requests.general': 'requests/{id} (งานไม่ลับ)',
@@ -506,6 +637,7 @@ const RESOURCE_PATTERNS: Readonly<Record<string, string>> = {
   'requests.waiting_intervals': 'requests/{id}/waiting_intervals/{id}',
   people: 'people/{person_id}',
   people_picker: 'people_picker/{person_id}',
+  technicians: 'technicians/{technician_id}',
   'access.self': 'access/{uid ของตัวเอง}',
   'access.other': 'access/{uid ของคนอื่น}',
   gm_profiles: 'gm_profiles/{person_id}',
@@ -516,6 +648,11 @@ const RESOURCE_PATTERNS: Readonly<Record<string, string>> = {
   'board_counters.other': 'board_counters/{id อื่นที่ไม่ใช่ public}',
   'renewal_items.cycles': 'renewal_items/{id}/cycles/{cycle_id}',
   system_counters: 'system_counters/{id}',
+  trello_boards: 'trello_boards/{board_id}',
+  trello_links: 'trello_links/{request_id}',
+  trello_cards: 'trello_cards/{card_id}',
+  trello_unclassified: 'trello_unclassified/{card_id}',
+  gm_seen: 'gm_seen/{person_id}/requests/{id}',
   unknown_collection: 'path อื่นที่ไม่มีกติกา',
 };
 

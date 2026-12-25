@@ -10,7 +10,7 @@ const HOUR = 3_600_000;
 const WEEK = 168 * HOUR;
 
 describe('boardSection (U3)', () => {
-  it.each(['queued', 'in_progress', 'waiting'] as const)('%s is open, whatever its age', (status) => {
+  it.each(['queued', 'in_progress', 'waiting', 'on_hold'] as const)('%s is open, whatever its age', (status) => {
     expect(boardSection({ status }, NOW)).toBe('open');
   });
 

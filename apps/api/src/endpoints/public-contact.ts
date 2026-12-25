@@ -4,17 +4,13 @@
 // `prelogin_contacts`, only their display fields, each one short line, and a link only when it is
 // `https:` or `tel:` (D-A09-4). Read at most once a minute
 // per instance, however many people open the login page (Part 6 §6.9 cost).
-import { contactUrlHref, type PublicContact } from '@gm/contracts';
+import { CONTENT_LISTS, PRELOGIN_PAGE_PATH, contactUrlHref, isContactPhone, type PublicContact } from '@gm/contracts';
 import type { Instant } from '@gm/time';
 import type { ApiDeps } from './deps';
 
-export const MAX_PUBLIC_CONTACTS = 5;
+export const MAX_PUBLIC_CONTACTS = CONTENT_LISTS.prelogin_contacts.max;
 export const PUBLIC_CONTACT_TTL_MS = 60_000;
-export const PUBLIC_CONTACT_PATH = 'content_pages/contact';
-const MAX_LABEL_CHARS = 80;
-const MAX_NAME_CHARS = 80;
-const MAX_DETAIL_CHARS = 160;
-const PHONE = /^\+?[0-9][0-9 -]{2,19}$/;
+const { label: LABEL, contact_name: NAME, detail: DETAIL } = CONTENT_LISTS.prelogin_contacts.fields;
 
 /** One trimmed line, cut to `max` characters (the last one “…” when cut); blank → undefined. */
 function line(value: unknown, max: number): string | undefined {
@@ -34,11 +30,11 @@ export function publicContactsOf(stored: unknown): PublicContact[] {
     if (contacts.length === MAX_PUBLIC_CONTACTS) break;
     if (typeof item !== 'object' || item === null) continue;
     const entry = item as Record<string, unknown>;
-    const label = line(entry.label, MAX_LABEL_CHARS);
+    const label = line(entry.label, LABEL.max);
     if (label === undefined) continue;
-    const name = line(entry.contact_name, MAX_NAME_CHARS);
-    const phone = typeof entry.phone === 'string' && PHONE.test(entry.phone.trim()) ? entry.phone.trim() : undefined;
-    const detail = line(entry.detail, MAX_DETAIL_CHARS);
+    const name = line(entry.contact_name, NAME.max);
+    const phone = typeof entry.phone === 'string' && isContactPhone(entry.phone.trim()) ? entry.phone.trim() : undefined;
+    const detail = line(entry.detail, DETAIL.max);
     const url = contactUrlHref(entry.url);
     contacts.push({
       label,
@@ -62,7 +58,7 @@ export function publicContactSource(api: Pick<ApiDeps, 'db' | 'now'>): PublicCon
     async get() {
       const now = api.now();
       if (cached !== undefined && now >= cached.at && now - cached.at < PUBLIC_CONTACT_TTL_MS) return cached.contacts;
-      const contacts = publicContactsOf((await api.db.doc(PUBLIC_CONTACT_PATH).get()).data());
+      const contacts = publicContactsOf((await api.db.doc(PRELOGIN_PAGE_PATH).get()).data());
       cached = { at: now, contacts };
       return contacts;
     },

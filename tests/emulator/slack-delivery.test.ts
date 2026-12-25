@@ -16,7 +16,7 @@ import { lifecycleOutbox, newRequestOutbox, relatedAddedOutbox, respondedOutbox,
 import { adminCommandStore } from '../../apps/api/src/firestore/admin-store';
 import { transactionPeopleDirectory, transactionRoutingDirectory } from '../../apps/api/src/firestore/directories';
 import { createApiHandler } from '../../apps/api/src/http/app';
-import { channelRouter, notificationAdapter, sandboxAdapter, type NotificationAdapter, type OutboundMessage } from '../../apps/worker/src/adapters';
+import { channelRouter, notificationAdapter, sandboxAdapter, type NotificationAdapter, type OutboundMessage, type RequestMessage } from '../../apps/worker/src/adapters';
 import type { WorkerDeps } from '../../apps/worker/src/deps';
 import { adminWorkerStore } from '../../apps/worker/src/firestore-store';
 import type { WorkerStore } from '../../apps/worker/src/store';
@@ -58,11 +58,11 @@ let slack: FakeSlack;
 let logs: LogCapture;
 let now = NOW;
 let count = 0;
-const emails: OutboundMessage[] = [];
+const emails: RequestMessage[] = [];
 
 const email: NotificationAdapter = {
   send: async (message) => {
-    emails.push(message);
+    emails.push(message as RequestMessage);
     return { kind: 'accepted', providerId: `mail-${message.outboxId}` };
   },
 };
@@ -676,6 +676,7 @@ describe('“ยังไม่มอบหมาย”: every GM hears it when 
           peopleDirectory: transactionPeopleDirectory(),
           routingDirectory: transactionRoutingDirectory(),
           taskQueue: { enqueue: async () => undefined },
+          features: { repairIntake: true },
         }),
       );
       await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));

@@ -74,11 +74,11 @@ test('a requester signs in with Google (Auth emulator) and lands on the home pag
 });
 
 test('a link opened before signing in comes back after (/login keeps where you were going)', async ({ page }) => {
-  await page.goto('/board');
-  await expect(page).toHaveURL(/\/login\?next=%2Fboard$/);
+  await page.goto('/jobs');
+  await expect(page).toHaveURL(/\/login\?next=%2Fjobs$/);
   await chooseGoogleAccount(page, account('requester'));
-  await expect(page).toHaveURL(/\/board$/);
-  await expect(page.getByRole('heading', { level: 1, name: 'บอร์ดทีม GM' })).toBeVisible();
+  await expect(page).toHaveURL(/\/jobs$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'รายการงาน' })).toBeVisible();
 });
 
 for (const key of ['outsider', 'lookalike'] as const) {
@@ -118,7 +118,7 @@ test('D-S09-6: a disabled account sees “บัญชีถูกปิด” w
   await expect(page.getByRole('navigation')).toHaveCount(0);
   await page.goto('/board');
   await expect(page.getByRole('heading', { level: 1, name: 'บัญชีถูกปิด' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'บอร์ดทีม GM' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'งานของทีม' })).toHaveCount(0);
   await page.getByRole('button', { name: 'เปลี่ยนบัญชี' }).click();
   await expect(page).toHaveURL(/\/login$/);
   await expect(page.getByRole('button', { name: GOOGLE_BUTTON })).toBeVisible();

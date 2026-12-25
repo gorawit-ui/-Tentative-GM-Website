@@ -52,6 +52,7 @@ export function toWaitingState(record: RequestRecord, interval: StoredData | und
     status: record.status,
     ...optional('requesterId', record.requester_id),
     ...optional('assigneeId', record.assignee_id),
+    ...optional('handlerId', record.handler_id),
     lastUpdatedAt: record.last_updated_at,
     completionCycleId: record.completion_cycle_id,
     ...optional('completedAt', record.completed_at),

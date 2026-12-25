@@ -4,9 +4,11 @@
 // reads only due jobs, never every open request. A request that is no longer open needs no check:
 // its job is superseded. The job carries the revision it was written for; the worker rechecks it.
 import type { RequestRecord } from '@gm/contracts';
+import { OPEN_STATUSES } from '@gm/domain';
 import { staleDueAt, type CalendarSnapshot, type Instant } from '@gm/time';
 
-export const OPEN_FOR_STALE: ReadonlySet<string> = new Set(['queued', 'in_progress', 'waiting']);
+/** Open statuses, on_hold included: the stale clock keeps running while held (D-TP-17). */
+export const OPEN_FOR_STALE: ReadonlySet<string> = new Set(OPEN_STATUSES);
 
 export function staleJobPath(requestId: string): string {
   return `scheduled_work/stale-${requestId}`;

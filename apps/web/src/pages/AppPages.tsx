@@ -4,11 +4,14 @@
 // from formatThaiDateTime only (FU-36, D-A07-2).
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
-import type { AdminSection, Role } from '@gm/domain';
-import { formatThaiDateTime } from '@gm/time';
+import type { Role } from '@gm/domain';
 import { Icon, type IconName } from '../components/Icon';
-import { ADMIN_LABELS, ROLE_LABELS } from '../labels';
+import { PageState } from '../components/PageState';
+import { ROLE_LABELS } from '../labels';
+import { features } from '../features';
+import { GmHomePage } from '../home/GmHomePage';
 import { HOME_PATH, MY_REQUESTS_PATH, REPAIR_PATH, TEAM_PATH } from '../routes';
+import { ViewerHome } from '../viewer/ViewerHome';
 
 function PageHead({ title, children }: { readonly title: string; readonly children?: ReactNode }) {
   return (
@@ -30,41 +33,56 @@ function NotReady({ what }: { readonly what: string }) {
   );
 }
 
-const QUICK_LINKS: readonly { readonly to: string; readonly icon: IconName; readonly title: string; readonly text: string }[] = [
+interface QuickLink {
+  readonly to: string;
+  readonly icon: IconName;
+  readonly title: string;
+  readonly text: string;
+}
+const TEAM_LINK: QuickLink = { to: TEAM_PATH, icon: 'users', title: 'ติดต่อทีม GM', text: 'หาเจ้าของเรื่องได้ตรงคน' };
+/** Phase A with the repair intake on (D-TP-18). */
+const INTAKE_LINKS: readonly QuickLink[] = [
   { to: REPAIR_PATH, icon: 'repair', title: 'แจ้งซ่อม', text: 'เริ่มเรื่องได้ใน 4 ขั้น' },
   { to: MY_REQUESTS_PATH, icon: 'list', title: 'คำขอของฉัน', text: 'ดูความคืบหน้าและยืนยันงาน' },
-  { to: TEAM_PATH, icon: 'users', title: 'ติดต่อทีม GM', text: 'หาเจ้าของเรื่องได้ตรงคน' },
+  TEAM_LINK,
 ];
 
-export function HomePage({ name, role }: { readonly name: string; readonly role: Role }) {
-  const now = Date.now();
-  const gm = role === 'gm_staff' || role === 'gm_admin';
+function QuickLinks({ links }: { readonly links: readonly QuickLink[] }) {
   return (
-    <>
-      <PageHead title={gm ? 'วันนี้ทีม GM กำลังทำอะไร' : 'วันนี้ให้ GM ช่วยเรื่องอะไร?'}>
-        <p>
-          {name} ·{' '}
-          <time dateTime={new Date(now).toISOString()} data-testid="today">
-            {formatThaiDateTime(now)}
-          </time>
-        </p>
-      </PageHead>
-      <nav className="gm-quick-grid" aria-label="ทางลัด">
-        {QUICK_LINKS.map((item) => (
-          <Link key={item.to} to={item.to} className="gm-quick-card">
-            <span className="gm-quick-icon">
-              <Icon name={item.icon} />
-            </span>
-            <span>
-              <strong>{item.title}</strong>
-              <span className="gm-quick-text">{item.text}</span>
-            </span>
-          </Link>
-        ))}
-      </nav>
-      <NotReady what="ทีม GM ตอนนี้ งานที่รอคุณยืนยัน และบอร์ดย่อ จะแสดงที่นี่" />
-    </>
+    <nav className="gm-quick-grid" aria-label="ทางลัด">
+      {links.map((item) => (
+        <Link key={item.to} to={item.to} className="gm-quick-card">
+          <span className="gm-quick-icon">
+            <Icon name={item.icon} />
+          </span>
+          <span>
+            <strong>{item.title}</strong>
+            <span className="gm-quick-text">{item.text}</span>
+          </span>
+        </Link>
+      ))}
+    </nav>
   );
+}
+
+/** U07. TP03 (D-TP-18): an invitation to ask for work only while the repair form is switched on. */
+export function ViewerHomePage({ name }: { readonly name: string }) {
+  if (features.repairIntake) return <ViewerHome name={name} title="วันนี้ให้ GM ช่วยเรื่องอะไร?" links={<QuickLinks links={INTAKE_LINKS} />} />;
+  return (
+    <ViewerHome
+      name={name}
+      title={
+        <>
+          วันนี้ GM กำลัง<span>ดูแลอะไรอยู่?</span>
+        </>
+      }
+    />
+  );
+}
+
+/** U08. The menu already has every page; the shortcuts are for the repair form, while it is switched on. */
+export function HomePage() {
+  return <GmHomePage quickLinks={features.repairIntake ? <QuickLinks links={INTAKE_LINKS} /> : undefined} />;
 }
 
 export function PlaceholderPage({ title, what, children }: { readonly title: string; readonly what: string; readonly children?: ReactNode }) {
@@ -93,41 +111,26 @@ export function FormPage({ title, what }: { readonly title: string; readonly wha
   );
 }
 
-export const ADMIN_PAGE_TEXT: Readonly<Record<AdminSection, string>> = {
-  locations: 'สถานที่ 5 แห่งและบริเวณย่อย การเปิด/ปิดใช้งาน',
-  qr: 'เลือกสถานที่/บริเวณแล้วสร้าง QR ที่ผูกกับบริเวณนั้น',
-  users: 'รายชื่อพนักงาน role และสถานะการจับคู่ Slack',
-  calendars: 'ปฏิทินบริษัท จันทร์–ศุกร์ และวันหยุด',
-  content: 'เนื้อหาติดต่อทีม GM / FAQ และช่องทางติดต่อก่อนเข้าสู่ระบบ',
-  health: 'เวลา tick ล่าสุด สถานะแอป Slack งานที่ล้มเหลว และการแจ้งเตือนที่ส่งไม่ได้',
-};
-
-export function AdminPage({ section }: { readonly section: AdminSection }) {
-  return <PlaceholderPage title={ADMIN_LABELS[section]} what={ADMIN_PAGE_TEXT[section]} />;
+function BackHome() {
+  return (
+    <Link to={HOME_PATH} className="gm-btn gm-btn--secondary">
+      กลับหน้าภาพรวม
+    </Link>
+  );
 }
 
 export function ForbiddenPage({ role }: { readonly role: Role }) {
   return (
-    <>
-      <PageHead title="ไม่มีสิทธิ์เข้าหน้านี้">
-        <p>{`บัญชีนี้ (${ROLE_LABELS[role]}) เปิดหน้านี้ไม่ได้ ถ้าจำเป็นต้องใช้ ติดต่อ GM Admin`}</p>
-      </PageHead>
-      <Link to={HOME_PATH} className="gm-btn gm-btn--secondary">
-        กลับหน้าแรก
-      </Link>
-    </>
+    <PageState scene="no-access" title="ไม่มีสิทธิ์เข้าหน้านี้" headingLevel={1} action={<BackHome />}>
+      <p>{`บัญชีนี้ (${ROLE_LABELS[role]}) เปิดหน้านี้ไม่ได้ ถ้าจำเป็นต้องใช้ ติดต่อ GM Admin`}</p>
+    </PageState>
   );
 }
 
 export function NotFoundPage() {
   return (
-    <>
-      <PageHead title="ไม่พบหน้านี้">
-        <p>ลิงก์อาจพิมพ์ผิดหรือหน้านี้ไม่มีแล้ว</p>
-      </PageHead>
-      <Link to={HOME_PATH} className="gm-btn gm-btn--secondary">
-        กลับหน้าแรก
-      </Link>
-    </>
+    <PageState scene="search-empty" title="ไม่พบหน้านี้" headingLevel={1} action={<BackHome />}>
+      <p>ลิงก์อาจพิมพ์ผิดหรือหน้านี้ไม่มีแล้ว</p>
+    </PageState>
   );
 }

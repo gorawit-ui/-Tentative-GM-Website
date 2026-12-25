@@ -81,7 +81,7 @@ describe('watchRequest (U1)', () => {
     );
   });
 
-  it('a Trello card is read-only', () => {
-    expect(rejectionCode(() => watchRequest({ ...open, source: 'trello' }, { actor: NEIGHBOUR }))).toBe('READ_ONLY_SOURCE');
+  it('D-TP-2: a Trello card follows the same rules', () => {
+    expect(() => watchRequest({ ...open, source: 'trello' }, { actor: NEIGHBOUR })).not.toThrow();
   });
 });

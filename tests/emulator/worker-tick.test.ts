@@ -14,7 +14,7 @@ import { lifecycleOutbox, newRequestOutbox } from '../../apps/api/src/commands/o
 import { adminCommandStore } from '../../apps/api/src/firestore/admin-store';
 import { transactionPeopleDirectory, transactionRoutingDirectory } from '../../apps/api/src/firestore/directories';
 import { createApiHandler } from '../../apps/api/src/http/app';
-import { disabledAdapter, localAdapter, type NotificationAdapter, type OutboundMessage } from '../../apps/worker/src/adapters';
+import { disabledAdapter, localAdapter, type NotificationAdapter, type OutboundMessage, type RequestMessage } from '../../apps/worker/src/adapters';
 import type { WorkerDeps } from '../../apps/worker/src/deps';
 import { adminWorkerStore } from '../../apps/worker/src/firestore-store';
 import { createWorkerHandler, workerOperations } from '../../apps/worker/src/http';
@@ -49,11 +49,11 @@ let logs: LogCapture;
 let now = NOW;
 
 const local = localAdapter(consoleWorkerLogger);
-const sends: OutboundMessage[] = [];
+const sends: RequestMessage[] = [];
 let behaviour: (message: OutboundMessage) => Promise<DeliveryOutcome> = (message) => local.send(message);
 const adapter: NotificationAdapter = {
   send: (message) => {
-    sends.push(message);
+    sends.push(message as RequestMessage);
     return behaviour(message);
   },
 };
@@ -526,6 +526,7 @@ describe('FU-20: pending entries left by a failed queue hand-off are swept by th
           peopleDirectory: transactionPeopleDirectory(),
           routingDirectory: transactionRoutingDirectory(),
           taskQueue: { enqueue: async () => Promise.reject(new Error('queue unavailable')) },
+          features: { repairIntake: true },
         }),
       );
       await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
@@ -686,7 +687,7 @@ describe('worker HTTP: the tick (Scheduler), outbox tasks (Cloud Tasks) and heal
       return { status: response.status, text, body: text === '' ? {} : (JSON.parse(text) as Record<string, unknown>) };
     };
     try {
-      expect(await call('GET', '/healthz')).toMatchObject({ status: 200, body: { status: 'ok', service: 'gm-worker', notificationMode: 'local' } });
+      expect(await call('GET', '/health')).toMatchObject({ status: 200, body: { status: 'ok', service: 'gm-worker', notificationMode: 'local' } });
       const task = await call('POST', '/internal/tasks/outbox', JSON.stringify({ outbox_ids: [id] }));
       expect(task).toMatchObject({ status: 200, body: { results: { sent: 1 } } });
       expect(await call('POST', '/internal/tasks/outbox', JSON.stringify({ outbox_ids: [id] }))).toMatchObject({ status: 200, body: { results: { skipped: 1 } } });

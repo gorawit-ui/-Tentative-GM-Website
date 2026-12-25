@@ -14,10 +14,9 @@ describe('screen → data source table', () => {
       'รอคุณยืนยัน',
       'คำขอของฉัน — แท็บที่ฉันขอ',
       'เกี่ยวข้องกับฉัน รวมงานที่ติดตาม',
-      'รายละเอียด — ผู้ขอ',
-      'รายละเอียด — related',
-      'รายละเอียด — ฝ่ายที่ถูกรอ',
-      'รายละเอียด — watcher',
+      'รายละเอียดงาน /requests/{id} — ทีม GM',
+      'รายละเอียดงาน /requests/{id} — ผู้ขอ ผู้เกี่ยวข้อง และฝ่ายที่ถูกรอ',
+      'รายละเอียดงาน /requests/{id} — คนอื่น',
       'ต่ออายุ',
       'Dashboard',
     ]) {
@@ -56,15 +55,19 @@ describe('screen → data source table', () => {
     }
   });
 
-  it('D-S10-1/2: Q-S10-1 and Q-S10-2 are closed — names come with requests/{id}, the awaiting count from the personal endpoint', () => {
+  it('D-S10-1/2: Q-S10-1 and Q-S10-2 are closed — names come with the job, the awaiting count from the personal endpoint', () => {
     const text = JSON.stringify(SCREEN_SOURCES);
     expect(text).not.toContain('Q-S10-1');
     expect(text).not.toContain('Q-S10-2');
     const awaiting = SCREEN_SOURCES.find((entry) => entry.screen.includes('รอคุณยืนยัน'));
     expect(awaiting?.firestore).toEqual([]);
     expect(awaiting?.api.join()).toContain('D-S10-2');
-    const requesterDetail = SCREEN_SOURCES.find((entry) => entry.screen.startsWith('รายละเอียด — ผู้ขอ'));
-    expect(requesterDetail?.firestore.find((source) => source.resource === 'requests.general')?.use).toContain('D-S10-1');
+  });
+
+  it('U06: outside the GM team a job page comes from the API alone, cut for the person on the server', () => {
+    const pages = SCREEN_SOURCES.filter((entry) => entry.screen.startsWith('รายละเอียดงาน ') && !entry.audience.every((subject) => GM_SUBJECTS.includes(subject)));
+    expect(pages).toHaveLength(2);
+    for (const entry of pages) expect(entry.firestore, entry.screen).toEqual([]);
   });
 
   it('Storage sample paths cover attachments of both samples, pending uploads, contributions and an unknown path', () => {

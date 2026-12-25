@@ -1,10 +1,12 @@
 // Projections of one `requests/{id}` document (S09: Part 6 §6.4/§6.4.1/§6.11, C6, C11, U1, U3, U4):
 //   public  `request_summaries/{id}`     — allowlist, never for a confidential request
 //   GM      `gm_request_summaries/{id}`  — board for GM, confidential included, with the stale flag
+//   viewer  `viewer_jobs/{id}`           — TP04 (D-TP-35): only jobs whose title a viewer may read
 //   detail  `requests/{id}`              — the restricted layer itself, known fields only
 // plus the company-wide `internal_board_count` for confidential requests. Pure: the caller passes
 // `now`, the work calendar and display names; nothing here reads Firestore.
 import { staleState, type CalendarSnapshot, type Instant } from '@gm/time';
+import { DEFAULT_PRIORITY, OPEN_STATUSES, type HeldFromStatus, type Priority, type PublicDisclosure, type TopicCode } from '@gm/domain';
 import {
   splitRequestRecord,
   type RequesterNotNotifiedDocument,
@@ -19,6 +21,9 @@ import {
   watcherCount,
   type RequestSummaryDocument,
 } from './request-summary';
+import { gmRepairSummary, type GmRepairSummary } from './repair-details';
+import { gmSlaSummary, type GmSlaSummary } from './sla';
+import { toViewerJobDocument, viewerDisclosureOf, type ViewerJobDocument } from './viewer-jobs';
 
 export interface ProjectionContext {
   readonly now: Instant;
@@ -30,12 +35,20 @@ export interface ProjectionContext {
   readonly personTeamLabel: (personId: string) => string | undefined;
 }
 
-export interface GmRequestSummaryDocument {
+export interface GmRequestSummaryDocument extends Partial<GmRepairSummary> {
   readonly request_id: string;
   readonly request_number: string;
+  /** U04: the revision a GM acts on from the board (`expected_revision`); GM only. */
+  readonly revision: number;
   readonly summary_title: string;
   readonly type: RequestRecord['type'];
   readonly category: RequestRecord['category'];
+  /** TP02 (D-TP-10): master topic; absent = none chosen. */
+  readonly topic?: TopicCode;
+  /** TP02 (D-TP-7): always shown; no stored priority = P4 “7 days”. */
+  readonly priority: Priority;
+  /** TP04 (D-TP-35): how a viewer may see this job — the API counts `count_only` jobs from this. */
+  readonly viewer_disclosure: PublicDisclosure;
   readonly source: RequestRecord['source'];
   readonly origin: RequestRecord['origin'];
   readonly location_id?: string;
@@ -43,13 +56,23 @@ export interface GmRequestSummaryDocument {
   readonly symptom_key?: string;
   readonly status: RequestRecord['status'];
   readonly awaiting_confirmation: boolean;
+  /** U04: completing it waits for a requester with an account (F06) — whether, never who. */
+  readonly requester_confirms: boolean;
   readonly is_confidential: boolean;
+  /** D-TP-71: a missing `assignee_id` cannot be queried; this can. */
+  readonly is_assigned: boolean;
   readonly assignee_id?: string;
   readonly assignee_label?: string;
+  /** U10: the second GM; never in what a requester or viewer reads (D-TP-59). */
+  readonly handler_id?: string;
+  readonly handler_label?: string;
   readonly waiting_on_kind?: WaitingOnDocument['kind'];
   readonly waiting_on_label?: string;
   readonly waiting_since?: number;
   readonly waiting_party_responded?: boolean;
+  /** TP02 (D-TP-38): while on hold — where it came from and since when. */
+  readonly held_from_status?: HeldFromStatus;
+  readonly hold_started_at?: number;
   readonly created_at: number;
   readonly last_updated_at: number;
   readonly completed_at?: number;
@@ -65,6 +88,8 @@ export interface GmRequestSummaryDocument {
   readonly requester_not_notified?: RequesterNotNotifiedDocument;
   /** D-A13-2: GM-only steps for “มีอัปเดตใหม่” (a watcher’s note); absent = none. */
   readonly gm_activity_seq?: number;
+  /** M01: how its SLA stands; absent = “ยังไม่กำหนด SLA”. GM board only. */
+  readonly sla?: GmSlaSummary;
 }
 
 /** D-S10-1: a person shown on the detail page — never an e-mail as the name. */
@@ -90,6 +115,8 @@ export type RequestDetailDocument = RequestDocument & {
 
 export interface RequestProjections {
   readonly public: RequestSummaryDocument | null;
+  /** TP04: `viewer_jobs/{id}`; `null` = no document (count only, confidential, HR & Payroll). */
+  readonly viewer: ViewerJobDocument | null;
   readonly gm: GmRequestSummaryDocument;
   readonly detail: RequestDetailDocument;
   /** `gm_request_details/{id}`: watcher list and confidential note, GM only (D-S09-5). */
@@ -102,14 +129,16 @@ export interface BoardCountersDocument {
   readonly as_of: number;
 }
 
-const OPEN_STATUSES: readonly RequestRecord['status'][] = ['queued', 'in_progress', 'waiting'];
+const OPEN: readonly RequestRecord['status'][] = OPEN_STATUSES;
 
 /** Copied as they are into the GM summary; private detail (text, photos, people, notes) is left behind. */
 const GM_COPIED_FIELDS = [
   'request_number',
+  'revision',
   'summary_title',
   'type',
   'category',
+  'topic',
   'source',
   'origin',
   'location_id',
@@ -118,8 +147,11 @@ const GM_COPIED_FIELDS = [
   'status',
   'is_confidential',
   'assignee_id',
+  'handler_id',
   'waiting_since',
   'waiting_party_responded',
+  'held_from_status',
+  'hold_started_at',
   'created_at',
   'last_updated_at',
   'completed_at',
@@ -147,15 +179,22 @@ export function toGmRequestSummaryDocument(
   context: ProjectionContext,
 ): GmRequestSummaryDocument {
   const assigneeLabel = request.assignee_id === undefined ? undefined : context.personLabel(request.assignee_id);
+  const handlerLabel = request.handler_id === undefined ? undefined : context.personLabel(request.handler_id);
   const waitingOn = request.status === 'waiting' ? request.waiting_on : undefined;
   const waitingLabel = waitingOn === undefined ? undefined : waitingOnLabel(waitingOn, context);
-  const open = OPEN_STATUSES.includes(request.status);
+  const open = OPEN.includes(request.status);
+  const sla = gmSlaSummary(request);
   const stale = open ? staleState(request.last_updated_at, context.now, context.workCalendar) : undefined;
   return {
     request_id: requestId,
     ...pick(request, GM_COPIED_FIELDS),
+    priority: request.priority ?? DEFAULT_PRIORITY,
+    viewer_disclosure: viewerDisclosureOf(request),
     awaiting_confirmation: isAwaitingConfirmation(request),
+    requester_confirms: request.requester_id !== undefined,
+    is_assigned: request.assignee_id !== undefined,
     ...(assigneeLabel === undefined ? {} : { assignee_label: assigneeLabel }),
+    ...(handlerLabel === undefined ? {} : { handler_label: handlerLabel }),
     ...(waitingOn === undefined ? {} : { waiting_on_kind: waitingOn.kind }),
     ...(waitingLabel === undefined ? {} : { waiting_on_label: waitingLabel }),
     watcher_count: watcherCount(request),
@@ -164,6 +203,9 @@ export function toGmRequestSummaryDocument(
     ...(request.requester_not_notified === undefined ? {} : { requester_not_notified: request.requester_not_notified }),
     // D-A13-2: “มีอัปเดตใหม่” on the GM side (a watcher’s note); never in the public summary.
     ...(request.gm_activity_seq === undefined ? {} : { gm_activity_seq: request.gm_activity_seq }),
+    ...(sla === undefined ? {} : { sla }),
+    // M05: the kind and whether there are details; the technician stays in gm_request_details.
+    ...gmRepairSummary(request.repair_details),
   } as GmRequestSummaryDocument;
 }
 
@@ -191,6 +233,7 @@ export function toRequestDetailDocument(request: RequestRecord, context: Pick<Pr
 export function buildRequestProjections(requestId: string, request: RequestRecord, context: ProjectionContext): RequestProjections {
   return {
     public: toRequestSummaryDocument(requestId, request, context),
+    viewer: toViewerJobDocument(requestId, request),
     gm: toGmRequestSummaryDocument(requestId, request, context),
     detail: toRequestDetailDocument(request, context),
     gmDetail: splitRequestRecord(request).gmDetail,
@@ -206,7 +249,7 @@ export function toBoardCountersDocument(requests: Iterable<RequestRecord>, now: 
   let count = 0;
   for (const request of requests) {
     if (!request.is_confidential) continue;
-    const open = OPEN_STATUSES.includes(request.status) || isAwaitingConfirmation(request);
+    const open = OPEN.includes(request.status) || isAwaitingConfirmation(request);
     if (open) count += 1;
   }
   return { internal_board_count: count, as_of: now };

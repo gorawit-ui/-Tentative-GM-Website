@@ -145,7 +145,7 @@ function PersonActions({ person, run }: { readonly person: PersonView; readonly 
           onCancel={() => setPending(undefined)}
           onConfirm={async () => {
             const payload = { person_id: person.person_id, role: pending.role, ...(demoting > 0 ? { release_open_requests: demoting } : {}) };
-            const done = `เปลี่ยนสิทธิ์ของ ${person.name} เป็น ${ROLE_LABELS[pending.role]} แล้ว${demoting > 0 ? ` งาน ${demoting} งานกลับเป็น “ยังไม่มอบหมาย”` : ''}`;
+            const done = `เปลี่ยนสิทธิ์ของ ${person.name} เป็น ${ROLE_LABELS[pending.role]} แล้ว${demoting > 0 ? ` งาน ${demoting} งานไม่ได้อยู่กับคนนี้แล้ว` : ''}`;
             const ok = await run('set_person_role', payload, done);
             setPending(undefined);
             if (ok) setEditing(false);
@@ -154,7 +154,7 @@ function PersonActions({ person, run }: { readonly person: PersonView; readonly 
           {who}
           <p>{`จาก ${ROLE_LABELS[person.role]} เป็น ${ROLE_LABELS[pending.role]} — มีผลทันทีในคำขอถัดไปของคนนี้`}</p>
           {demoting > 0 && (
-            <p className="gm-notice gm-notice--warning">{`มีงานที่รับผิดชอบค้างอยู่ ${demoting} งาน คนนี้ทำงานในฐานะ GM ไม่ได้แล้ว งานเหล่านี้จะกลับเป็น “ยังไม่มอบหมาย” ปลดหมุด และแจ้ง GM ที่เหลือให้รับเรื่องต่อ`}</p>
+            <p className="gm-notice gm-notice--warning">{`มีงานที่รับผิดชอบค้างอยู่ ${demoting} งาน คนนี้ทำงานในฐานะ GM ไม่ได้แล้ว งานที่มีผู้รับผิดชอบสองคนจะเป็นของอีกคนต่อ ส่วนงานอื่นกลับเป็น “ยังไม่มอบหมาย” ปลดหมุด และแจ้ง GM ที่เหลือให้รับเรื่องต่อ`}</p>
           )}
         </ConfirmDialog>
       )}
@@ -165,7 +165,7 @@ function PersonActions({ person, run }: { readonly person: PersonView; readonly 
           onCancel={() => setPending(undefined)}
           onConfirm={async () => {
             const payload = { person_id: person.person_id, active: pending.active, ...(releasing > 0 ? { release_open_requests: releasing } : {}) };
-            const done = pending.active ? `เปิดบัญชีของ ${person.name} แล้ว` : releasing > 0 ? `ปิดบัญชีของ ${person.name} แล้ว งาน ${releasing} งานกลับเป็น “ยังไม่มอบหมาย”` : `ปิดบัญชีของ ${person.name} แล้ว`;
+            const done = pending.active ? `เปิดบัญชีของ ${person.name} แล้ว` : releasing > 0 ? `ปิดบัญชีของ ${person.name} แล้ว งาน ${releasing} งานไม่ได้อยู่กับคนนี้แล้ว` : `ปิดบัญชีของ ${person.name} แล้ว`;
             await run('set_person_active', payload, done);
             setPending(undefined);
           }}
@@ -173,7 +173,7 @@ function PersonActions({ person, run }: { readonly person: PersonView; readonly 
           {who}
           <p>{pending.active ? 'คนนี้กลับมาใช้งานได้ทันที' : 'คนนี้ใช้งานไม่ได้ทันที ข้อมูลและงานเดิมยังอยู่ เปิดกลับได้'}</p>
           {releasing > 0 && (
-            <p className="gm-notice gm-notice--warning">{`มีงานที่รับผิดชอบค้างอยู่ ${releasing} งาน เมื่อปิดบัญชี งานเหล่านี้จะกลับเป็น “ยังไม่มอบหมาย” ปลดหมุด และแจ้ง GM ที่เหลือให้รับเรื่องต่อ`}</p>
+            <p className="gm-notice gm-notice--warning">{`มีงานที่รับผิดชอบค้างอยู่ ${releasing} งาน เมื่อปิดบัญชี งานที่มีผู้รับผิดชอบสองคนจะเป็นของอีกคนต่อ ส่วนงานอื่นกลับเป็น “ยังไม่มอบหมาย” ปลดหมุด และแจ้ง GM ที่เหลือให้รับเรื่องต่อ`}</p>
           )}
         </ConfirmDialog>
       )}

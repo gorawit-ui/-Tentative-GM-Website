@@ -51,18 +51,27 @@ function withPayload<T extends { payload: object }>(body: T, payload: Record<str
 }
 
 describe('parseCommand — valid commands come back as fresh typed objects', () => {
-  it('lists the commands of this session (A03 adds the lifecycle commands, A04 waiting / related / confidential)', () => {
+  it('lists the commands of this session (A03 adds the lifecycle commands, A04 waiting / related / confidential, TP02 hold / release, U04 assign, M01 coordinate / labels, M05 repair details, U10 delegate, Y02 card board)', () => {
     expect(COMMAND_TYPES).toEqual([
       'create_maintenance',
       'create_on_behalf',
       'create_gm_task',
       'watch_request',
+      'add_comment',
+      'allow_card_board',
       'accept_request',
+      'assign_request',
+      'delegate_request',
       'complete_request',
       'confirm_completion',
       'report_not_resolved',
       'cancel_request',
       'reopen_request',
+      'hold_request',
+      'release_hold',
+      'coordinate_request',
+      'set_request_labels',
+      'set_repair_details',
       'enter_waiting',
       'change_waiting_party',
       'follow_up',
@@ -80,6 +89,8 @@ describe('parseCommand — valid commands come back as fresh typed objects', () 
     ['create_gm_task', GM_TASK],
     ['create_on_behalf', ON_BEHALF],
     ['watch_request', WATCH],
+    ['allow_card_board', { command_id: WATCH.command_id, type: 'allow_card_board', payload: { request_id: 'req-1', board_id: 'a1b2c3d4e5f6a7b8c9d0e1f2' } }],
+    ['add_comment', { command_id: WATCH.command_id, type: 'add_comment', payload: { request_id: 'req-1', text: 'ช่างนัดพรุ่งนี้' } }],
   ])('%s', (_type, body) => {
     const parsed = parseCommand(JSON.parse(JSON.stringify(body)));
     expect(parsed).toEqual(body);
@@ -131,7 +142,7 @@ describe('parseCommand — unknown fields are refused at every level', () => {
     ['create_maintenance payload (requesters cannot set the flag)', withPayload(MAINTENANCE, { mark_confidential: true }), 'payload.mark_confidential'],
     ['create_gm_task payload (gm_task has no requester, C2)', withPayload(GM_TASK, { requester_id: 'person-employee-01' }), 'payload.requester_id'],
     ['create_gm_task payload (initial waiting comes with A21)', withPayload(GM_TASK, { waiting_on: { kind: 'other', name: 'x' } }), 'payload.waiting_on'],
-    ['create_gm_task payload (a chosen assignee comes with routing in A01/A21)', withPayload(GM_TASK, { assignee_id: 'person-gm-02' }), 'payload.assignee_id'],
+    ['create_gm_task payload (the server says who is on leave)', withPayload(GM_TASK, { assignee_on_leave: true }), 'payload.assignee_on_leave'],
     ['watch_request payload (A13: a note is allowed, photos come with A15)', withPayload(WATCH, { photo_ids: ['p-1'] }), 'payload.photo_ids'],
     [
       'the on-behalf requester',

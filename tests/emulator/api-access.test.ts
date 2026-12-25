@@ -10,10 +10,11 @@ import {
   VIEW_URL_TTL_SECONDS,
   type RequestRecord,
 } from '@gm/contracts';
-import { canReadRequestDetail } from '@gm/domain';
+import { canReadRequestDetail, requireGmAdmin } from '@gm/domain';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   ApiError,
+  authenticate,
   countAwaitingConfirmation,
   createUploadUrl,
   createViewUrl,
@@ -24,11 +25,20 @@ import {
   listHistory,
   listWaitingIntervals,
   listMyRequests,
+  markGmSeen,
   markSeen,
   previewRelated,
   previewWaiting,
+  readViewerCounts,
+  readGmBoards,
+  readGmMembers,
+  readGmSeen,
+  readJobPage,
+  readWorkCalendar,
 } from '../../apps/api/src/endpoints/index';
-import { GENERAL_REQUEST_ID, SAMPLE_REQUESTS, SECRET_REQUEST_ID, SUBJECTS, SUBJECT_KEYS, accessViewerOf, seedDocuments, type SubjectKey } from '../rules/fixtures/acl-matrix';
+import { readTrelloRegistry } from '../../apps/api/src/admin/reads';
+import { readSlaPolicies } from '../../apps/api/src/admin/sla';
+import { GENERAL_REQUEST_ID, GM_SUBJECTS, SAMPLE_REQUESTS, SECRET_REQUEST_ID, SUBJECTS, SUBJECT_KEYS, accessViewerOf, seedDocuments, type SubjectKey } from '../rules/fixtures/acl-matrix';
 import { API_ENDPOINTS, apiCells, type ApiEndpoint } from '../rules/fixtures/api-matrix';
 import { blockedHosts } from '../rules/network-guard';
 import { apiHarness, captureLogs, clearAuth, type ApiHarness, type LogCapture } from './support/api-harness';
@@ -131,6 +141,8 @@ async function seed(): Promise<void> {
   await clearAuth();
   const batch = harness.db.batch();
   for (const [path, data] of seedDocuments()) batch.set(harness.db.doc(path), data);
+  // U03: the work calendar endpoint needs a real calendar; the holiday names stay on the server.
+  batch.set(harness.db.doc('calendars/company'), { timezone: 'Asia/Bangkok', open_weekdays: [1, 2, 3, 4, 5], holidays: ['2026-12-31'], holiday_names: { '2026-12-31': 'วันสิ้นปี' } });
   for (const [id, record] of Object.entries({ ...EXTRA_REQUESTS, ...LATE_REQUESTS })) {
     const { watcher_ids: _watchers, sensitivity_note: _note, ...detail } = record;
     batch.set(harness.db.doc(`requests/${id}`), detail);
@@ -180,6 +192,25 @@ async function call(endpoint: ApiEndpoint, token: string | undefined): Promise<u
       return listMyRequests(deps, token);
     case 'awaiting_confirmation':
       return countAwaitingConfirmation(deps, token);
+    case 'viewer_counts':
+      return readViewerCounts(deps, token);
+    case 'work_calendar':
+      return readWorkCalendar(deps, token);
+    case 'gm_members':
+      return readGmMembers(deps, token);
+    case 'gm_boards':
+      return readGmBoards(deps, token, true);
+    case 'sla_policies':
+    case 'trello_registry': {
+      // The route's own guard (GM Admin only), then the read — the same two steps as GET /api/admin/trello or /sla.
+      const caller = await authenticate(deps, token);
+      try {
+        requireGmAdmin({ personId: caller.viewer.personId, role: caller.viewer.role });
+      } catch {
+        throw new ApiError(403, 'GM_ADMIN_ONLY'); // what the HTTP layer answers for this refusal
+      }
+      return endpoint.kind === 'sla_policies' ? readSlaPolicies(deps) : readTrelloRegistry(deps);
+    }
     case 'view_url':
       return createViewUrl(deps, token, { requestId, objectPath: pathOf(requestId, ATTACHMENT) });
     case 'upload_url.attachment':
@@ -194,6 +225,12 @@ async function call(endpoint: ApiEndpoint, token: string | undefined): Promise<u
       return previewRelated(deps, token, requestId, { person_ids: [] });
     case 'gm_history':
       return listGmHistory(deps, token, requestId);
+    case 'job_page':
+      return readJobPage(deps, token, requestId);
+    case 'gm_seen':
+      return readGmSeen(deps, token);
+    case 'gm_seen_mark':
+      return markGmSeen(deps, token, requestId, 0);
   }
 }
 
@@ -259,10 +296,46 @@ describe('every subject × every read/file endpoint matches the API matrix', () 
           case 'awaiting_confirmation':
             expect(result).toEqual({ count: key === 'requester' ? 1 : 0 });
             break;
+          case 'work_calendar':
+            expect(result).toEqual({ timezone: 'Asia/Bangkok', open_weekdays: [1, 2, 3, 4, 5], holidays: ['2026-12-31'] });
+            break;
+          case 'gm_members':
+            // GMs only, by name and presence; no address or role.
+            for (const item of result.items as Record<string, unknown>[]) expect(Object.keys(item).sort()).toEqual(['display_name', 'person_id', 'presence']);
+            break;
+          case 'gm_boards':
+            // The board of the fixture has no “OSS Inbox” yet, so it cannot be chosen.
+            expect(result).toEqual({ on: true, items: [] });
+            break;
+          case 'trello_registry':
+            expect(result).toMatchObject({ boards: [{ name: 'GM Main', missing_label_count: 41, label_ids: { asset_building: 'lbl000001' } }], pending_more: false });
+            for (const person of result.people as Record<string, unknown>[]) expect(Object.keys(person).sort()).toEqual(['active', 'is_gm', 'name', 'person_id']);
+            break;
+          case 'sla_policies':
+            expect((result.policies as { state: string }[]).every((policy) => policy.state === 'not_set')).toBe(true);
+            break;
+          case 'viewer_counts':
+            // The open count-only sample (a repair without a topic) counts; the confidential one and the title job do not.
+            expect(result).toEqual({ counts: expect.objectContaining({ assets_facilities: 1, documents_admin: 0 }) });
+            break;
           case 'view_url':
             expect(result.url).toContain(pathOf(cell.endpoint.requestId!, ATTACHMENT));
             expect(expiresSeconds(result.url!)).toBe(String(VIEW_URL_TTL_SECONDS));
             expect(result.expires_at).toBe(NOW + VIEW_URL_TTL_SECONDS * 1000);
+            break;
+          case 'job_page':
+            if (cell.endpoint.key === 'job_page.title' && !GM_SUBJECTS.includes(key)) expect(result).toEqual({ access: 'summary', job: expect.objectContaining({ request_id: cell.endpoint.requestId }) });
+            else expect(result).toMatchObject({ request_id: cell.endpoint.requestId, access: GM_SUBJECTS.includes(key) ? 'gm' : 'detail' });
+            expect(Object.hasOwn(result, 'gm')).toBe(GM_SUBJECTS.includes(key));
+            // A person's ID is an e-mail: names only.
+            expect(JSON.stringify(result)).not.toContain('@');
+            break;
+          case 'gm_seen':
+            // The caller's own marks, not another GM's.
+            expect(result).toEqual({ seen: key === 'gm_staff' ? { [GENERAL_REQUEST_ID]: 0 } : {} });
+            break;
+          case 'gm_seen_mark':
+            expect(result).toEqual({ seen: 0 });
             break;
           case 'mark_seen':
             expect(result).toMatchObject({ last_seen_activity_seq: 0 });
@@ -285,7 +358,7 @@ describe('every subject × every read/file endpoint matches the API matrix', () 
   });
 
   it('covers every endpoint of the matrix', () => {
-    expect(new Set(API_ENDPOINTS.map((endpoint) => endpoint.kind)).size).toBe(13);
+    expect(new Set(API_ENDPOINTS.map((endpoint) => endpoint.kind)).size).toBe(22);
   });
 });
 

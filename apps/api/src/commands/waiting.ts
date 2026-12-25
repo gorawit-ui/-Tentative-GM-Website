@@ -228,8 +228,8 @@ function answered(context: Context, command: Extract<WaitingCommandEnvelope, { t
   const { intervalId, note } = outcome.event;
   // A2.1: no status or last_updated_at change; the unread clock moves (people with access see it in history).
   const next = { ...withWaitingState(record, outcome.state), ...advanced(record, now) };
-  // A2.1: the assigned GM, or the GM team when nobody is assigned (A01 rule for unassigned work).
-  const gms = next.assignee_id === undefined ? allGmNoticeRecipients(routing.members, now, actor.personId) : [next.assignee_id];
+  // A2.1 (U10: with the second person): the assigned GM, or the GM team when nobody is assigned (A01 rule for unassigned work).
+  const gms = next.assignee_id === undefined ? allGmNoticeRecipients(routing.members, now, actor.personId) : [next.assignee_id, next.handler_id].filter((id) => id !== undefined);
   return {
     change: {
       next,

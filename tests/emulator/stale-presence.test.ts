@@ -153,6 +153,7 @@ beforeAll(async () => {
       peopleDirectory: directories.peopleDirectory,
       routingDirectory: directories.routingDirectory,
       taskQueue: { enqueue: async () => undefined },
+      features: { repairIntake: true },
     }),
   );
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
@@ -351,7 +352,8 @@ describe('budget: the tick reads due work, never every open request (Part 6 §6.
     await expect(runTick(deps(workerA, store))).resolves.toMatchObject({ ran: true });
     expect(reads.filter((path) => path.startsWith('requests/') || path.startsWith('gm_request_summaries/'))).toEqual([]);
     expect(new Set(queries)).toEqual(new Set(['outbox:processing', 'outbox:pending', 'scheduled_work:scheduled']));
-    expect(reads.length).toBeLessThanOrEqual(4);
+    // By ID: the lease twice, the calendar, and the two daily jobs (M04 added the digest).
+    expect(reads.sort()).toEqual(['calendars/company', 'scheduled_work/digest-2027-01-11', 'scheduled_work/presence_reset-2027-01-11', 'scheduled_work/tick', 'scheduled_work/tick']);
   });
 });
 

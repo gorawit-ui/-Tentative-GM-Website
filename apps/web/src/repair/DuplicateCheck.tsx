@@ -3,10 +3,12 @@
 // extra reporters), “ใช่ เรื่องเดียวกัน — ติดตามเรื่องนี้” per card; the person's own report or one they
 // already watch shows that instead, with a link. Watching asks for one optional note (photos: A15) and
 // ends on “ติดตามงานนี้แล้ว” — no new request. Everything comes from the API (only public summary fields).
-import { useEffect, useId, useRef, useState } from 'react';
+import { useId, useState } from 'react';
 import { Link } from 'react-router';
 import { ApiCallError, apiCall } from '../api-client';
+import { StatusBadge } from '../components/Badges';
 import { Icon } from '../components/Icon';
+import { QuestionDialog } from '../components/QuestionDialog';
 import { HOME_PATH } from '../routes';
 
 export interface DuplicateMatch {
@@ -35,9 +37,6 @@ export async function fetchDuplicates(query: DuplicateQuery): Promise<readonly D
   return (await apiCall<{ matches: readonly DuplicateMatch[] }>('GET', `/api/repair/duplicates?${params.toString()}`)).matches;
 }
 
-/** Part 4 `status_labels`. */
-const STATUS_LABELS: Readonly<Record<DuplicateMatch['status'], string>> = { queued: 'รอคิว', in_progress: 'กำลังทำ', waiting: 'รอผู้อื่น' };
-
 export const requestPath = (requestId: string) => `/requests/${encodeURIComponent(requestId)}`;
 
 /** U1: where it is, when the title (which a GM may have edited) does not already say so (prototype `card`). */
@@ -64,7 +63,7 @@ function DuplicateCard({
     <article className={`gm-dup-card${chosen ? ' gm-dup-card--chosen' : ''}`} data-testid="duplicate-card">
       <div className="gm-dup-card-top">
         <span className="gm-dup-number">{match.request_number}</span>
-        <span className={`gm-status-badge gm-status-badge--${match.status}`}>{STATUS_LABELS[match.status]}</span>
+        <StatusBadge status={match.status} />
       </div>
       <p className="gm-dup-title">{match.summary_title}</p>
       {place !== undefined && (
@@ -152,22 +151,12 @@ export function WatchDialog({
   readonly onWatched: (outcome: WatchOutcome) => void;
   readonly onRefused: (why: WatchFailure) => void;
 }) {
-  const titleId = useId();
   const noteId = useId();
-  const cancelRef = useRef<HTMLButtonElement>(null);
   // One command ID per dialog: pressing again after a lost reply is the same watch.
   const [commandId] = useState(() => crypto.randomUUID());
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | undefined>(undefined);
-  useEffect(() => {
-    cancelRef.current?.focus();
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onCancel();
-    };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [onCancel]);
   const send = async () => {
     setBusy(true);
     setError(undefined);
@@ -187,34 +176,31 @@ export function WatchDialog({
     }
   };
   return (
-    <div className="gm-dialog-backdrop">
-      <div className="gm-dialog" role="dialog" aria-modal="true" aria-labelledby={titleId}>
-        <h2 id={titleId}>ติดตามเรื่องนี้</h2>
-        <div className="gm-admin-stack">
-          <p className="font-semibold">{`${match.request_number} · ${match.summary_title}`}</p>
-          <p className="gm-admin-muted">ดูข้อมูลสรุปและรับแจ้งสถานะ โดยไม่ได้สิทธิ์รายละเอียดของผู้แจ้งคนแรก</p>
-          <div className="gm-field">
-            <label htmlFor={noteId}>หมายเหตุเพิ่มเติม (ส่งได้ครั้งเดียว ไม่บังคับ)</label>
-            <textarea id={noteId} className="gm-input gm-dup-note" maxLength={1000} value={note} onChange={(event) => setNote(event.target.value)} />
-          </div>
-          <p className="gm-notice gm-notice--info">แนบรูปเพิ่มได้ในรุ่นถัดไป</p>
-          {error !== undefined && (
-            <p className="gm-notice gm-notice--danger" role="alert">
-              {error}
-            </p>
-          )}
-        </div>
-        <div className="gm-admin-row-buttons gm-dialog-buttons">
-          <button ref={cancelRef} type="button" className="gm-btn gm-btn--secondary" onClick={onCancel} disabled={busy}>
-            ย้อนกลับ
-          </button>
-          <button type="button" className="gm-btn gm-btn--primary" onClick={() => void send()} disabled={busy}>
-            <Icon name="bell" />
-            ยืนยันติดตาม
-          </button>
-        </div>
+    <QuestionDialog
+      title="ติดตามเรื่องนี้"
+      cancel="ย้อนกลับ"
+      busy={busy}
+      onCancel={onCancel}
+      action={
+        <button type="button" className="gm-btn gm-btn--primary" onClick={() => void send()} disabled={busy}>
+          <Icon name="bell" />
+          ยืนยันติดตาม
+        </button>
+      }
+    >
+      <p className="font-semibold">{`${match.request_number} · ${match.summary_title}`}</p>
+      <p className="gm-admin-muted">ดูข้อมูลสรุปและรับแจ้งสถานะ โดยไม่ได้สิทธิ์รายละเอียดของผู้แจ้งคนแรก</p>
+      <div className="gm-field">
+        <label htmlFor={noteId}>หมายเหตุเพิ่มเติม (ส่งได้ครั้งเดียว ไม่บังคับ)</label>
+        <textarea id={noteId} className="gm-input gm-dup-note" maxLength={1000} value={note} onChange={(event) => setNote(event.target.value)} />
       </div>
-    </div>
+      <p className="gm-notice gm-notice--info">แนบรูปเพิ่มได้ในรุ่นถัดไป</p>
+      {error !== undefined && (
+        <p className="gm-notice gm-notice--danger" role="alert">
+          {error}
+        </p>
+      )}
+    </QuestionDialog>
   );
 }
 
@@ -242,7 +228,7 @@ export function Watched({ match, outcome }: { readonly match: DuplicateMatch; re
           {outcome === 'is_requester' ? 'ดูงานของคุณ' : 'ดูข้อมูลสรุป'}
         </Link>
         <Link to={HOME_PATH} className="gm-btn gm-btn--secondary">
-          กลับหน้าแรก
+          กลับหน้าภาพรวม
         </Link>
       </div>
     </section>

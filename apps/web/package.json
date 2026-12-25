@@ -6,11 +6,12 @@
   "description": "Web app (React + Vite) served by Firebase Hosting. S00: empty shell only; UI starts after the S10–S12 gate.",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "tsx build-check.ts && vite build",
     "preview": "vite preview"
   },
   "dependencies": {
-    "@fontsource/ibm-plex-sans-thai-looped": "5.3.0",
+    "@fontsource/inter": "5.3.2",
+    "@fontsource/noto-sans-thai": "5.3.1",
     "@gm/contracts": "0.0.0",
     "@gm/domain": "0.0.0",
     "@gm/time": "0.0.0",

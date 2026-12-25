@@ -1,7 +1,7 @@
 // S06 — business-date bucket for the follow-up reminder quota (C3: 1 per business day per request;
 // Part 6 §6.14: a closed day is bucketed into the next business day and adds no quota).
 import { describe, expect, it } from 'vitest';
-import { businessDateBucket, nextWorkingMorning, type CalendarSnapshot } from './index';
+import { businessDateBucket, nextWorkingMorning, workingMorningOn, type CalendarSnapshot } from './index';
 
 const at = (iso: string) => Date.parse(iso);
 
@@ -79,5 +79,26 @@ describe('nextWorkingMorning (Part 6 §6.7, D-S06-2)', () => {
 
   it.each(['9:00', '24:00', '09:60', '0900', ''])('rejects local time %j', (localTime) => {
     expect(() => nextWorkingMorning(at('2026-12-31T10:00:00+07:00'), COMPANY, localTime)).toThrow(RangeError);
+  });
+});
+
+describe('workingMorningOn (M04: the daily digest)', () => {
+  it('the set time of an open day', () => {
+    expect(workingMorningOn('2026-12-30', COMPANY, '09:00')).toBe(at('2026-12-30T09:00:00+07:00'));
+    expect(workingMorningOn('2027-01-04', COMPANY, '08:30')).toBe(at('2027-01-04T08:30:00+07:00'));
+    expect(workingMorningOn('2026-12-30', COMPANY, '00:00')).toBe(at('2026-12-30T00:00:00+07:00'));
+  });
+
+  it.each([
+    ['a holiday', '2026-12-31'],
+    ['a Saturday', '2027-01-02'],
+    ['a Sunday', '2027-01-03'],
+  ])('nothing on %s: it is not moved to the next open day', (_label, date) => {
+    expect(workingMorningOn(date, COMPANY, '09:00')).toBeUndefined();
+  });
+
+  it('refuses what is not a date or a time', () => {
+    expect(() => workingMorningOn('2026-02-30', COMPANY, '09:00')).toThrow(RangeError);
+    expect(() => workingMorningOn('2026-12-30', COMPANY, '9:00')).toThrow(RangeError);
   });
 });

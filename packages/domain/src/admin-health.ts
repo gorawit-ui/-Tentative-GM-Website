@@ -1,8 +1,10 @@
 // A11 — the Admin system health (FU-25): the last tick (D-A02-5: red when the last finished tick is more
 // than 30 minutes old, or none finished), the Slack app (D-A08-6), failed `scheduled_work` jobs (D-A05-5:
 // they stay and count) and notices not delivered. Red = something stopped working; warning = notices to
-// check; e-mail sent instead of Slack is counted by reason but changes no level on its own.
+// check; e-mail sent instead of Slack is counted by reason but changes no level on its own. FU-89: the
+// newest copy of the database, red when a night went without one.
 import type { Instant } from '@gm/time';
+import { backupHealth, type BackupHealth } from './backup';
 import { channelAppHealth, type ChannelHealth } from './channel-health';
 import type { DefaultOwnerIssue } from './people-admin';
 
@@ -63,6 +65,8 @@ export interface HealthFacts {
   readonly tick: unknown;
   /** `integration_state/slack_app`. */
   readonly slackApp: unknown;
+  /** FU-89: `integration_state/backup`. */
+  readonly backup: unknown;
   readonly outbox: { readonly failed: number; readonly deliveryUnknown: number; readonly emailCapPending: number };
   /** Notices sent by e-mail instead of Slack, per `slack_fallback_code`. */
   readonly slackFallback: Readonly<Record<string, number>>;
@@ -82,6 +86,7 @@ export interface SystemHealth {
   readonly level: HealthLevel;
   readonly tick: TickHealth;
   readonly slackApp: ChannelHealth;
+  readonly backup: BackupHealth;
   readonly outbox: HealthFacts['outbox'];
   readonly slackFallback: Readonly<Record<string, number>>;
   readonly failedJobs: readonly FailedJob[];
@@ -92,13 +97,15 @@ export interface SystemHealth {
 export function systemHealth(facts: HealthFacts): SystemHealth {
   const tick = tickHealth(facts.tick, facts.now);
   const slackApp = channelAppHealth(facts.slackApp);
-  const red = tick.level === 'red' || slackApp.level === 'red' || facts.failedJobCount > 0;
+  const backup = backupHealth(facts.backup, facts.now);
+  const red = tick.level === 'red' || slackApp.level === 'red' || backup.level === 'red' || facts.failedJobCount > 0;
   const { failed, deliveryUnknown, emailCapPending } = facts.outbox;
-  const warning = failed > 0 || deliveryUnknown > 0 || emailCapPending > 0 || facts.defaultOwnerIssues.length > 0;
+  const warning = failed > 0 || deliveryUnknown > 0 || emailCapPending > 0 || backup.level === 'warning' || facts.defaultOwnerIssues.length > 0;
   return {
     level: red ? 'red' : warning ? 'warning' : 'ok',
     tick,
     slackApp,
+    backup,
     outbox: facts.outbox,
     slackFallback: facts.slackFallback,
     failedJobs: facts.failedJobs,

@@ -1,0 +1,33 @@
+pair,foreground,background,contrast_ratio,WCAG_4.5_to_1
+asset_building card text,#243443,#C3E7ED,9.70,PASS
+admin_docs card text,#243443,#FEE2D4,10.35,PASS
+purchasing_bills card text,#243443,#DAEADA,10.18,PASS
+gov_compliance card text,#243443,#DAC2DA,7.72,PASS
+project_system card text,#243443,#F9F0D3,11.19,PASS
+employee_activity card text,#243443,#F6C6D4,8.47,PASS
+damage_scrap card text,#243443,#F1F0EC,11.18,PASS
+priority p1,#C93028,#FCECEB,4.66,PASS
+priority p2,#94631E,#FEF4E8,4.76,PASS
+priority p3,#786E28,#FEFAE8,4.94,PASS
+priority p4,#656D7B,#F2F2F4,4.66,PASS
+priority p5,#646F7C,#F6F7F8,4.77,PASS
+status queued,#666F7A,#F4F5F6,4.67,PASS
+status in_progress,#846A3E,#FCF6ED,4.75,PASS
+status waiting,#6A67A4,#F5F3FB,4.67,PASS
+status on_hold,#4C7189,#EFF3F5,4.67,PASS
+status closed,#4A784B,#F1F6EF,4.70,PASS
+status cancelled,#8F6260,#FAF3F2,4.69,PASS
+sla on_track,#337757,#EDF4F0,4.80,PASS
+sla near,#866531,#FBF4EB,4.91,PASS
+sla over,#C13935,#FAEDED,4.71,PASS
+sla paused,#5D6A87,#F3F4F7,4.93,PASS
+neutral card text,#243443,#FFFFFF,12.75,PASS
+alert neutral,#586574,#FFFFFF,5.95,PASS
+alert warning,#805719,#FFF3D9,5.79,PASS
+alert danger,#A22E42,#FBE7E7,5.88,PASS
+alert response,#0F4C81,#E7F0F9,7.69,PASS
+confidential,#775244,#F3EFEE,5.98,PASS
+avatar,#0F4C81,#FFFFFF,8.86,PASS
+avatar neutral,#243443,#EDF0EF,11.12,PASS
+action text,#243443,#FFFFFF,12.75,PASS
+menu primary,#0F4C81,#FFFFFF,8.86,PASS

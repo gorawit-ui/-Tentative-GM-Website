@@ -22,20 +22,19 @@ const SHOTS: readonly Shot[] = [
   { row: '02-home', as: 'requester', path: '/', heading: 'วันนี้ให้ GM ช่วยเรื่องอะไร?' },
   { row: '03-my-requests', as: 'requester', path: '/my-requests', heading: 'คำขอของฉัน' },
   { row: '04-repair-form', as: 'requester', path: '/requests/new?type=maintenance&origin=requester', heading: 'แจ้งซ่อม' },
-  { row: '05-request-detail', as: 'requester', path: '/requests/req-a09-0001', heading: 'รายละเอียดงาน' },
-  { row: '06-board', as: 'requester', path: '/board', heading: 'บอร์ดทีม GM' },
+  { row: '05-request-detail', as: 'requester', path: '/requests/req-a09-0001', heading: 'เปิดงานนี้ไม่ได้' },
+  { row: '06-jobs', as: 'requester', path: '/jobs', heading: 'รายการงาน' },
   { row: '07-team', as: 'requester', path: '/team', heading: 'ติดต่อทีม GM' },
   { row: '08-no-permission', as: 'requester', path: '/admin/users', heading: 'ไม่มีสิทธิ์เข้าหน้านี้' },
   { row: '09-not-found', as: 'requester', path: '/no-such-page', heading: 'ไม่พบหน้านี้' },
-  { row: '10-gm-home', as: 'admin', path: '/', heading: 'วันนี้ทีม GM กำลังทำอะไร' },
-  { row: '11-gm-create', as: 'admin', path: '/requests/new?type=gm_task&origin=gm_initiated', heading: 'สร้างงาน GM / เปิดแทน' },
+  { row: '10-gm-home', as: 'admin', path: '/', heading: 'ภาพรวมงาน GM' },
   { row: '12-on-behalf', as: 'admin', path: '/requests/new?type=maintenance&origin=gm_on_behalf', heading: 'เปิดแทนผู้ขอ' },
   { row: '13-admin-users', as: 'admin', path: '/admin/users', heading: 'รายชื่อพนักงานและสิทธิ์' },
   {
     row: '14-more-menu',
     as: 'admin',
     path: '/board',
-    heading: 'บอร์ดทีม GM',
+    heading: 'งานของทีม',
     then: async (page) => {
       if (!isMobileWidth(page)) return;
       await page.getByRole('button', { name: 'เมนูเพิ่มเติม' }).click();

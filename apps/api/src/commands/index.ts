@@ -33,9 +33,38 @@ export {
   type RecordTransaction,
 } from './lifecycle';
 export { runWaitingCommand } from './waiting';
-export { refreshRequestNames } from './request-change';
+export { gmHistoryPath, historyPath, loadRequest, refreshRequestNames } from './request-change';
 export { intervalPath } from './waiting-state';
 export { OPEN_FOR_STALE, staleJobDocument, staleJobPath } from './stale-job';
+export { purgeTypedTechnician, technicianPurgeJobPath, type TechnicianPurge } from './technician-purge';
+export {
+  MAX_BOARDS,
+  TRELLO_BOARDS,
+  trelloSyncJobDocument,
+  trelloSyncJobPath,
+  allBoards,
+  TRELLO_LINKS,
+  TRELLO_RELINK_PATH,
+  cardJobOf,
+  jobCardsInput,
+  relinkOf,
+  syncsToTrello,
+  cardWaits,
+  trelloLinkOf,
+  trelloLinkPath,
+  labelAlertsOf,
+  needsAttention,
+  trelloCardPath,
+  type LabelAlert,
+  type StoredCard,
+  type StoredConflict,
+  type TrelloLink,
+  type TrelloRelink,
+} from './trello-links';
+export { memoryOfRestored, peopleOnCard } from './trello-restored';
+export { cancelDeleted, takeIncoming, type IncomingOutcome } from './trello-incoming';
+export { TRELLO_UNCLASSIFIED, takeCard, trelloCardJobDocument, trelloCardJobPath, trelloUnclassifiedPath, type TakeCardOutcome, type UnclassifiedCard } from './trello-intake';
+export { isSignedByTrello, readTrelloAction, receiveTrelloAction, trelloSignature, type TrelloWebhookConfig } from './trello-webhook';
 export { commandFingerprint } from './fingerprint';
-export { OUTBOX_HEADS_COLLECTION, STATUS_NOTICE_KINDS, WAITING_PARTY_NOTICE_KINDS, latestStatusRevision, outboxHeadAfter, outboxHeadKey } from './outbox';
-export type { CommandStore, CommandTransaction, StoredData } from './transaction-port';
+export { OUTBOX_HEADS_COLLECTION, STATUS_NOTICE_KINDS, WAITING_PARTY_NOTICE_KINDS, latestStatusRevision, outboxHeadAfter, outboxHeadKey, outboxId } from './outbox';
+export type { CommandStore, CommandTransaction, QueryFilter, StoredData } from './transaction-port';

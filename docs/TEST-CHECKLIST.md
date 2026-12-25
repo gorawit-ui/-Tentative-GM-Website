@@ -2,6 +2,8 @@
 
 เป็นเกณฑ์ของระบบที่จะ build ไม่ได้อ้างว่าผ่านแล้ว ใช้ test suites เชื่อม task IDs ใน SESSION-TASKS และเก็บ commit/config/artifact ที่ทดสอบ ชุด prototype ที่ผู้ใช้ตรวจแล้วเป็น reference UI เท่านั้น
 
+ผลของชุด 1–4 บน emulator เทียบทีละข้อ (25 ธ.ค. 2569): [บันทึก G01](sessions/G01.md) — ยังไม่ใช่การรับรอง Gate A
+
 ## 1. Shared pure time + domain — ต้องผ่านก่อน Rules และ UI
 
 | Case | Expected / Task |
@@ -67,12 +69,14 @@
 
 ## 6. ทุก dev deploy — `P7-COST-01..03`
 
+วิธีตรวจทีละข้อและตารางบันทึกผล: [DEV-DEPLOY-RUNBOOK](DEV-DEPLOY-RUNBOOK.md) ข้อ 7 และ 11
+
 - [ ] before / after Firestore usage reads/writes/deletes/listener counts; ทิ้งบอร์ด idle ไม่มี writes วน; 3 GM live boundaries
 - [ ] route change/unmount/filter/reconnect unsubscribe; ไม่ subscribe ซ้ำจาก rerender; closed 7 day cutoff/pending confirm always; all history pagination ไม่ live
 - [ ] worker/trigger ไม่เขียนกลับ document ที่ฟังแล้วเรียกตัวเองวน; duplicate outbox/job/inbox ไม่มี unbounded retry; backoff/lease/max dispatch
 - [ ] Cloud Run min 0/max instance config; Tasks/Scheduler/Billing/Logging/export reads ที่ usage graph อาจไม่เห็น; artifact/secrets/storage retention
 - [ ] dev notification sandbox only; budgets 100/300/1000 project alerts ไม่ใช่ cap; threshold ถึงให้ Tim ตรวจ ไม่ปิดสิทธิ์ข้อมูลอัตโนมัติแบบไม่ออกแบบ
-- [ ] backup daily 7 copies/restore dev rehearsal; export one operation; image/Auth/config/secrets recovery ตาม runbook; RPO/RTO ผู้ดูแลยืนยัน
+- [ ] backup daily 7 copies/restore dev rehearsal (งานสำรองและ script กู้คืนทดสอบบน emulator แล้ว [FU89](sessions/FU89.md), กับการ์ด Trello จำลอง [FU92](sessions/FU92.md); ซ้อมจริงยังไม่ได้ทำ — runbook ข้อ 9.4); export one operation; image/Auth/config/secrets recovery ตาม runbook; RPO/RTO ผู้ดูแลยืนยัน
 
 ## 7. หลักฐาน Gate
 

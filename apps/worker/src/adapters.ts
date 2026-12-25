@@ -8,15 +8,22 @@
 // only what it needs to address, number and word the message — never the description or photos.
 import type { DeliveryChannel, DeliveryOutcome } from '@gm/domain';
 import type { WorkerLogger } from './log';
-import { renderNotice } from './messages';
+import { renderNotice, type DigestNotice } from './messages';
 import { DEFAULT_WEB_BASE_URL, type NotificationMode, type SandboxRecipients } from './notification-mode';
 
-export interface OutboundMessage {
+interface Envelope {
   readonly outboxId: string;
   readonly channel: DeliveryChannel;
   /** Slack user ID or company e-mail: for the provider only, never logged. */
   readonly address: string;
   readonly eventKind: string;
+}
+
+/** M04 (D-TP-70): one GM's morning digest. */
+export interface DigestMessage extends Envelope, DigestNotice {}
+
+/** A notice about one request. */
+export interface RequestMessage extends Envelope {
   /** `watcher`: a public-summary notice (U1), never detail; `waiting_party`: the person or contact waited on (A04); `related`: just added (D-A04-3). */
   readonly audience: 'gm' | 'requester' | 'watcher' | 'waiting_party' | 'related';
   readonly requestId: string;
@@ -39,6 +46,8 @@ export interface OutboundMessage {
   readonly responseNote?: string;
 }
 
+export type OutboundMessage = RequestMessage | DigestMessage;
+
 export interface NotificationAdapter {
   /** Resolves with the provider's answer; a rejection means the result is unknown. */
   send(message: OutboundMessage): Promise<DeliveryOutcome>;
@@ -59,8 +68,13 @@ export function localAdapter(log: WorkerLogger, webBaseUrl: string = DEFAULT_WEB
   };
 }
 
+/**
+ * A channel that is not approved (yet). Slack: it reaches nobody, so the dispatcher uses the company e-mail in the same
+ * attempt (A1.2) — a Slack ID in the directory must not leave a person untold while only e-mail is on (G01). E-mail is
+ * the last one: nobody is told, and the entry says why.
+ */
 export function disabledAdapter(): NotificationAdapter {
-  return { send: async () => ({ kind: 'permanent', code: 'CHANNEL_DISABLED' }) };
+  return { send: async ({ channel }) => ({ kind: channel === 'slack' ? 'unmapped' : 'permanent', code: 'CHANNEL_DISABLED' }) };
 }
 
 export function notificationAdapter(mode: NotificationMode, log: WorkerLogger, options?: { readonly webBaseUrl: string }): NotificationAdapter {

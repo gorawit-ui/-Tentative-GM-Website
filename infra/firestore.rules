@@ -56,12 +56,11 @@ service cloud.firestore {
     }
 
     // Summaries and reference data for every active account.
-    match /request_summaries/{requestId} {
-      allow get: if corporateSignIn() && isActive(accessOf());
-      allow list: if corporateSignIn() && boundedList() && isActive(accessOf());
-    }
-    match /gm_profile_summaries/{personId} {
-      allow get: if corporateSignIn() && isActive(accessOf());
+    // TP04 (D-TP-35, D-TP-44): the only per-job data outside the GM team. A document exists only for
+    // a job whose title a viewer may read; opening any other ID is refused (resource == null), so a
+    // count-only, confidential or HR & Payroll job cannot even be probed. Counts come from the API.
+    match /viewer_jobs/{requestId} {
+      allow get: if corporateSignIn() && resource != null && isActive(accessOf());
       allow list: if corporateSignIn() && boundedList() && isActive(accessOf());
     }
     match /locations/{locationId} {
@@ -85,10 +84,6 @@ service cloud.firestore {
       allow list: if corporateSignIn() && boundedList() && isActive(accessOf());
     }
 
-    // D-ACL-3: the public counter document only; no queries over the collection.
-    match /board_counters/{counterId} {
-      allow get: if counterId == 'public' && corporateSignIn() && isActive(accessOf());
-    }
 
     // Request detail: open one by ID under its own ACL fields; only GM may query the collection
     // (Rules do not filter results, so a non-GM query is denied even when filtered to their own).
@@ -100,6 +95,16 @@ service cloud.firestore {
 
     // GM only: board projection, watcher list / confidential note (D-S09-5), people picker (D-ACL-1),
     // renewal register.
+    // TP04: the old public summary carries every non-confidential title (HR & Payroll included), so
+    // only GM read it now (D-TP-44); the API still reads it for the repair-intake screens (TP03).
+    match /request_summaries/{requestId} {
+      allow get: if corporateSignIn() && isGm(accessOf());
+      allow list: if corporateSignIn() && boundedList() && isGm(accessOf());
+    }
+    // D-ACL-3 + TP04: the confidential count is GM-only (D-TP-35: excluded jobs are not even counted).
+    match /board_counters/{counterId} {
+      allow get: if counterId == 'public' && corporateSignIn() && isGm(accessOf());
+    }
     match /gm_request_summaries/{requestId} {
       allow get: if corporateSignIn() && isGm(accessOf());
       allow list: if corporateSignIn() && boundedList() && isGm(accessOf());
@@ -109,6 +114,16 @@ service cloud.firestore {
       allow list: if corporateSignIn() && boundedList() && isGm(accessOf());
     }
     match /people_picker/{personId} {
+      allow get: if corporateSignIn() && isGm(accessOf());
+      allow list: if corporateSignIn() && boundedList() && isGm(accessOf());
+    }
+    // U08 (D-TP-69): presence, leave and the pinned job of each GM, live on the GM home page; every write is the API's.
+    match /gm_profiles/{personId} {
+      allow get: if corporateSignIn() && isGm(accessOf());
+      allow list: if corporateSignIn() && boundedList() && isGm(accessOf());
+    }
+    // M06 (Q-TP-17): technicians' names and phones; every write is the API's.
+    match /technicians/{technicianId} {
       allow get: if corporateSignIn() && isGm(accessOf());
       allow list: if corporateSignIn() && boundedList() && isGm(accessOf());
     }
@@ -132,7 +147,7 @@ service cloud.firestore {
       allow get: if corporateSignIn() && uid == request.auth.uid;
     }
 
-    // Everything else (people, gm_profiles, calendars, sla_policies, settings, dashboards,
+    // Everything else (people, gm_profile_summaries, calendars, sla_policies, settings, dashboards,
     // scorecards, commands, outbox, scheduled_work, system_counters, imports, integration_*,
     // request children and unknown paths) has no rule and is denied.
   }

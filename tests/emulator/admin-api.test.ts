@@ -65,6 +65,7 @@ beforeAll(async () => {
       peopleDirectory: transactionPeopleDirectory(),
       routingDirectory: transactionRoutingDirectory(),
       taskQueue: { enqueue: async () => undefined },
+      features: { repairIntake: true },
     }),
   );
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
@@ -361,6 +362,7 @@ describe('system health (FU-25)', () => {
       checked_at: NOW,
       tick: { level: 'red', reason: 'TICK_LATE', last_started_at: NOW - 45 * MIN - 2_000, last_completed_at: NOW - 45 * MIN },
       slack_app: { level: 'red', code: 'SLACK_INVALID_AUTH', since: NOW - 90 * MIN },
+      backup: { level: 'warning', reason: 'BACKUP_NEVER' },
       outbox: { failed: 3, delivery_unknown: 1, email_cap_pending: 1 },
       slack_fallback: { SLACK_NOT_MAPPED: 2, SLACK_INVALID_AUTH: 1 },
       failed_jobs: [{ id: 'presence_reset-2027-01-10', kind: 'presence_reset', code: 'INTERNAL', at: NOW - 600 * MIN }],
@@ -395,12 +397,22 @@ describe('system health (FU-25)', () => {
     expect(JSON.stringify(reply.body)).not.toContain('private@tdfb.co');
   });
 
-  it('a tick within 30 minutes and nothing failing → ok', async () => {
+  it('FU-89: the newest copy of the database, by the moment it shows, never where it is kept; an old one is red', async () => {
     await harness.db.doc('scheduled_work/tick').set({ last_started_at: NOW - 10 * MIN, last_completed_at: NOW - 10 * MIN + 1_000 });
+    await harness.db.doc('integration_state/backup').set({ snapshot_at: NOW - 31 * 60 * MIN, completed_at: NOW - 30 * 60 * MIN, prefix: 'firestore/2027-01-10-1' });
+    const { body } = await call(ADMIN, 'GET', '/api/admin/health');
+    expect(body).toMatchObject({ level: 'red', tick: { level: 'ok' }, backup: { level: 'red', reason: 'BACKUP_LATE', snapshot_at: NOW - 31 * 60 * MIN } });
+    expect(JSON.stringify(body)).not.toContain('firestore/');
+  });
+
+  it('a tick within 30 minutes, a copy of last night and nothing failing → ok', async () => {
+    await harness.db.doc('scheduled_work/tick').set({ last_started_at: NOW - 10 * MIN, last_completed_at: NOW - 10 * MIN + 1_000 });
+    await harness.db.doc('integration_state/backup').set({ snapshot_at: NOW - 6 * 60 * MIN });
     expect((await call(ADMIN, 'GET', '/api/admin/health')).body).toMatchObject({
       level: 'ok',
       tick: { level: 'ok' },
       slack_app: { level: 'ok' },
+      backup: { level: 'ok', snapshot_at: NOW - 6 * 60 * MIN },
       outbox: { failed: 0, delivery_unknown: 0, email_cap_pending: 0 },
       slack_fallback: {},
       failed_jobs: [],

@@ -2,7 +2,7 @@
 // command that must confirm which existing related persons keep access; unflagging is GM Admin only
 // with a reason. Pure: the caller persists the state, the event and any ACL/projection rebuild.
 import type { Instant } from '@gm/time';
-import { LifecycleRejected } from './command-guards';
+import { LifecycleRejected, requireWritable } from './command-guards';
 import { SENSITIVITY_REASONS, isGm, type Actor, type RequestType, type SensitivityReason } from './request-creation';
 
 export interface ConfidentialityState {
@@ -27,7 +27,7 @@ export function removeConfidentialFlag<S extends ConfidentialityState>(
   state: S,
   command: { readonly actor: Actor; readonly now: Instant; readonly reason: string },
 ): { readonly state: S; readonly event: ConfidentialFlagRemovedEvent } {
-  if (state.source === 'trello') throw new LifecycleRejected('READ_ONLY_SOURCE', 'Trello cards are read-only on the web');
+  requireWritable(state);
   if (command.actor.role !== 'gm_admin') {
     throw new LifecycleRejected('GM_ADMIN_ONLY', 'Only GM Admin can remove the confidential flag (C6)');
   }
@@ -86,7 +86,7 @@ export function markConfidential<S extends FlaggableState>(
   const reject = (code: string, message: string): never => {
     throw new LifecycleRejected(code, message);
   };
-  if (state.source === 'trello') reject('READ_ONLY_SOURCE', 'Trello cards are read-only on the web');
+  requireWritable(state);
   if (!isGm(command.actor)) reject('GM_ONLY', 'Only GM can flag a request confidential');
   if (state.isConfidential) reject('ALREADY_CONFIDENTIAL', 'The request is already confidential');
   if (state.type === 'maintenance') reject('MAINTENANCE_NOT_CONFIDENTIAL', 'Repair requests are never confidential (D-S04-5)');

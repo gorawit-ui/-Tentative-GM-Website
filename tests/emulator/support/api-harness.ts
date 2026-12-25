@@ -87,8 +87,7 @@ export function apiHarness(start: number): ApiHarness {
   const deps: ApiDeps = {
     db,
     auth: getAuth(app),
-    bucket: bucket as unknown as StorageBucket,
-    signer: storageUrlSigner(bucket as unknown as SignableBucket),
+    attachments: { bucket: bucket as unknown as StorageBucket, signer: storageUrlSigner(bucket as unknown as SignableBucket) },
     now: () => now,
     newId: () => `up-${randomUUID()}`,
     log: consoleLogger,

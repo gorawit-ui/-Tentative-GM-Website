@@ -1,7 +1,7 @@
 // A11 — the Admin pages talk to the API only (Part 6 §6.4 “GM Admin แก้ผ่าน API”): every call carries
 // the signed-in person's ID token, the API checks the role again, and a change is a command with its
 // own idempotency key (a retry of the same click never runs twice). Errors come back as codes.
-import type { AdminCalendarView, AdminHealthView, AdminPlacesView, PeopleImportRow } from '@gm/contracts';
+import type { AdminCalendarView, AdminHealthView, AdminPlacesView, AdminSlaView, AdminTrelloView, PeopleImportRow } from '@gm/contracts';
 import type { Role } from '@gm/domain';
 import { ApiCallError, apiCall } from '../api-client';
 
@@ -11,6 +11,8 @@ const call = apiCall;
 
 export const getPlaces = () => call<AdminPlacesView>('GET', '/api/admin/places');
 export const getCalendar = () => call<AdminCalendarView>('GET', '/api/admin/calendar');
+export const getSla = () => call<AdminSlaView>('GET', '/api/admin/sla');
+export const getTrello = () => call<AdminTrelloView>('GET', '/api/admin/trello');
 export const getHealth = () => call<AdminHealthView>('GET', '/api/admin/health');
 
 // ---------- A10: people ----------
@@ -95,6 +97,17 @@ const MESSAGES: Readonly<Record<string, string>> = {
   WEEKDAYS_INVALID: 'เลือกวันทำงานอย่างน้อย 1 วัน',
   WEEKDAYS_LOCKED: 'ด่านนี้ใช้จันทร์–ศุกร์ทั้งบริษัท ตั้งเสาร์–อาทิตย์รายสถานที่ได้ในรุ่นถัดไป',
   LOCATION_LABEL_TAKEN: 'มีสถานที่ชื่อนี้แล้ว',
+  CONTENT_CHANGED: 'มีคนแก้หน้านี้ระหว่างที่คุณเปิดอยู่ ยังไม่ได้บันทึก',
+  SLA_POLICY_CHANGED: 'มีคนแก้นโยบายของหัวข้อนี้ระหว่างที่เปิดอยู่ ยังไม่ได้บันทึก',
+  BOARD_CHANGED: 'มีคนแก้บอร์ดนี้ระหว่างที่เปิดอยู่ ยังไม่ได้บันทึก',
+  BOARD_EXISTS: 'บอร์ดนี้ลงทะเบียนแล้ว',
+  BOARD_NAME_TAKEN: 'มีบอร์ดชื่อนี้แล้ว ตั้งชื่ออื่น',
+  BOARD_NAME_INVALID: 'ชื่อบอร์ดต้องมี 1–100 ตัวอักษร',
+  LIST_ID_INVALID: 'ID ของ list ไม่ถูกต้อง',
+  BOARD_NOT_FOUND: 'ไม่พบบอร์ดนี้ ลองโหลดหน้าใหม่',
+  LABEL_ID_DUPLICATE: 'label หนึ่งตัวบน Trello ใช้แทน label กลางสองตัวไม่ได้',
+  MEMBER_ID_TAKEN: 'สมาชิก Trello คนนี้ผูกกับคนอื่นแล้ว',
+  OWNER_BOARD_CONFLICT: 'มีคนในรายชื่อที่ใช้บอร์ดอื่นเป็นบอร์ดเริ่มต้นแล้ว',
   LAST_GM_ADMIN: 'ต้องมี GM Admin ที่ใช้งานอยู่อย่างน้อย 1 คน จึงเปลี่ยนสิทธิ์หรือปิดบัญชีคนนี้ไม่ได้',
   PERSON_EXISTS: 'คนนี้อยู่ในรายชื่อแล้ว',
   OPEN_REQUESTS_ASSIGNED: 'จำนวนงานที่คนนี้รับผิดชอบเปลี่ยนไปแล้ว ตรวจจำนวนใหม่แล้วยืนยันอีกครั้ง',

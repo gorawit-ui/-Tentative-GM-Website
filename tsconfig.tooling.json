@@ -12,6 +12,7 @@
   "include": [
     "vitest.config.ts",
     "scripts/**/*.mjs",
+    "scripts/**/*.ts",
     "tests/setup/**/*.ts",
     "tests/support/**/*.mjs"
   ]

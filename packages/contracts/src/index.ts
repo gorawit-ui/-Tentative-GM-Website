@@ -5,6 +5,9 @@
 export const SERVICE_NAMES = ['gm-api', 'gm-worker'] as const;
 export type ServiceName = (typeof SERVICE_NAMES)[number];
 
+/** Both services (Cloud Run start-up check, FU-88): not `/healthz`, a path Cloud Run may answer itself. */
+export const HEALTH_PATH = '/health';
+
 export interface HealthResponse {
   readonly status: 'ok';
   readonly service: ServiceName;
@@ -28,9 +31,12 @@ export {
   isLifecycleCommand,
   isWaitingCommand,
   parseCommand,
+  commandNeedsRepairIntake,
   parseRelatedPreview,
   parseWaitingPreview,
   type AcceptRequestPayload,
+  type AssignRequestPayload,
+  type DelegateRequestPayload,
   type CommandEnvelope,
   type CommandType,
   type CompleteRequestPayload,
@@ -40,6 +46,8 @@ export {
   type ReasonPayload,
   type ReportNotResolvedPayload,
   type RevisionedPayload,
+  type SetRepairDetailsPayload,
+  type SetRequestLabelsPayload,
   type CreateGmTaskPayload,
   type CreateMaintenancePayload,
   type CreateOnBehalfPayload,
@@ -48,6 +56,8 @@ export {
   type MaintenanceSelection,
   type OnBehalfRequesterPayload,
   type WatchRequestPayload,
+  type AddCommentPayload,
+  type AllowCardBoardPayload,
   type AddRelatedPersonsPayload,
   type FollowUpPayload,
   type MarkConfidentialPayload,
@@ -74,6 +84,20 @@ export {
   type WaitingOnDocument,
 } from './request-document';
 export {
+  TECHNICIANS_COLLECTION,
+  TECHNICIAN_COMMAND_TYPES,
+  TECHNICIAN_KEYS,
+  parseTechnicianCommand,
+  technicianDetailsOf,
+  technicianFields,
+  technicianOf,
+  type SaveTechnicianPayload,
+  type TechnicianCommand,
+  type TechnicianDocument,
+  type TechnicianFieldsDocument,
+} from './technicians';
+export { REPAIR_DETAIL_KEYS, gmRepairSummary, repairDetailsDocument, repairDetailsOf, type GmRepairSummary, type RepairDetailsDocument } from './repair-details';
+export {
   PRIVATE_REQUEST_FIELDS,
   PUBLIC_WAITING_LABELS,
   REQUEST_SUMMARY_FIELDS,
@@ -85,6 +109,19 @@ export {
 } from './request-summary';
 export { PERSON_EMAIL_DOMAIN, isPersonId, personIdFromCsvEmail } from './person-id';
 export { ARCHIVE_PAGE_SIZE, MAX_LIST_LIMIT, pageLimit } from './query-limits';
+export {
+  BOARD_SECTIONS,
+  boardHistoryQuery,
+  boardSectionQuery,
+  VIEWER_LATEST_JOBS,
+  viewerFinishedQuery,
+  viewerLatestQuery,
+  viewerMaintenanceQuery,
+  viewerOpenQuery,
+  type BoardHistoryStatus,
+  type BoardQuery,
+  type BoardSectionKey,
+} from './board-queries';
 export { isCorporateGoogleToken, type SignInClaims } from './auth-token';
 export {
   ATTACHMENT_CONTENT_TYPES,
@@ -111,8 +148,24 @@ export {
   type RequestDetailDocument,
   type RequestProjections,
 } from './projections';
-export { MAX_CONTACT_URL_CHARS, contactUrlHref, telHref, type PublicContact, type PublicContactResponse } from './public-contact';
-export { ADMIN_COMMAND_TYPES, parseAdminCommand, type AdminCommand, type AdminCommandType } from './admin-commands';
+export { MAX_CONTACT_URL_CHARS, contactUrlHref, isContactPhone, telHref, type PublicContact, type PublicContactResponse } from './public-contact';
+export {
+  CONTENT_LISTS,
+  PRELOGIN_PAGE_PATH,
+  TEAM_LISTS,
+  TEAM_PAGE_PATH,
+  contentEntryOf,
+  contentListOf,
+  contentProblem,
+  fieldRulesOf,
+  teamPageOf,
+  type ContentEntry,
+  type ContentList,
+  type ContentProblem,
+  type TeamPage,
+} from './content-pages';
+export { GM_PROFILES_COLLECTION, GM_PROFILE_COMMAND_TYPES, gmProfileOf, parseGmProfileCommand, withGmProfile, type GmProfileCommand, type GmProfileFieldsDocument } from './gm-profile';
+export { ADMIN_COMMAND_TYPES, adminCommandNeedsRepairIntake, parseAdminCommand, type AdminCommand, type AdminCommandType, type SlaPolicyPayload } from './admin-commands';
 export type {
   AdminAreaView,
   AdminCalendarView,
@@ -120,6 +173,14 @@ export type {
   AdminLocationView,
   AdminPlacesView,
   AdminQrView,
+  AdminSlaPolicyView,
+  AdminSlaView,
+  AdminTrelloBoardView,
+  AdminPendingGrantView,
+  AdminTrelloPersonView,
+  AdminTrelloAttentionView,
+  AdminUnclassifiedCardView,
+  AdminTrelloView,
   AdminTickView,
 } from './admin-views';
 export { parseCsv } from './csv';
@@ -137,3 +198,42 @@ export {
   type PeopleRowError,
   type PeopleRowProblem,
 } from './people-import';
+export {
+  currentSlaTarget,
+  gmSlaSummary,
+  slaFactsOf,
+  slaStandingDocument,
+  slaStandingOf,
+  slaTargetDocument,
+  slaTargetOf,
+  waitingIntervalsForSla,
+  type GmSlaSummary,
+  type SlaAdjustmentDocument,
+  type SlaPolicyDocument,
+  type SlaSnapshotDocument,
+  type SlaStandingDocument,
+  type SlaTargetDocument,
+  type StoppedIntervalDocument,
+} from './sla';
+export { holdIntervalsForSla, type HoldIntervalDocument } from './hold-intervals';
+export {
+  jobComments,
+  jobEvents,
+  jobHold,
+  jobNotice,
+  jobWait,
+  waitedPartyName,
+  type GmBoardsView,
+  type JobCardViewState,
+  type JobCommentView,
+  type JobDetailView,
+  type JobEventView,
+  type JobHoldView,
+  type JobNames,
+  type JobNoticeView,
+  type JobPageView,
+  type JobTrelloView,
+  type CardWaitsView,
+  type JobWaitView,
+} from './job-page';
+export { VIEWER_JOB_FIELDS, toViewerJobDocument, viewerDisclosureOf, type ViewerJobDocument } from './viewer-jobs';

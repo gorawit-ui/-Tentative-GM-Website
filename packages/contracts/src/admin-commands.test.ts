@@ -38,6 +38,16 @@ describe('parseAdminCommand', () => {
       'set_person_active',
       'add_person',
       'update_person',
+      'register_board',
+      'rename_board',
+      'set_board_label_map',
+      'set_board_active',
+      'set_board_owners',
+      'set_board_inbox',
+      'set_person_trello_member',
+      'set_sla_policies',
+      'save_prelogin_contacts',
+      'save_team_page',
     ]);
   });
 
@@ -101,5 +111,51 @@ describe('parseAdminCommand', () => {
     [{ command_id: ID, type: 'update_person', payload: { person_id: 'a@tdfb.co' } }, 'FIELD_REQUIRED', 'payload.name'],
   ])('%o → %s at %s', (body, code, path) => {
     expect(rejection(body)).toEqual({ code, path });
+  });
+});
+
+describe('TP05 — Trello registry commands', () => {
+  const BOARD = 'a1b2c3d4e5f6a7b8c9d0e1f2';
+  const command = (type: string, payload: unknown) => ({ command_id: ID, type, payload });
+
+  it.each([
+    command('register_board', { board_id: BOARD, name: 'GM Main' }),
+    command('set_board_label_map', { board_id: BOARD, label_ids: { asset_building: 'lbl000001', urgent: 'lbl000002' } }),
+    command('set_board_label_map', { board_id: BOARD, label_ids: {} }),
+    command('set_board_label_map', { board_id: BOARD, label_ids: {}, expected_updated_at: 1_799_000_000_000 }),
+    command('rename_board', { board_id: BOARD, name: 'GM Office' }),
+    command('set_board_owners', { board_id: BOARD, owner_person_ids: [], expected_updated_at: 1_799_000_000_000 }),
+    command('set_board_active', { board_id: BOARD, active: false }),
+    command('set_board_owners', { board_id: BOARD, owner_person_ids: ['gm.one@tdfb.co'] }),
+    command('set_board_owners', { board_id: BOARD, owner_person_ids: [] }),
+    command('set_board_inbox', { board_id: BOARD, list_id: 'a1b2c3d4e5f6a7b8c9d0eeee' }),
+    command('set_board_inbox', { board_id: BOARD }),
+    command('set_person_trello_member', { person_id: 'gm.one@tdfb.co', trello_member_id: 'mem000000000000000000001' }),
+    command('set_sla_policies', { policies: [{ topic: 'asset_it', priority: 'urgent', milestone_type: 'completion', amount: 3, amount_unit: 'days', unit: 'business_days', enabled: true }] }),
+    command('set_sla_policies', { policies: [{ topic: 'asset_it', priority: 'urgent', milestone_type: 'completion', amount: 3, amount_unit: 'days', unit: 'business_days', enabled: false, expected_updated_at: 1_799_000_000_000 }] }),
+    command('set_person_trello_member', { person_id: 'gm.one@tdfb.co' }),
+  ])('%j parses', (body) => {
+    expect(parseAdminCommand(JSON.parse(JSON.stringify(body)))).toEqual(body);
+  });
+
+  it.each([
+    ['register without a name', command('register_board', { board_id: BOARD })],
+    ['an unknown field', command('register_board', { board_id: BOARD, name: 'x', token: 'secret' })],
+    ['label map that is not an object', command('set_board_label_map', { board_id: BOARD, label_ids: ['a'] })],
+    ['label ID that is not text', command('set_board_label_map', { board_id: BOARD, label_ids: { urgent: 5 } })],
+    ['too many label entries', command('set_board_label_map', { board_id: BOARD, label_ids: Object.fromEntries(Array.from({ length: 101 }, (_, i) => [`c${i}`, 'lbl000001'])) })],
+    ['rename without a name', command('rename_board', { board_id: BOARD })],
+    ['an expected time that is not a number', command('set_board_owners', { board_id: BOARD, owner_person_ids: [], expected_updated_at: 'now' })],
+    ['active as text', command('set_board_active', { board_id: BOARD, active: 'yes' })],
+    ['a list that is not text', command('set_board_inbox', { board_id: BOARD, list_id: null })],
+    ['owners not a list', command('set_board_owners', { board_id: BOARD, owner_person_ids: 'gm.one@tdfb.co' })],
+    ['owner that is not an e-mail', command('set_board_owners', { board_id: BOARD, owner_person_ids: ['GM One'] })],
+    ['too many owners', command('set_board_owners', { board_id: BOARD, owner_person_ids: Array.from({ length: 101 }, (_, i) => `p${i}@tdfb.co`) })],
+    ['SLA policy without its switch', command('set_sla_policies', { policies: [{ topic: 'asset_it', priority: 'urgent', milestone_type: 'completion', amount: 3, amount_unit: 'days', unit: 'business_days' }] })],
+    ['SLA policy for an unknown milestone', command('set_sla_policies', { policies: [{ topic: 'asset_it', priority: 'urgent', milestone_type: 'accepted', amount: 3, amount_unit: 'days', unit: 'business_days', enabled: true }] })],
+    ['SLA policies not a list', command('set_sla_policies', { policies: {} })],
+    ['member ID that is not text', command('set_person_trello_member', { person_id: 'gm.one@tdfb.co', trello_member_id: 7 })],
+  ])('%s is refused', (_label, body) => {
+    expect(() => parseAdminCommand(body)).toThrow(ContractRejected);
   });
 });

@@ -22,6 +22,14 @@ export const INSTANT_FIELDS: ReadonlySet<string> = new Set([
   'planned_due_at',
   'sla_breached_at',
   'coordinate_at',
+  // M01: SLA terms, adjustment and standing.
+  'original_due_at',
+  'attached_at',
+  'adjusted_at',
+  'near_at',
+  'due_at',
+  'overdue_at',
+  'ended_at',
   'stale_threshold_at',
   'expire_at',
   'as_of',
@@ -50,6 +58,11 @@ export const INSTANT_FIELDS: ReadonlySet<string> = new Set([
   'linked_at',
   'first_seen_at',
   'last_seen_at',
+  // FU-89: the copies of the database, and what a restore keeps.
+  'snapshot_at',
+  'export_started_at',
+  'captured_at',
+  'repaired_at',
 ]);
 
 const isPlainObject = (value: unknown): value is Record<string, unknown> =>

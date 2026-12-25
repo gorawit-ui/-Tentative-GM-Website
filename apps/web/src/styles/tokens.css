@@ -1,122 +1,471 @@
-/* Generated from tokens.json. Do not edit generated values directly. */
+/* GM OSS Cloud Dancer v2 — generated from tokens.json. Import in layer(components). */
 :root, [data-theme="light"] {
-  --gm-canvas: 250 248 243;
+  --gm-canvas: 245 245 240;
   --gm-surface: 255 255 255;
-  --gm-surface-muted: 242 241 234;
-  --gm-text: 45 42 38;
-  --gm-text-muted: 107 103 96;
-  --gm-border: 218 219 210;
-  --gm-control-border: 135 135 127;
-  --gm-brand-base: 91 127 58;
-  --gm-brand-solid: 87 121 55;
-  --gm-brand-hover: 73 102 44;
-  --gm-brand-active: 62 87 37;
-  --gm-brand-fg: 73 102 44;
-  --gm-brand-soft: 238 243 230;
+  --gm-surface-muted: 237 240 239;
+  --gm-text: 36 52 67;
+  --gm-text-muted: 88 101 116;
+  --gm-border: 221 225 225;
+  --gm-control-border: 104 119 133;
+  --gm-brand-base: 15 76 129;
+  --gm-brand-solid: 15 76 129;
+  --gm-brand-hover: 12 64 109;
+  --gm-brand-active: 10 53 91;
+  --gm-brand-fg: 15 76 129;
+  --gm-brand-soft: 231 240 249;
   --gm-on-brand: 255 255 255;
-  --gm-info-fg: 49 95 132;
-  --gm-info-solid: 49 95 132;
-  --gm-info-soft: 234 242 250;
+  --gm-info-fg: 39 93 130;
+  --gm-info-solid: 39 93 130;
+  --gm-info-soft: 231 240 249;
   --gm-on-info: 255 255 255;
   --gm-warning-fg: 128 87 25;
-  --gm-warning-soft: 255 244 222;
-  --gm-danger-fg: 137 80 71;
-  --gm-danger-solid: 137 80 71;
-  --gm-danger-hover: 120 67 59;
-  --gm-danger-active: 102 55 47;
-  --gm-danger-soft: 250 236 232;
+  --gm-warning-soft: 255 243 217;
+  --gm-danger-fg: 162 46 66;
+  --gm-danger-solid: 162 46 66;
+  --gm-danger-hover: 144 37 55;
+  --gm-danger-active: 118 32 47;
+  --gm-danger-soft: 251 231 231;
   --gm-on-danger: 255 255 255;
-  --gm-focus: 49 95 132;
-  --gm-disabled-bg: 236 235 230;
-  --gm-disabled-fg: 107 103 96;
-  --gm-progress-track: 229 231 222;
-  --gm-skeleton-base: 229 231 222;
-  --gm-skeleton-highlight: 242 243 239;
-  --gm-chart-outline: 45 42 38;
+  --gm-focus: 15 76 129;
+  --gm-disabled-bg: 232 235 234;
+  --gm-disabled-fg: 88 101 116;
+  --gm-progress-track: 231 234 232;
+  --gm-progress-border: 104 119 133;
+  --gm-skeleton-base: 230 233 231;
+  --gm-skeleton-highlight: 240 242 240;
+  --gm-chart-outline: 36 52 67;
   --gm-chart-separator: 255 255 255;
+  --gm-board-lane: 245 245 240;
+  --gm-task-surface: 255 255 255;
+  --gm-task-selected: 231 240 249;
+  --gm-task-hover: 240 245 250;
+  --gm-task-selected-border: 15 76 129;
+  --gm-note-edge: 104 119 133;
+  --gm-viewer-accent: 15 76 129;
+  --gm-viewer-fg: 15 76 129;
+  --gm-viewer-bg: 231 240 249;
+  --gm-viewer-border: 104 119 133;
+  --gm-viewer-on-accent: 255 255 255;
+  --gm-viewer-hover: 12 64 109;
+  --gm-viewer-active: 10 53 91;
+  --gm-viewer-canvas: 245 245 240;
+  --gm-accent-cerulean-base: 155 183 212;
+  --gm-accent-cerulean-bg: 231 240 249;
+  --gm-accent-cerulean-fg: 15 76 129;
+  --gm-accent-aqua-sky-base: 123 196 196;
+  --gm-accent-aqua-sky-bg: 225 242 239;
+  --gm-accent-aqua-sky-fg: 48 103 103;
+  --gm-accent-serenity-base: 146 168 209;
+  --gm-accent-serenity-bg: 233 237 249;
+  --gm-accent-serenity-fg: 65 89 134;
+  --gm-accent-peach-fuzz-base: 255 190 152;
+  --gm-accent-peach-fuzz-bg: 255 240 230;
+  --gm-accent-peach-fuzz-fg: 138 82 44;
+  --gm-accent-mimosa-base: 240 192 90;
+  --gm-accent-mimosa-bg: 255 243 217;
+  --gm-accent-mimosa-fg: 128 87 25;
+  --gm-accent-very-peri-base: 102 103 171;
+  --gm-accent-very-peri-bg: 239 237 249;
+  --gm-accent-very-peri-fg: 96 87 147;
+  --gm-accent-rose-quartz-base: 247 202 201;
+  --gm-accent-rose-quartz-bg: 251 231 231;
+  --gm-accent-rose-quartz-fg: 162 46 66;
   --gm-status-queued-base: 138 143 152;
-  --gm-status-queued-fg: 94 98 106;
-  --gm-status-queued-bg: 243 244 246;
+  --gm-status-queued-fg: 102 111 122;
+  --gm-status-queued-bg: 244 245 246;
+  --gm-status-queued-border: 130 136 145;
+  --gm-status-queued-dot: 130 136 145;
   --gm-status-in-progress-base: 227 160 58;
-  --gm-status-in-progress-fg: 128 87 25;
-  --gm-status-in-progress-bg: 255 244 222;
+  --gm-status-in-progress-fg: 132 106 62;
+  --gm-status-in-progress-bg: 252 246 237;
+  --gm-status-in-progress-border: 170 128 61;
+  --gm-status-in-progress-dot: 170 128 61;
   --gm-status-waiting-base: 139 127 209;
-  --gm-status-waiting-fg: 96 87 147;
-  --gm-status-waiting-bg: 241 237 252;
-  --gm-status-completed-base: 94 155 79;
-  --gm-status-completed-fg: 63 107 52;
-  --gm-status-completed-bg: 237 244 232;
+  --gm-status-waiting-fg: 106 103 164;
+  --gm-status-waiting-bg: 245 243 251;
+  --gm-status-waiting-border: 136 125 205;
+  --gm-status-waiting-dot: 136 125 205;
+  --gm-status-on-hold-base: 82 123 148;
+  --gm-status-on-hold-fg: 76 113 137;
+  --gm-status-on-hold-bg: 239 243 245;
+  --gm-status-on-hold-border: 82 123 148;
+  --gm-status-on-hold-dot: 82 123 148;
+  --gm-status-closed-base: 94 155 79;
+  --gm-status-closed-fg: 74 120 75;
+  --gm-status-closed-bg: 241 246 239;
+  --gm-status-closed-border: 91 149 78;
+  --gm-status-closed-dot: 91 149 78;
   --gm-status-cancelled-base: 201 123 112;
-  --gm-status-cancelled-fg: 137 80 71;
-  --gm-status-cancelled-bg: 250 236 232;
+  --gm-status-cancelled-fg: 143 98 96;
+  --gm-status-cancelled-bg: 250 243 242;
+  --gm-status-cancelled-border: 186 117 108;
+  --gm-status-cancelled-dot: 186 117 108;
+  --gm-status-completed-base: 94 155 79;
+  --gm-status-completed-fg: 74 120 75;
+  --gm-status-completed-bg: 241 246 239;
+  --gm-status-completed-border: 91 149 78;
+  --gm-status-completed-dot: 91 149 78;
+  --gm-priority-p1-base: 217 48 37;
+  --gm-priority-p1-fg: 201 48 40;
+  --gm-priority-p1-bg: 252 236 235;
+  --gm-priority-p1-border: 217 48 37;
+  --gm-priority-p1-dot: 217 48 37;
+  --gm-priority-p2-base: 240 138 0;
+  --gm-priority-p2-fg: 148 99 30;
+  --gm-priority-p2-bg: 254 244 232;
+  --gm-priority-p2-border: 193 118 15;
+  --gm-priority-p2-dot: 193 118 15;
+  --gm-priority-p3-base: 242 194 0;
+  --gm-priority-p3-fg: 120 110 40;
+  --gm-priority-p3-bg: 254 250 232;
+  --gm-priority-p3-border: 155 134 28;
+  --gm-priority-p3-dot: 155 134 28;
+  --gm-priority-p4-base: 107 114 128;
+  --gm-priority-p4-fg: 101 109 123;
+  --gm-priority-p4-bg: 242 242 244;
+  --gm-priority-p4-border: 107 114 128;
+  --gm-priority-p4-dot: 107 114 128;
+  --gm-priority-p5-base: 156 163 175;
+  --gm-priority-p5-fg: 100 111 124;
+  --gm-priority-p5-bg: 246 247 248;
+  --gm-priority-p5-border: 127 136 149;
+  --gm-priority-p5-dot: 127 136 149;
+  --gm-category-asset-building-base: 47 111 222;
+  --gm-category-asset-building-fg: 36 52 67;
+  --gm-category-asset-building-bg: 255 255 255;
+  --gm-category-asset-building-border: 104 119 133;
+  --gm-category-asset-building-dot: 47 111 222;
+  --gm-category-admin-docs-base: 31 163 209;
+  --gm-category-admin-docs-fg: 33 117 151;
+  --gm-category-admin-docs-bg: 235 247 251;
+  --gm-category-admin-docs-border: 32 145 186;
+  --gm-category-admin-docs-dot: 32 145 186;
+  --gm-category-purchasing-bills-base: 46 158 91;
+  --gm-category-purchasing-bills-fg: 43 123 83;
+  --gm-category-purchasing-bills-bg: 236 246 240;
+  --gm-category-purchasing-bills-border: 46 153 90;
+  --gm-category-purchasing-bills-dot: 46 153 90;
+  --gm-category-gov-compliance-base: 123 79 201;
+  --gm-category-gov-compliance-fg: 123 79 201;
+  --gm-category-gov-compliance-bg: 243 239 250;
+  --gm-category-gov-compliance-border: 123 79 201;
+  --gm-category-gov-compliance-dot: 123 79 201;
+  --gm-category-project-system-base: 127 184 0;
+  --gm-category-project-system-fg: 83 121 32;
+  --gm-category-project-system-bg: 243 249 232;
+  --gm-category-project-system-border: 102 148 18;
+  --gm-category-project-system-dot: 102 148 18;
+  --gm-category-employee-activity-base: 217 85 155;
+  --gm-category-employee-activity-fg: 168 76 131;
+  --gm-category-employee-activity-bg: 252 240 246;
+  --gm-category-employee-activity-border: 217 85 155;
+  --gm-category-employee-activity-dot: 217 85 155;
+  --gm-category-damage-scrap-base: 59 63 69;
+  --gm-category-damage-scrap-fg: 59 63 69;
+  --gm-category-damage-scrap-bg: 237 238 238;
+  --gm-category-damage-scrap-border: 59 63 69;
+  --gm-category-damage-scrap-dot: 59 63 69;
+  --gm-sla-ok-base: 54 132 91;
+  --gm-sla-ok-fg: 51 119 87;
+  --gm-sla-ok-bg: 237 244 240;
+  --gm-sla-ok-border: 54 132 91;
+  --gm-sla-ok-dot: 54 132 91;
+  --gm-sla-ok-bar: 51 119 87;
+  --gm-sla-near-base: 209 138 34;
+  --gm-sla-near-fg: 134 101 49;
+  --gm-sla-near-bg: 251 244 235;
+  --gm-sla-near-border: 181 124 39;
+  --gm-sla-near-dot: 181 124 39;
+  --gm-sla-near-bar: 134 101 49;
+  --gm-sla-over-base: 200 57 53;
+  --gm-sla-over-fg: 193 57 53;
+  --gm-sla-over-bg: 250 237 237;
+  --gm-sla-over-border: 200 57 53;
+  --gm-sla-over-dot: 200 57 53;
+  --gm-sla-over-bar: 193 57 53;
+  --gm-sla-paused-base: 120 131 167;
+  --gm-sla-paused-fg: 93 106 135;
+  --gm-sla-paused-bg: 243 244 247;
+  --gm-sla-paused-border: 120 131 167;
+  --gm-sla-paused-dot: 120 131 167;
+  --gm-sla-paused-bar: 93 106 135;
+  --gm-sla-unset-base: 121 129 123;
+  --gm-sla-unset-fg: 98 108 108;
+  --gm-sla-unset-bg: 243 244 243;
+  --gm-sla-unset-border: 121 129 123;
+  --gm-sla-unset-dot: 121 129 123;
+  --gm-sla-unset-bar: 98 108 108;
+  --gm-badge-confidential-base: 119 82 68;
+  --gm-badge-confidential-fg: 119 82 68;
+  --gm-badge-confidential-bg: 243 239 238;
+  --gm-badge-confidential-border: 119 82 68;
+  --gm-badge-confidential-dot: 119 82 68;
+  --gm-badge-hr-base: 89 108 156;
+  --gm-badge-hr-fg: 88 107 155;
+  --gm-badge-hr-bg: 240 242 246;
+  --gm-badge-hr-border: 89 108 156;
+  --gm-badge-hr-dot: 89 108 156;
+  --gm-badge-trello-base: 49 118 169;
+  --gm-badge-trello-fg: 48 113 162;
+  --gm-badge-trello-bg: 236 243 247;
+  --gm-badge-trello-border: 49 118 169;
+  --gm-badge-trello-dot: 49 118 169;
+  --gm-badge-topic-base: 112 125 106;
+  --gm-badge-topic-fg: 98 112 99;
+  --gm-badge-topic-bg: 242 243 242;
+  --gm-badge-topic-border: 112 125 106;
+  --gm-badge-topic-dot: 112 125 106;
+  --gm-shadow-card: 0 1px 3px rgb(36 52 67 / 0.08);
+  --gm-shadow-raised: 0 4px 12px rgb(36 52 67 / 0.12);
+  --gm-shadow-dialog: 0 16px 40px rgb(25 34 45 / 0.22);
 }
 [data-theme="dark"] {
-  --gm-canvas: 24 28 23;
-  --gm-surface: 34 39 31;
-  --gm-surface-muted: 45 51 42;
-  --gm-text: 244 241 233;
-  --gm-text-muted: 190 191 175;
-  --gm-border: 69 75 64;
-  --gm-control-border: 135 145 126;
-  --gm-brand-base: 91 127 58;
-  --gm-brand-solid: 172 202 139;
-  --gm-brand-hover: 189 218 156;
-  --gm-brand-active: 203 228 176;
-  --gm-brand-fg: 193 220 165;
-  --gm-brand-soft: 43 59 34;
-  --gm-on-brand: 26 40 19;
-  --gm-info-fg: 168 211 245;
-  --gm-info-solid: 168 211 245;
-  --gm-info-soft: 34 54 73;
-  --gm-on-info: 20 37 52;
-  --gm-warning-fg: 255 211 140;
-  --gm-warning-soft: 59 45 25;
-  --gm-danger-fg: 242 186 176;
-  --gm-danger-solid: 242 186 176;
-  --gm-danger-hover: 248 205 197;
-  --gm-danger-active: 252 222 216;
-  --gm-danger-soft: 66 45 41;
-  --gm-on-danger: 54 33 29;
-  --gm-focus: 168 211 245;
-  --gm-disabled-bg: 52 58 48;
-  --gm-disabled-fg: 190 191 175;
-  --gm-progress-track: 66 74 61;
-  --gm-skeleton-base: 52 58 48;
-  --gm-skeleton-highlight: 69 77 63;
-  --gm-chart-outline: 24 28 23;
-  --gm-chart-separator: 24 28 23;
+  --gm-canvas: 25 34 45;
+  --gm-surface: 38 50 62;
+  --gm-surface-muted: 48 61 74;
+  --gm-text: 243 247 250;
+  --gm-text-muted: 192 203 213;
+  --gm-border: 73 87 102;
+  --gm-control-border: 161 173 186;
+  --gm-brand-base: 15 76 129;
+  --gm-brand-solid: 155 183 212;
+  --gm-brand-hover: 176 200 224;
+  --gm-brand-active: 195 214 234;
+  --gm-brand-fg: 187 214 241;
+  --gm-brand-soft: 42 64 87;
+  --gm-on-brand: 23 44 67;
+  --gm-info-fg: 168 214 245;
+  --gm-info-solid: 168 214 245;
+  --gm-info-soft: 36 59 75;
+  --gm-on-info: 20 43 59;
+  --gm-warning-fg: 248 209 141;
+  --gm-warning-soft: 65 48 28;
+  --gm-danger-fg: 245 183 195;
+  --gm-danger-solid: 245 183 195;
+  --gm-danger-hover: 249 205 212;
+  --gm-danger-active: 251 224 228;
+  --gm-danger-soft: 74 44 57;
+  --gm-on-danger: 66 28 41;
+  --gm-focus: 187 214 241;
+  --gm-disabled-bg: 52 66 78;
+  --gm-disabled-fg: 192 203 213;
+  --gm-progress-track: 58 72 86;
+  --gm-progress-border: 161 173 186;
+  --gm-skeleton-base: 49 62 76;
+  --gm-skeleton-highlight: 70 85 101;
+  --gm-chart-outline: 243 247 250;
+  --gm-chart-separator: 38 50 62;
+  --gm-board-lane: 25 34 45;
+  --gm-task-surface: 38 50 62;
+  --gm-task-selected: 42 64 87;
+  --gm-task-hover: 48 61 74;
+  --gm-task-selected-border: 155 183 212;
+  --gm-note-edge: 161 173 186;
+  --gm-viewer-accent: 155 183 212;
+  --gm-viewer-fg: 187 214 241;
+  --gm-viewer-bg: 42 64 87;
+  --gm-viewer-border: 161 173 186;
+  --gm-viewer-on-accent: 23 44 67;
+  --gm-viewer-hover: 176 200 224;
+  --gm-viewer-active: 195 214 234;
+  --gm-viewer-canvas: 25 34 45;
+  --gm-accent-cerulean-base: 155 183 212;
+  --gm-accent-cerulean-bg: 42 64 87;
+  --gm-accent-cerulean-fg: 187 214 241;
+  --gm-accent-aqua-sky-base: 123 196 196;
+  --gm-accent-aqua-sky-bg: 38 67 72;
+  --gm-accent-aqua-sky-fg: 180 224 222;
+  --gm-accent-serenity-base: 146 168 209;
+  --gm-accent-serenity-bg: 48 61 87;
+  --gm-accent-serenity-fg: 196 210 241;
+  --gm-accent-peach-fuzz-base: 255 190 152;
+  --gm-accent-peach-fuzz-bg: 73 56 46;
+  --gm-accent-peach-fuzz-fg: 255 210 184;
+  --gm-accent-mimosa-base: 240 192 90;
+  --gm-accent-mimosa-bg: 65 48 28;
+  --gm-accent-mimosa-fg: 248 209 141;
+  --gm-accent-very-peri-base: 102 103 171;
+  --gm-accent-very-peri-bg: 57 53 77;
+  --gm-accent-very-peri-fg: 212 208 244;
+  --gm-accent-rose-quartz-base: 247 202 201;
+  --gm-accent-rose-quartz-bg: 74 44 57;
+  --gm-accent-rose-quartz-fg: 245 183 195;
   --gm-status-queued-base: 138 143 152;
-  --gm-status-queued-fg: 205 209 217;
-  --gm-status-queued-bg: 48 52 60;
+  --gm-status-queued-fg: 177 181 188;
+  --gm-status-queued-bg: 60 70 82;
+  --gm-status-queued-border: 142 147 156;
+  --gm-status-queued-dot: 142 147 156;
   --gm-status-in-progress-base: 227 160 58;
-  --gm-status-in-progress-fg: 255 211 140;
-  --gm-status-in-progress-bg: 59 45 25;
+  --gm-status-in-progress-fg: 231 180 102;
+  --gm-status-in-progress-bg: 80 74 61;
+  --gm-status-in-progress-border: 227 160 58;
+  --gm-status-in-progress-dot: 227 160 58;
   --gm-status-waiting-base: 139 127 209;
-  --gm-status-waiting-fg: 212 198 255;
-  --gm-status-waiting-bg: 52 45 72;
-  --gm-status-completed-base: 94 155 79;
-  --gm-status-completed-fg: 183 216 164;
-  --gm-status-completed-bg: 40 59 35;
+  --gm-status-waiting-fg: 180 174 225;
+  --gm-status-waiting-bg: 60 67 94;
+  --gm-status-waiting-border: 147 137 212;
+  --gm-status-waiting-dot: 147 137 212;
+  --gm-status-on-hold-base: 82 123 148;
+  --gm-status-on-hold-fg: 153 178 193;
+  --gm-status-on-hold-bg: 48 66 81;
+  --gm-status-on-hold-border: 111 145 166;
+  --gm-status-on-hold-dot: 111 145 166;
+  --gm-status-closed-base: 94 155 79;
+  --gm-status-closed-fg: 151 190 144;
+  --gm-status-closed-bg: 50 73 66;
+  --gm-status-closed-border: 101 160 88;
+  --gm-status-closed-dot: 101 160 88;
   --gm-status-cancelled-base: 201 123 112;
-  --gm-status-cancelled-fg: 242 186 176;
-  --gm-status-cancelled-bg: 66 45 41;
+  --gm-status-cancelled-fg: 217 169 163;
+  --gm-status-cancelled-bg: 74 66 73;
+  --gm-status-cancelled-border: 202 127 116;
+  --gm-status-cancelled-dot: 202 127 116;
+  --gm-status-completed-base: 94 155 79;
+  --gm-status-completed-fg: 151 190 144;
+  --gm-status-completed-bg: 50 73 66;
+  --gm-status-completed-border: 101 160 88;
+  --gm-status-completed-dot: 101 160 88;
+  --gm-priority-p1-base: 217 48 37;
+  --gm-priority-p1-fg: 229 142 137;
+  --gm-priority-p1-bg: 77 50 56;
+  --gm-priority-p1-border: 224 100 92;
+  --gm-priority-p1-dot: 224 100 92;
+  --gm-priority-p2-base: 240 138 0;
+  --gm-priority-p2-fg: 241 169 70;
+  --gm-priority-p2-bg: 82 69 48;
+  --gm-priority-p2-border: 240 138 0;
+  --gm-priority-p2-dot: 240 138 0;
+  --gm-priority-p3-base: 242 194 0;
+  --gm-priority-p3-fg: 242 194 0;
+  --gm-priority-p3-bg: 83 82 48;
+  --gm-priority-p3-border: 242 194 0;
+  --gm-priority-p3-dot: 242 194 0;
+  --gm-priority-p4-base: 107 114 128;
+  --gm-priority-p4-fg: 167 173 182;
+  --gm-priority-p4-bg: 53 64 77;
+  --gm-priority-p4-border: 134 141 152;
+  --gm-priority-p4-dot: 134 141 152;
+  --gm-priority-p5-base: 156 163 175;
+  --gm-priority-p5-fg: 182 188 198;
+  --gm-priority-p5-bg: 64 75 87;
+  --gm-priority-p5-border: 156 163 175;
+  --gm-priority-p5-dot: 156 163 175;
+  --gm-category-asset-building-base: 47 111 222;
+  --gm-category-asset-building-fg: 243 247 250;
+  --gm-category-asset-building-bg: 38 50 62;
+  --gm-category-asset-building-border: 161 173 186;
+  --gm-category-asset-building-dot: 86 138 228;
+  --gm-category-admin-docs-base: 31 163 209;
+  --gm-category-admin-docs-fg: 109 194 224;
+  --gm-category-admin-docs-bg: 36 75 94;
+  --gm-category-admin-docs-border: 31 163 209;
+  --gm-category-admin-docs-dot: 31 163 209;
+  --gm-category-purchasing-bills-base: 46 158 91;
+  --gm-category-purchasing-bills-fg: 125 194 155;
+  --gm-category-purchasing-bills-bg: 40 74 68;
+  --gm-category-purchasing-bills-border: 60 164 102;
+  --gm-category-purchasing-bills-dot: 60 164 102;
+  --gm-category-gov-compliance-base: 123 79 201;
+  --gm-category-gov-compliance-fg: 179 158 224;
+  --gm-category-gov-compliance-bg: 57 56 93;
+  --gm-category-gov-compliance-border: 154 123 214;
+  --gm-category-gov-compliance-dot: 154 123 214;
+  --gm-category-project-system-base: 127 184 0;
+  --gm-category-project-system-fg: 158 201 68;
+  --gm-category-project-system-bg: 58 79 48;
+  --gm-category-project-system-border: 127 184 0;
+  --gm-category-project-system-dot: 127 184 0;
+  --gm-category-employee-activity-base: 217 85 155;
+  --gm-category-employee-activity-fg: 228 151 194;
+  --gm-category-employee-activity-bg: 77 58 82;
+  --gm-category-employee-activity-border: 219 100 164;
+  --gm-category-employee-activity-dot: 219 100 164;
+  --gm-category-damage-scrap-base: 59 63 69;
+  --gm-category-damage-scrap-fg: 155 159 163;
+  --gm-category-damage-scrap-bg: 43 53 64;
+  --gm-category-damage-scrap-border: 136 140 145;
+  --gm-category-damage-scrap-dot: 136 140 145;
+  --gm-sla-ok-base: 54 132 91;
+  --gm-sla-ok-fg: 137 183 161;
+  --gm-sla-ok-bg: 42 68 68;
+  --gm-sla-ok-border: 88 153 120;
+  --gm-sla-ok-dot: 88 153 120;
+  --gm-sla-ok-bar: 137 183 161;
+  --gm-sla-near-base: 209 138 34;
+  --gm-sla-near-fg: 221 175 107;
+  --gm-sla-near-bg: 76 69 56;
+  --gm-sla-near-border: 209 138 34;
+  --gm-sla-near-dot: 209 138 34;
+  --gm-sla-near-bar: 221 175 107;
+  --gm-sla-over-base: 200 57 53;
+  --gm-sla-over-fg: 222 154 154;
+  --gm-sla-over-bg: 74 52 60;
+  --gm-sla-over-border: 212 108 106;
+  --gm-sla-over-dot: 212 108 106;
+  --gm-sla-over-bar: 222 154 154;
+  --gm-sla-paused-base: 120 131 167;
+  --gm-sla-paused-fg: 170 179 201;
+  --gm-sla-paused-bg: 56 68 85;
+  --gm-sla-paused-border: 134 144 176;
+  --gm-sla-paused-dot: 134 144 176;
+  --gm-sla-paused-bar: 170 179 201;
+  --gm-sla-unset-base: 121 129 123;
+  --gm-sla-unset-fg: 171 177 175;
+  --gm-sla-unset-bg: 56 67 75;
+  --gm-sla-unset-border: 137 144 140;
+  --gm-sla-unset-dot: 137 144 140;
+  --gm-sla-unset-bar: 171 177 175;
+  --gm-badge-confidential-base: 119 82 68;
+  --gm-badge-confidential-fg: 179 161 155;
+  --gm-badge-confidential-bg: 56 57 63;
+  --gm-badge-confidential-border: 159 135 126;
+  --gm-badge-confidential-dot: 159 135 126;
+  --gm-badge-hr-base: 89 108 156;
+  --gm-badge-hr-fg: 160 172 199;
+  --gm-badge-hr-bg: 49 63 83;
+  --gm-badge-hr-border: 123 139 177;
+  --gm-badge-hr-dot: 123 139 177;
+  --gm-badge-trello-base: 49 118 169;
+  --gm-badge-trello-fg: 138 177 206;
+  --gm-badge-trello-bg: 40 65 86;
+  --gm-badge-trello-border: 90 145 186;
+  --gm-badge-trello-dot: 90 145 186;
+  --gm-badge-topic-base: 112 125 106;
+  --gm-badge-topic-fg: 168 177 168;
+  --gm-badge-topic-bg: 54 66 72;
+  --gm-badge-topic-border: 133 145 129;
+  --gm-badge-topic-dot: 133 145 129;
+  --gm-shadow-card: 0 1px 3px rgb(0 0 0 / 0.22);
+  --gm-shadow-raised: 0 4px 12px rgb(0 0 0 / 0.28);
+  --gm-shadow-dialog: 0 16px 40px rgb(0 0 0 / 0.44);
 }
 :root {
-  --gm-font-family: "IBM Plex Sans Thai Looped", "Noto Sans Thai", system-ui, sans-serif;
-  --gm-font-size-caption: 0.875rem;
+  --gm-font-family: Inter, "Noto Sans Thai", Tahoma, system-ui, sans-serif;
+  --gm-font-latin-family: Inter, system-ui, sans-serif;
+  --gm-font-size-caption: 0.8125rem;
   --gm-font-size-body: 1rem;
   --gm-font-size-lead: 1.125rem;
   --gm-font-size-h3: 1.25rem;
-  --gm-font-size-h2: 1.5rem;
-  --gm-font-size-h1: 2rem;
-  --gm-font-size-metric: 2.5rem;
+  --gm-font-size-h2: 1.625rem;
+  --gm-font-size-h1: 2.375rem;
+  --gm-font-size-metric: 3rem;
+  --gm-font-size-metric-feature: 5.75rem;
+  --gm-font-size-mobile-caption: 0.8125rem;
+  --gm-font-size-mobile-body: 1rem;
+  --gm-font-size-mobile-lead: 1.0625rem;
+  --gm-font-size-mobile-h3: 1.125rem;
+  --gm-font-size-mobile-h2: 1.4375rem;
+  --gm-font-size-mobile-h1: 2rem;
+  --gm-font-size-mobile-metric: 2rem;
+  --gm-font-size-mobile-metric-feature: 3rem;
   --gm-line-height-body: 1.6;
-  --gm-line-height-label: 1.4;
-  --gm-line-height-heading: 1.35;
-  --gm-line-height-metric: 1.15;
+  --gm-line-height-label: 1.5;
+  --gm-line-height-heading: 1.5;
+  --gm-line-height-metric: 1.2;
   --gm-font-weight-regular: 400;
   --gm-font-weight-medium: 500;
   --gm-font-weight-semibold: 600;
+  --gm-font-weight-bold: 700;
   --gm-space-1: 4px;
   --gm-space-2: 8px;
   --gm-space-3: 12px;
@@ -127,25 +476,42 @@
   --gm-space-10: 40px;
   --gm-space-12: 48px;
   --gm-space-16: 64px;
-  --gm-radius-control: 12px;
-  --gm-radius-card: 16px;
-  --gm-radius-sheet: 16px;
+  --gm-space-0: 0px;
+  --gm-space-0-5: 2px;
+  --gm-space-7: 28px;
+  --gm-space-9: 36px;
+  --gm-space-14: 56px;
+  --gm-space-20: 80px;
+  --gm-radius-control: 14px;
+  --gm-radius-card: 14px;
+  --gm-radius-sheet: 24px;
   --gm-radius-pill: 9999px;
+  --gm-radius-note: 14px;
+  --gm-radius-badge: 12px;
+  --gm-radius-panel: 20px;
+  --gm-radius-viewer-card: 24px;
+  --gm-radius-icon-tile: 15px;
   --gm-border-width-default: 1px;
   --gm-border-width-emphasis: 2px;
   --gm-border-width-focus: 3px;
   --gm-touch-min: 44px;
-  --gm-control-min: 48px;
+  --gm-control-min: 44px;
   --gm-action-center: 56px;
-  --gm-bottom-nav: 80px;
-  --gm-sidebar: 232px;
+  --gm-bottom-nav: 72px;
+  --gm-sidebar: 220px;
   --gm-form-max: 720px;
   --gm-content-max: 1536px;
   --gm-board-column: 272px;
   --gm-focus-offset: 2px;
-  --gm-shadow-card: 0 2px 8px rgb(45 42 38 / 0.06);
-  --gm-shadow-raised: 0 8px 24px rgb(45 42 38 / 0.12);
-  --gm-shadow-dialog: 0 20px 64px rgb(0 0 0 / 0.24);
+  --gm-bottom-nav-compact: 64px;
+  --gm-sidebar-compact: 72px;
+  --gm-board-gap: 16px;
+  --gm-board-card-padding: 14px;
+  --gm-desktop-page-padding: 24px;
+  --gm-mobile-page-padding: 16px;
+  --gm-row-min-desktop: 44px;
+  --gm-mobile-card-min: 88px;
+  --gm-background-motif-opacity: 0.06;
   --gm-z-base: 0;
   --gm-z-sticky: 10;
   --gm-z-dropdown: 20;
@@ -156,67 +522,42 @@
   --gm-z-skip-link: 70;
   --gm-duration-fast: 150ms;
   --gm-duration-base: 200ms;
-  --gm-duration-enter: 280ms;
-  --gm-duration-layout: 300ms;
-  --gm-duration-chart: 800ms;
-  --gm-duration-countup: 800ms;
-  --gm-duration-highlight: 1500ms;
-  --gm-duration-skeleton: 900ms;
+  --gm-duration-enter: 200ms;
+  --gm-duration-layout: 200ms;
+  --gm-duration-chart: 250ms;
+  --gm-duration-countup: 0ms;
+  --gm-duration-highlight: 250ms;
+  --gm-duration-skeleton: 250ms;
   --gm-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --gm-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --gm-font-numeric-variant: tabular-nums lining-nums;
+  --gm-motion-opacity-feedback: 120ms;
 }
-
-/* Color values are RGB channels: always use rgb(var(--gm-...)). */
-* { box-sizing: border-box; }
-html { font-size: 100%; }
-body { margin: 0; color: rgb(var(--gm-text)); background: rgb(var(--gm-canvas)); font: var(--gm-font-size-body)/var(--gm-line-height-body) var(--gm-font-family); }
-button, input, textarea, select { font: inherit; }
-button, [role="button"], input, select { touch-action: manipulation; }
-:focus-visible { outline: var(--gm-border-width-focus) solid rgb(var(--gm-focus)); outline-offset: var(--gm-focus-offset); }
-a { color: rgb(var(--gm-info-fg)); text-underline-offset: 3px; }
-.gm-link { text-decoration: underline; }
-.gm-muted, .gm-neutral-update { color: rgb(var(--gm-text-muted)); }
-.gm-card { padding: var(--gm-space-4); background: rgb(var(--gm-surface)); color: rgb(var(--gm-text)); border: 1px solid rgb(var(--gm-border)); border-radius: var(--gm-radius-card); box-shadow: var(--gm-shadow-card); }
-.gm-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--gm-space-2); min-width: var(--gm-touch-min); min-height: var(--gm-control-min); padding: var(--gm-space-2) var(--gm-space-4); border: 1px solid transparent; border-radius: var(--gm-radius-control); font-weight: var(--gm-font-weight-medium); line-height: var(--gm-line-height-label); cursor: pointer; transition: background-color var(--gm-duration-fast) var(--gm-ease-out), border-color var(--gm-duration-fast) var(--gm-ease-out); }
-.gm-btn--primary { background: rgb(var(--gm-brand-solid)); color: rgb(var(--gm-on-brand)); }
-.gm-btn--primary:hover { background: rgb(var(--gm-brand-hover)); }
-.gm-btn--primary:active { background: rgb(var(--gm-brand-active)); }
-.gm-btn--secondary { background: rgb(var(--gm-surface)); color: rgb(var(--gm-text)); border-color: rgb(var(--gm-control-border)); }
-.gm-btn--secondary:hover { background: rgb(var(--gm-surface-muted)); }
-.gm-btn--secondary:active { background: rgb(var(--gm-canvas)); }
-.gm-btn--danger { background: rgb(var(--gm-danger-solid)); color: rgb(var(--gm-on-danger)); }
-.gm-btn--danger:hover { background: rgb(var(--gm-danger-hover)); }
-.gm-btn--danger:active { background: rgb(var(--gm-danger-active)); }
-.gm-btn:disabled, .gm-btn[aria-disabled="true"] { background: rgb(var(--gm-disabled-bg)); color: rgb(var(--gm-disabled-fg)); border-color: rgb(var(--gm-control-border)); cursor: not-allowed; opacity: 1; }
-.gm-input { width: 100%; min-height: var(--gm-control-min); padding: var(--gm-space-3); background: rgb(var(--gm-surface)); color: rgb(var(--gm-text)); border: 1px solid rgb(var(--gm-control-border)); border-radius: var(--gm-radius-control); }
-.gm-input::placeholder { color: rgb(var(--gm-text-muted)); opacity: 1; }
-.gm-input[aria-invalid="true"] { border: 2px solid rgb(var(--gm-danger-fg)); }
-.gm-error { color: rgb(var(--gm-danger-fg)); }
-.gm-badge { display: inline-flex; align-items: center; gap: var(--gm-space-2); padding: var(--gm-space-1) var(--gm-space-3); border-radius: var(--gm-radius-pill); font-size: var(--gm-font-size-body); line-height: var(--gm-line-height-label); font-weight: var(--gm-font-weight-medium); color: var(--badge-fg); background: var(--badge-bg); }
-.gm-status-dot { width: 10px; height: 10px; flex: 0 0 10px; border-radius: 50%; background: var(--badge-base); border: 2px solid var(--badge-fg); }
-.gm-badge--info { --badge-fg: rgb(var(--gm-info-fg)); --badge-bg: rgb(var(--gm-info-soft)); }
-.gm-badge--warning { --badge-fg: rgb(var(--gm-warning-fg)); --badge-bg: rgb(var(--gm-warning-soft)); }
-.gm-badge--danger { --badge-fg: rgb(var(--gm-danger-fg)); --badge-bg: rgb(var(--gm-danger-soft)); }
-/* Mount stale treatment only for authorized GM views; CSS is not authorization. */
-.gm-stale { border: 2px solid rgb(var(--gm-warning-fg)); }
-.gm-stale-label { color: rgb(var(--gm-warning-fg)); }
-.gm-progress { height: 8px; overflow: hidden; border-radius: var(--gm-radius-pill); background: rgb(var(--gm-progress-track)); }
-.gm-progress__fill { height: 100%; background: rgb(var(--gm-info-solid)); transition: width var(--gm-duration-fast) var(--gm-ease-out); }
-.gm-chart-mark { stroke: rgb(var(--gm-chart-outline)); stroke-width: 2px; }
-.gm-skeleton { background: linear-gradient(90deg, rgb(var(--gm-skeleton-base)) 25%, rgb(var(--gm-skeleton-highlight)) 50%, rgb(var(--gm-skeleton-base)) 75%); background-size: 200% 100%; animation: gm-shimmer var(--gm-duration-skeleton) linear 2; }
-.gm-new-highlight { animation: gm-new-highlight var(--gm-duration-highlight) var(--gm-ease-out) 1; }
-.gm-bottom-nav { position: fixed; inset: auto 0 0; z-index: var(--gm-z-nav); display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); min-height: calc(var(--gm-bottom-nav) + env(safe-area-inset-bottom, 0px)); padding-bottom: env(safe-area-inset-bottom, 0px); background: rgb(var(--gm-surface)); border-top: 1px solid rgb(var(--gm-border)); }
-.gm-bottom-nav a { min-height: var(--gm-touch-min); min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 8px 2px; color: rgb(var(--gm-text-muted)); text-decoration: none; font-size: var(--gm-font-size-caption); line-height: var(--gm-line-height-label); }
-.gm-bottom-nav a[aria-current="page"] { color: rgb(var(--gm-brand-fg)); font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
-.gm-bottom-nav a.gm-nav-repair, .gm-bottom-nav a.gm-nav-repair[aria-current="page"] { color: rgb(var(--gm-on-brand)); background: rgb(var(--gm-brand-solid)); border-radius: var(--gm-radius-control); margin: 8px 2px; }
-.gm-with-bottom-nav { padding-bottom: calc(var(--gm-bottom-nav) + env(safe-area-inset-bottom, 0px) + var(--gm-space-4)); }
-@keyframes gm-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
-@keyframes gm-new-highlight { from { box-shadow: 0 0 0 2px rgb(var(--gm-info-fg)); } to { box-shadow: 0 0 0 2px rgb(var(--gm-info-fg) / 0); } }
-@media (min-width: 1024px) { .gm-bottom-nav { display: none; } .gm-with-bottom-nav { padding-bottom: 0; } }
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } .gm-skeleton { background: rgb(var(--gm-skeleton-base)); } }
-
-.gm-badge[data-status="queued"] { --badge-fg: rgb(var(--gm-status-queued-fg)); --badge-bg: rgb(var(--gm-status-queued-bg)); --badge-base: rgb(var(--gm-status-queued-base)); }
-.gm-badge[data-status="in_progress"] { --badge-fg: rgb(var(--gm-status-in-progress-fg)); --badge-bg: rgb(var(--gm-status-in-progress-bg)); --badge-base: rgb(var(--gm-status-in-progress-base)); }
-.gm-badge[data-status="waiting"] { --badge-fg: rgb(var(--gm-status-waiting-fg)); --badge-bg: rgb(var(--gm-status-waiting-bg)); --badge-base: rgb(var(--gm-status-waiting-base)); }
-.gm-badge[data-status="completed"] { --badge-fg: rgb(var(--gm-status-completed-fg)); --badge-bg: rgb(var(--gm-status-completed-bg)); --badge-base: rgb(var(--gm-status-completed-base)); }
-.gm-badge[data-status="cancelled"] { --badge-fg: rgb(var(--gm-status-cancelled-fg)); --badge-bg: rgb(var(--gm-status-cancelled-bg)); --badge-base: rgb(var(--gm-status-cancelled-base)); }
+@media (max-width: 767px) {
+  :root {
+    --gm-font-size-caption: var(--gm-font-size-mobile-caption);
+    --gm-font-size-body: var(--gm-font-size-mobile-body);
+    --gm-font-size-lead: var(--gm-font-size-mobile-lead);
+    --gm-font-size-h3: var(--gm-font-size-mobile-h3);
+    --gm-font-size-h2: var(--gm-font-size-mobile-h2);
+    --gm-font-size-h1: var(--gm-font-size-mobile-h1);
+    --gm-font-size-metric: var(--gm-font-size-mobile-metric);
+    --gm-font-size-metric-feature: var(--gm-font-size-mobile-metric-feature);
+  }
+}
+@media (max-width: 767px) and (max-height: 700px) { :root { --gm-bottom-nav: var(--gm-bottom-nav-compact); } }
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --gm-duration-fast: 0ms;
+    --gm-duration-base: 0ms;
+    --gm-duration-enter: 0ms;
+    --gm-duration-layout: 0ms;
+    --gm-duration-chart: 0ms;
+    --gm-duration-countup: 0ms;
+    --gm-duration-highlight: 0ms;
+    --gm-duration-skeleton: 0ms;
+    --gm-motion-opacity-feedback: 120ms;
+  }
+  [data-gm-motion] { animation: none !important; transform: none !important; transition-property: opacity !important; transition-duration: var(--gm-motion-opacity-feedback) !important; }
+  [data-gm-scroll] { scroll-behavior: auto !important; }
+}

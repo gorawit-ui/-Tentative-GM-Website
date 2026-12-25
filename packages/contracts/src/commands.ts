@@ -11,12 +11,17 @@
 import {
   GM_CATEGORY_KEYS,
   MAX_KNOWN_DUPLICATES,
+  PRIORITIES,
   SENSITIVITY_REASONS,
+  TOPICS,
   SENSITIVITY_SUBJECTS,
   type GmCategory,
+  type Priority,
   type SensitivityReason,
   type SensitivitySubject,
+  type TopicCode,
 } from '@gm/domain';
+import { REPAIR_DETAIL_KEYS, type RepairDetailsDocument } from './repair-details';
 import {
   ContractRejected,
   enumField,
@@ -42,12 +47,21 @@ export const COMMAND_TYPES = [
   'create_on_behalf',
   'create_gm_task',
   'watch_request',
+  'add_comment',
+  'allow_card_board',
   'accept_request',
+  'assign_request',
+  'delegate_request',
   'complete_request',
   'confirm_completion',
   'report_not_resolved',
   'cancel_request',
   'reopen_request',
+  'hold_request',
+  'release_hold',
+  'coordinate_request',
+  'set_request_labels',
+  'set_repair_details',
   'enter_waiting',
   'change_waiting_party',
   'follow_up',
@@ -63,11 +77,23 @@ export type CommandType = (typeof COMMAND_TYPES)[number];
 /** A03: the lifecycle commands (S05), each on an existing request at a known revision. */
 export const LIFECYCLE_COMMAND_TYPES = [
   'accept_request',
+  // U04 / FU-04 (D-TP-50): a GM gives the request to a GM.
+  'assign_request',
+  // U10 (D-TP-59): the main owner stays, a second GM does the work.
+  'delegate_request',
   'complete_request',
   'confirm_completion',
   'report_not_resolved',
   'cancel_request',
   'reopen_request',
+  // TP02 (D-TP-8/38): GM puts a request on hold and releases it.
+  'hold_request',
+  'release_hold',
+  // M01: a technician was arranged; the topic and priority of an open request (FU-61).
+  'coordinate_request',
+  'set_request_labels',
+  // M05: the details of a repair job (GM only).
+  'set_repair_details',
 ] as const satisfies readonly CommandType[];
 export type LifecycleCommandType = (typeof LIFECYCLE_COMMAND_TYPES)[number];
 
@@ -134,12 +160,35 @@ export interface CreateGmTaskPayload extends RelatedChoicePayload {
   readonly description?: string;
   readonly mark_confidential?: boolean;
   readonly confidential_note?: string;
+  /** TP02 (D-TP-10): a master topic code of `category` (the domain checks the pair). */
+  readonly topic?: TopicCode;
+  /** TP02 (D-TP-7): absent = P4 “7 days”. */
+  readonly priority?: Priority;
+  /** U05 (D-TP-61): an open place; absent = ส่วนกลาง. */
+  readonly location_id?: string;
+  /** U05: the GM responsible (absent = whoever creates it), and a second one who does it (D-TP-52). */
+  readonly assignee_id?: string;
+  readonly handler_id?: string;
+  /** Y02 (D-TP-30): the Trello board of its card; absent = the board of whoever is responsible. */
+  readonly board_id?: string;
+}
+
+/** Y02 (D-TP-52): a confidential job may have a card on this further board. */
+export interface AllowCardBoardPayload {
+  readonly request_id: string;
+  readonly board_id: string;
 }
 
 export interface WatchRequestPayload {
   readonly request_id: string;
   /** U1 / A13: the one optional note sent with the watch (photos: A15). */
   readonly note?: string;
+}
+
+/** U06: a comment changes nothing anyone else decided on, so it names no revision and never loses to a newer one. */
+export interface AddCommentPayload {
+  readonly request_id: string;
+  readonly text: string;
 }
 
 /** A03: every lifecycle command names the request and the revision the user acted on. */
@@ -151,6 +200,16 @@ export interface RevisionedPayload {
 export interface AcceptRequestPayload extends RevisionedPayload {
   /** D-S05-5: explicit take-over of a request assigned to another GM. */
   readonly take_over?: boolean;
+}
+
+/** D-TP-50: the GM who becomes responsible (the server checks they are an active GM). */
+export interface AssignRequestPayload extends RevisionedPayload {
+  readonly assignee_id: string;
+}
+
+/** U10: the GM who does the work next to the main owner; absent = the main owner has it alone again. */
+export interface DelegateRequestPayload extends RevisionedPayload {
+  readonly handler_id?: string;
 }
 
 export interface CompleteRequestPayload extends RevisionedPayload {
@@ -168,6 +227,30 @@ export interface ReportNotResolvedPayload extends RevisionedPayload {
 
 export interface ReasonPayload extends RevisionedPayload {
   readonly reason: string;
+}
+
+/** TP02: the GM's optional note on why (kept GM-only, in gm_history). */
+export interface HoldRequestPayload extends RevisionedPayload {
+  readonly reason?: string;
+}
+
+/** M01: who was arranged or what was agreed (kept GM-only, in gm_history). */
+export interface CoordinateRequestPayload extends RevisionedPayload {
+  readonly note: string;
+}
+
+/** M01 / FU-61: topic and priority as they should be after it; no topic = none, no category = as it is (Y01). */
+export interface SetRequestLabelsPayload extends RevisionedPayload {
+  readonly category?: GmCategory;
+  readonly topic?: TopicCode;
+  readonly priority: Priority;
+  /** Why, when the target changes with it (GM only). */
+  readonly reason?: string;
+}
+
+/** M05: the details and the place as they should be after it; a field left out = none (`repair-details.ts`). */
+export interface SetRepairDetailsPayload extends RevisionedPayload, RepairDetailsDocument {
+  readonly location_id?: string;
 }
 
 /** C3 `waiting_on` as submitted; no default (F3) — the domain refuses a missing or incomplete party. */
@@ -229,12 +312,21 @@ export type CommandEnvelope =
   | Envelope<'create_on_behalf', CreateOnBehalfPayload>
   | Envelope<'create_gm_task', CreateGmTaskPayload>
   | Envelope<'watch_request', WatchRequestPayload>
+  | Envelope<'add_comment', AddCommentPayload>
+  | Envelope<'allow_card_board', AllowCardBoardPayload>
   | Envelope<'accept_request', AcceptRequestPayload>
+  | Envelope<'assign_request', AssignRequestPayload>
+  | Envelope<'delegate_request', DelegateRequestPayload>
   | Envelope<'complete_request', CompleteRequestPayload>
   | Envelope<'confirm_completion', ConfirmCompletionPayload>
   | Envelope<'report_not_resolved', ReportNotResolvedPayload>
   | Envelope<'cancel_request', ReasonPayload>
   | Envelope<'reopen_request', ReasonPayload>
+  | Envelope<'hold_request', HoldRequestPayload>
+  | Envelope<'release_hold', RevisionedPayload>
+  | Envelope<'coordinate_request', CoordinateRequestPayload>
+  | Envelope<'set_request_labels', SetRequestLabelsPayload>
+  | Envelope<'set_repair_details', SetRepairDetailsPayload>
   | Envelope<'enter_waiting', WaitingPartyPayload>
   | Envelope<'change_waiting_party', WaitingPartyPayload>
   | Envelope<'follow_up', FollowUpPayload>
@@ -264,6 +356,8 @@ function maintenanceSelection(object: JsonObject, path: string): MaintenanceSele
     ...optional('description', optionalString(object, path, 'description')),
   };
 }
+
+const TOPIC_CODES = Object.keys(TOPICS) as TopicCode[];
 
 const MAINTENANCE_FIELDS = ['location_id', 'area_id', 'symptom_key', 'description'] as const;
 
@@ -364,6 +458,12 @@ function payloadOf(type: CommandType, value: unknown): CommandEnvelope['payload'
         'description',
         'mark_confidential',
         'confidential_note',
+        'topic',
+        'priority',
+        'location_id',
+        'assignee_id',
+        'handler_id',
+        'board_id',
         ...RELATED_FIELDS,
       ]);
       return {
@@ -371,6 +471,12 @@ function payloadOf(type: CommandType, value: unknown): CommandEnvelope['payload'
         category: enumField(payload, path, 'category', GM_CATEGORY_KEYS),
         sensitivity_subject: enumField(payload, path, 'sensitivity_subject', SENSITIVITY_SUBJECTS),
         ...optional('description', optionalString(payload, path, 'description')),
+        ...optional('topic', Object.hasOwn(payload, 'topic') ? enumField(payload, path, 'topic', TOPIC_CODES) : undefined),
+        ...optional('priority', Object.hasOwn(payload, 'priority') ? enumField(payload, path, 'priority', PRIORITIES) : undefined),
+        ...optional('location_id', optionalId(payload, path, 'location_id')),
+        ...optional('assignee_id', Object.hasOwn(payload, 'assignee_id') ? personIdField(payload, path, 'assignee_id') : undefined),
+        ...optional('handler_id', Object.hasOwn(payload, 'handler_id') ? personIdField(payload, path, 'handler_id') : undefined),
+        ...optional('board_id', optionalId(payload, path, 'board_id')),
         ...confidentialChoice(payload, path),
         ...relatedChoice(payload, path),
       };
@@ -379,9 +485,25 @@ function payloadOf(type: CommandType, value: unknown): CommandEnvelope['payload'
       const payload = strictObject(value, path, ['request_id', 'note']);
       return { request_id: idField(payload, path, 'request_id'), ...optional('note', optionalString(payload, path, 'note')) };
     }
+    case 'add_comment': {
+      const payload = strictObject(value, path, ['request_id', 'text']);
+      return { request_id: idField(payload, path, 'request_id'), text: stringField(payload, path, 'text') };
+    }
+    case 'allow_card_board': {
+      const payload = strictObject(value, path, ['request_id', 'board_id']);
+      return { request_id: idField(payload, path, 'request_id'), board_id: idField(payload, path, 'board_id') };
+    }
     case 'accept_request': {
       const payload = strictObject(value, path, ['request_id', 'expected_revision', 'take_over']);
       return { ...revisioned(payload, path), ...optional('take_over', optionalBoolean(payload, path, 'take_over')) };
+    }
+    case 'assign_request': {
+      const payload = strictObject(value, path, ['request_id', 'expected_revision', 'assignee_id']);
+      return { ...revisioned(payload, path), assignee_id: personIdField(payload, path, 'assignee_id') };
+    }
+    case 'delegate_request': {
+      const payload = strictObject(value, path, ['request_id', 'expected_revision', 'handler_id']);
+      return { ...revisioned(payload, path), ...optional('handler_id', Object.hasOwn(payload, 'handler_id') ? personIdField(payload, path, 'handler_id') : undefined) };
     }
     case 'complete_request': {
       const payload = strictObject(value, path, ['request_id', 'expected_revision', 'resolution_summary']);
@@ -404,6 +526,35 @@ function payloadOf(type: CommandType, value: unknown): CommandEnvelope['payload'
     case 'remove_confidential_flag': {
       const payload = strictObject(value, path, ['request_id', 'expected_revision', 'reason']);
       return { ...revisioned(payload, path), reason: stringField(payload, path, 'reason') };
+    }
+    case 'hold_request': {
+      const payload = strictObject(value, path, ['request_id', 'expected_revision', 'reason']);
+      return { ...revisioned(payload, path), ...optional('reason', optionalString(payload, path, 'reason')) };
+    }
+    case 'release_hold':
+      return revisioned(strictObject(value, path, ['request_id', 'expected_revision']), path);
+    case 'coordinate_request': {
+      const payload = strictObject(value, path, ['request_id', 'expected_revision', 'note']);
+      return { ...revisioned(payload, path), note: stringField(payload, path, 'note') };
+    }
+    case 'set_request_labels': {
+      const payload = strictObject(value, path, ['request_id', 'expected_revision', 'category', 'topic', 'priority', 'reason']);
+      return {
+        ...revisioned(payload, path),
+        ...optional('category', Object.hasOwn(payload, 'category') ? enumField(payload, path, 'category', GM_CATEGORY_KEYS) : undefined),
+        ...optional('topic', Object.hasOwn(payload, 'topic') ? enumField(payload, path, 'topic', TOPIC_CODES) : undefined),
+        priority: enumField(payload, path, 'priority', PRIORITIES),
+        ...optional('reason', optionalString(payload, path, 'reason')),
+      };
+    }
+    case 'set_repair_details': {
+      const keys = Object.values(REPAIR_DETAIL_KEYS);
+      const payload = strictObject(value, path, ['request_id', 'expected_revision', 'location_id', ...keys]);
+      return {
+        ...revisioned(payload, path),
+        ...optional('location_id', Object.hasOwn(payload, 'location_id') ? idField(payload, path, 'location_id') : undefined),
+        ...Object.fromEntries(keys.flatMap((key) => Object.entries(optional(key, optionalString(payload, path, key))))),
+      };
     }
     case 'enter_waiting':
     case 'change_waiting_party':
@@ -486,4 +637,14 @@ export function parseRelatedPreview(body: unknown): { readonly person_ids: reado
   const object = strictObject(body, '', ['person_ids']);
   requiredField(object, '', 'person_ids');
   return { person_ids: optionalPersonIdList(object, '', 'person_ids') ?? [] };
+}
+
+/**
+ * TP03 (D-TP-18): commands of the repair intake, refused by the API while it is switched off — the
+ * requester repair form and a GM repair for someone else. A document request made for someone, a GM
+ * task and every command on an existing request are not part of it.
+ */
+export function commandNeedsRepairIntake(command: CommandEnvelope): boolean {
+  if (command.type === 'create_maintenance') return true;
+  return command.type === 'create_on_behalf' && command.payload.details.type === 'maintenance';
 }

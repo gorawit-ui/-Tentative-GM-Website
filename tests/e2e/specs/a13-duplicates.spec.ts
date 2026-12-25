@@ -101,7 +101,7 @@ test.describe('หน้าคั่น “มีคนแจ้งเรื่�
     await expect(card).toHaveCount(1);
     await expect(card).toContainText('DEV-9101');
     await expect(card).toContainText(FIXTURE_TITLE);
-    await expect(card).toContainText('รอคิว');
+    await expect(card).toContainText('รอรับงาน');
     await expect(card).toContainText('ยังไม่มอบหมาย');
     await expect(card).toContainText('มีผู้แจ้งเพิ่ม 1 คน');
     await expect(bar(page).getByRole('button', { name: WATCH, exact: true })).toBeVisible();
@@ -189,7 +189,7 @@ test.describe('ติดตามเรื่องนี้ (U1, mocked API)', 
     await toSymptom(page, 'requester', 'WH300', 'ห้องแพ็คชั้น 1', 'แอร์');
     await bar(page).getByRole('button', { name: 'ถัดไป' }).click();
     const card = interstitial(page).getByTestId('duplicate-card');
-    await expect(card).toContainText('กำลังทำ');
+    await expect(card).toContainText('กำลังดำเนินการ');
     await expect(card).toContainText('คุณช่าง ตัวอย่าง');
     await expect(card).toContainText('มีผู้แจ้งเพิ่ม 2 คน');
     await bar(page).getByRole('button', { name: WATCH, exact: true }).click();

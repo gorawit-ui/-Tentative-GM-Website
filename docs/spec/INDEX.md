@@ -24,7 +24,7 @@
 | In-app/email/no-account, `waiting` response, leave, short ID | [A1–A4](Part-2-Addendum.md) | A1–A4 + mobile guidance; F03 เปิดแทนดู Part 2 §7 |
 | หน้าจอทั้งหมด UI-01–UI-15: layout, components, states, จำนวนแตะ | [Part 3 UI spec](Part-3-UI-Spec.md) | ทุกหน้าจอ; U1–U5, P1–P2, F1–F6 และ P7-UX ชนะเมื่อขัดกัน |
 | Duplicate watcher/title/7-day board/stale visibility/photo | [U1–U5](Part-3-Addendum.md) | U1–U5 |
-| สี/type/spacing/contrast/motion | [Part 4](Part-4-Design-Tokens.md) | token/contrast tables; [reference tokens](../../reference/gm-design-tokens/README.md) |
+| สี/type/spacing/contrast/motion | [design v3](../../reference/gm-design-v3/README.md) (U01, `D-TP-46`) | tokens, contrast 1,288 คู่, component spec; ของเดิม: [Part 4](Part-4-Design-Tokens.md), [reference tokens](../../reference/gm-design-tokens/README.md) |
 | Cascade layers/laptop columns | [P1–P2](Part-4-Patch.md) | P1–P2 ชนะ entry/layout เดิม |
 | Approved prototype/mock flows | [Part 5 Guide](Part-5-Guide.md) / [QA](Part-5-QA.md) | [prototype](../../reference/Part-5-Prototype.html); mock ไม่ใช่ implementation |
 | Mobile filters/cards/wait input/copy/photo/nav | [F1–F6](Part-5-Patch.md) | F1–F6; ภายหลังผู้ใช้ยืนยัน Chromium ผ่าน |
@@ -37,6 +37,7 @@
 | Commands/counters/races/idempotency | [Part 6 clean](Part-6-Technical-Spec-Clean.md) | §6.6; implement [S08](../sessions/S08.md) |
 | Pure time snapshots/test examples | [Part 6 clean](Part-6-Technical-Spec-Clean.md) | §6.7; S01–S07 |
 | Renewal cycles/import/Scorecard/tick | [Part 6 clean](Part-6-Technical-Spec-Clean.md) | §6.8–6.9; B14–B24 (เขียนใหม่ตาม SC-1–SC-3; การเตือนใช้ SC-2 แทน §6.8 ข้อ 5–8) |
+| ลำดับงานหลัง Trello Pivot | [Build plan 2.3](Trello-Build-Plan-2.3.md) | ยืนยันแล้ว (`D-TP-46`); U01–U04, การ์ดงาน Round 2 (`D-TP-49`), M01, M02, M03, M05, U10, M06, U05, U06, U09, Y01, Y02, Y03, Y04, U07, U08, M04 และ G01 เสร็จ ถัดไป G02 — [งานโค้ดเตรียมขึ้น dev](../sessions/G02-prep.md) และ[สำรอง/กู้คืน](../sessions/FU89.md) ([กับการ์ด Trello](../sessions/FU92.md)) เสร็จแล้ว รอคำตอบพี่ทิมและอนุมัติ deploy dev (Y05 เมื่อเงื่อนไขครบ) |
 | Slack/Gmail/photo/QR/search/PWA/Trello | [Part 6 clean](Part-6-Technical-Spec-Clean.md) | §6.10; Gmail sender overridden by D4; **ส่วน Trello ถูกแทนด้วย [Trello Pivot](Trello-Pivot-2026-12.md)** |
 | Query/listener/index/server aggregates/metrics | [Part 6 clean](Part-6-Technical-Spec-Clean.md) | §6.11; A19/B03–06/B11/B23 |
 | Cost/free quota/US-vs-SG buckets | [Part 6 clean](Part-6-Technical-Spec-Clean.md) | §6.12 + sources S01–S24; actual SKU/quota Tim confirms W0 |
@@ -46,6 +47,7 @@
 | Build plan/milestones/capacity/success metrics | [Part 7](../Part-7-Build-Plan.md) | §7.1–7.8 |
 | Before build / owners / A blockers / questions | [WEEK-0](../WEEK-0.md) | P7-INFRA/ADMIN/ASSUME + dev IAM |
 | One-session tasks / DoD / dependencies | [SESSION-TASKS](../SESSION-TASKS.md) | S00–S12 → A01–27 → B01–35 (B27–B35 จาก Scope Addendum) → optional T01–03 |
+| คำถาม infrastructure ที่รอพี่ทิม / ขั้นตอนขึ้น dev + ถอยกลับ | [QUESTIONS-INFRA-DEV](../QUESTIONS-INFRA-DEV.md) / [DEV-DEPLOY-RUNBOOK](../DEV-DEPLOY-RUNBOOK.md) | P7-INFRA-01, G02; ร่าง 25 ธ.ค. 2569 ยังไม่เคยรันกับ project จริง |
 | Build/test/dev deploy command contract | [BUILD-COMMANDS](../BUILD-COMMANDS.md) | S00 scripts; not yet implemented |
 | Gate evidence / viewport / cost bug checklist | [TEST-CHECKLIST](../TEST-CHECKLIST.md) | suites 1–7 |
 | All decisions + source | [DECISIONS](DECISIONS.md) | C/A/U/P/F/R/P7 one line each |

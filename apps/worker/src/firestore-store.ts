@@ -5,6 +5,7 @@
 // the composite indexes in infra/firestore.indexes.json.
 import { FieldPath, Timestamp, type Firestore } from 'firebase-admin/firestore';
 import { adminCommandStore, fromStored } from '@gm/api/firestore';
+import { OPEN_STATUSES } from '@gm/domain';
 import { DUE_FIELD, type WorkerStore } from './store';
 
 export function adminWorkerStore(db: Firestore, options: { readonly maxAttempts?: number } = {}): WorkerStore {
@@ -19,6 +20,14 @@ export function adminWorkerStore(db: Firestore, options: { readonly maxAttempts?
           list: (collection, field, value, limit) => {
             if (transaction.list === undefined) throw new Error('this store cannot list');
             return transaction.list(collection, field, value, limit);
+          },
+          listAll: (collection, limit) => {
+            if (transaction.listAll === undefined) throw new Error('this store cannot list');
+            return transaction.listAll(collection, limit);
+          },
+          query: (collection, filters, limit) => {
+            if (transaction.query === undefined) throw new Error('this store cannot query');
+            return transaction.query(collection, filters, limit);
           },
         }),
       ),
@@ -35,7 +44,7 @@ export function adminWorkerStore(db: Firestore, options: { readonly maxAttempts?
       const snapshot = await query.get();
       return snapshot.docs.map((document) => ({ id: document.id, data: fromStored(document.data()) }));
     },
-    async openRequests(after, limit, statuses = ['queued', 'in_progress', 'waiting']) {
+    async openRequests(after, limit, statuses = OPEN_STATUSES) {
       // `status in [...]` + document ID order: served by the single-field index, IDs only.
       let query = db.collection('gm_request_summaries').where('status', 'in', [...statuses]).orderBy(FieldPath.documentId()).select().limit(limit);
       if (after !== undefined) query = query.startAfter(after);

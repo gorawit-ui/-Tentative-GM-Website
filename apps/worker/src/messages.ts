@@ -6,13 +6,15 @@
 // its kind, the instruction and the link: never the title, a note, a person's name or an outside
 // party. The renderer only receives the fields below, so the typed description, comments, photos,
 // signed URLs and GM-only notes cannot reach a message. Pure: no I/O, no clock.
+// M04: the morning digest is the one message about many requests; the same limits hold for each of them.
 // `composeNotice` gives the plain parts (Slack and e-mail, A08); `renderNotice` the Slack mrkdwn.
-import { formatThaiDateTime } from '@gm/time';
-import type { OutboundMessage } from './adapters';
+import type { DigestGroup, DigestGroupKey, DigestReason } from '@gm/domain';
+import { formatThaiDate, formatThaiDateTime } from '@gm/time';
+import type { RequestMessage } from './adapters';
 
 export interface NoticeContent {
   readonly eventKind: string;
-  readonly audience: OutboundMessage['audience'];
+  readonly audience: RequestMessage['audience'];
   readonly requestId: string;
   readonly requestNumber: string;
   /** True when the request is confidential now or was when the notice was queued (C3). */
@@ -35,14 +37,32 @@ export interface NoticeContent {
   readonly responseNote?: string;
 }
 
+/** M04 (D-TP-70): one GM's morning digest, of many requests instead of one. */
+export interface DigestNotice {
+  readonly digest: {
+    /** The working day it is for (`YYYY-MM-DD`). */
+    readonly businessDate: string;
+    readonly groups: readonly DigestGroup[];
+  };
+}
+
+/** One of several requests in a message, with its own link. */
+export interface NoticeItem {
+  readonly number: string;
+  readonly text: string;
+  readonly link: string;
+}
+
 /** The plain parts of a notice; each channel lays them out (Slack mrkdwn, e-mail subject + body). */
 export interface ComposedNotice {
+  /** The request number; of a digest, its name and date. */
   readonly number: string;
   /** The short Thai line after the number. */
   readonly headline: string;
   /** Between the headline and the link: title, note, auto-close time, what to press. */
-  readonly lines: readonly string[];
+  readonly lines: readonly (string | NoticeItem)[];
   readonly link: string;
+  readonly linkLabel: string;
 }
 
 export interface RenderedNotice {
@@ -53,6 +73,20 @@ export interface RenderedNotice {
 }
 
 const LINK_LABEL = 'เปิดงาน';
+const HOME_LABEL = 'เปิดหน้าแรก';
+/** M04: the same words as on the home page and the job cards. */
+const DIGEST_GROUP_NAMES: Readonly<Record<DigestGroupKey, string>> = {
+  over: 'เกิน SLA',
+  near: 'ใกล้ครบ SLA',
+  today: 'ครบ SLA วันนี้',
+  stale: 'ไม่ขยับเกิน 3 วันทำการ',
+  unassigned: 'ยังไม่มีผู้รับผิดชอบ',
+};
+const DIGEST_WHEN: Readonly<Record<DigestReason, string>> = { over: 'เกินตั้งแต่', near: 'ครบ', today: 'ครบ', stale: 'อัปเดตล่าสุด' };
+/** C3: what a confidential request's line says instead of its title. */
+const DIGEST_CONFIDENTIAL_TEXT = 'ดูรายละเอียดในระบบ';
+/** Of each kind; the home page has the rest. */
+const MAX_DIGEST_JOBS = 10;
 /** A long board title is cut so the message stays short. */
 const MAX_TITLE_CHARS = 100;
 /** D-A07-1: a note is shown up to 200 characters. */
@@ -81,12 +115,14 @@ function headlineOf(notice: NoticeContent): string | undefined {
     case 'request_accepted':
       return 'GM รับเรื่องแล้ว';
     case 'request_completed':
+      // U10: to the other GM who has it.
+      if (notice.audience === 'gm' && name !== undefined) return `${name} (ทีม GM) บันทึกว่างานนี้เสร็จแล้ว`;
       return notice.audience === 'requester' ? 'งานเสร็จแล้ว กรุณาตรวจและยืนยัน' : 'งานเสร็จแล้ว';
     case 'request_not_resolved':
       // D-A03-2: the assigned GM gets the request back.
       return notice.audience === 'gm' ? 'ผู้ขอแจ้งว่ายังไม่เรียบร้อย งานกลับมาที่คุณ' : 'ผู้ขอแจ้งว่ายังไม่เรียบร้อย งานกลับมาดำเนินการต่อ';
     case 'request_cancelled':
-      return 'งานถูกยกเลิก';
+      return notice.audience === 'gm' && name !== undefined ? `${name} (ทีม GM) ยกเลิกงานนี้` : 'งานถูกยกเลิก';
     case 'request_reopened':
       return 'งานถูกเปิดกลับมาดำเนินการอีกครั้ง';
     case 'request_unassigned':
@@ -95,6 +131,24 @@ function headlineOf(notice: NoticeContent): string | undefined {
     case 'request_taken_over':
       // D-A03-4: to the previous assignee; D-A07-1: who took it.
       return name === undefined ? 'มี GM รับงานนี้ต่อจากคุณแล้ว' : `${name} รับงานนี้ต่อจากคุณแล้ว`;
+    case 'request_assigned':
+      // D-TP-50: another GM made this GM responsible.
+      return name === undefined ? 'คุณได้รับมอบหมายงานนี้' : `${name} (ทีม GM) มอบหมายงานนี้ให้คุณ`;
+    case 'request_reassigned':
+      return name === undefined ? 'งานนี้มอบหมายให้ GM คนอื่นแล้ว' : `${name} (ทีม GM) มอบหมายงานนี้ให้ GM คนอื่นแล้ว`;
+    // U10 (D-TP-59): “จ่ายงาน” — the second person, then the main owner.
+    case 'request_delegated':
+      return name === undefined ? 'คุณได้รับงานนี้ไปทำต่อ' : `${name} (ทีม GM) จ่ายงานนี้ให้คุณทำต่อ`;
+    case 'request_delegation_ended':
+      return name === undefined ? 'คุณไม่ต้องทำงานนี้ต่อแล้ว' : `${name} (ทีม GM) แจ้งว่าคุณไม่ต้องทำงานนี้ต่อแล้ว`;
+    case 'request_delegated_on':
+      return `${name === undefined ? 'งานนี้จ่าย' : `${name} (ทีม GM) จ่ายงานนี้`}ให้ GM อีกคนทำต่อแล้ว คุณยังเป็นเจ้าของหลัก`;
+    case 'request_joined':
+      return `${name === undefined ? 'GM อีกคน' : `${name} (ทีม GM) `}รับงานนี้ไปทำต่อ คุณยังเป็นเจ้าของหลัก`;
+    case 'request_returned':
+      return name === undefined ? 'งานนี้กลับมาที่คุณคนเดียวแล้ว' : `${name} (ทีม GM) ให้งานนี้กลับมาที่คุณคนเดียวแล้ว`;
+    case 'request_inherited':
+      return 'เจ้าของหลักเดิมใช้งานระบบไม่ได้แล้ว คุณเป็นเจ้าของหลักของงานนี้';
     case 'request_waiting':
       return `กำลังรอ${oneLine(notice.waitingLabel, MAX_TITLE_CHARS) ?? 'ผู้อื่น'}ดำเนินการ`;
     case 'waiting_requested':
@@ -151,7 +205,30 @@ export function requestLink(webBaseUrl: string, requestId: string): string {
   return `${webBaseUrl.replace(/\/+$/, '')}/requests/${encodeURIComponent(requestId)}`;
 }
 
-export function composeNotice(content: NoticeContent, webBaseUrl: string): ComposedNotice {
+function composeDigest({ businessDate, groups }: DigestNotice['digest'], webBaseUrl: string): ComposedNotice {
+  const lines = groups.flatMap(({ key, jobs }) => [
+    '',
+    DIGEST_GROUP_NAMES[key],
+    ...jobs.slice(0, MAX_DIGEST_JOBS).map(
+      (job): NoticeItem => ({
+        number: job.number,
+        text: job.isConfidential ? DIGEST_CONFIDENTIAL_TEXT : [oneLine(job.title, MAX_TITLE_CHARS), `${DIGEST_WHEN[job.reason]} ${formatThaiDateTime(job.at)}`].filter((part) => part !== undefined).join(' · '),
+        link: requestLink(webBaseUrl, job.requestId),
+      }),
+    ),
+    ...(jobs.length > MAX_DIGEST_JOBS ? [`และอีก ${jobs.length - MAX_DIGEST_JOBS} งาน`] : []),
+  ]);
+  return {
+    number: `สรุปงาน ${formatThaiDate(businessDate)}`,
+    headline: groups.map(({ key, jobs }) => `${DIGEST_GROUP_NAMES[key]} ${jobs.length}`).join(' · '),
+    lines,
+    link: `${webBaseUrl.replace(/\/+$/, '')}/`,
+    linkLabel: HOME_LABEL,
+  };
+}
+
+export function composeNotice(content: NoticeContent | DigestNotice, webBaseUrl: string): ComposedNotice {
+  if ('digest' in content) return composeDigest(content.digest, webBaseUrl);
   const notice = content.confidential ? withoutPrivateParts(content) : content;
   const headline = headlineOf(notice);
   if (headline === undefined) throw new RangeError(`no template for event kind ${JSON.stringify(notice.eventKind)}`);
@@ -161,6 +238,7 @@ export function composeNotice(content: NoticeContent, webBaseUrl: string): Compo
     headline,
     lines: [...(title === undefined ? [] : [title]), ...linesOf(notice)],
     link: requestLink(webBaseUrl, notice.requestId),
+    linkLabel: LINK_LABEL,
   };
 }
 
@@ -169,12 +247,13 @@ function escapeSlack(text: string): string {
   return text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 }
 
-/** Slack mrkdwn: `*number* headline`, the lines, `<link|เปิดงาน>`. */
+/** Slack mrkdwn: `*number* headline`, the lines (a request among several: `• <link|number> text`), `<link|เปิดงาน>`. */
 export function slackText(notice: ComposedNotice): string {
-  return [`*${escapeSlack(notice.number)}* ${escapeSlack(notice.headline)}`, ...notice.lines.map(escapeSlack), `<${notice.link}|${LINK_LABEL}>`].join('\n');
+  const lines = notice.lines.map((line) => (typeof line === 'string' ? escapeSlack(line) : `• <${line.link}|${escapeSlack(line.number)}> ${escapeSlack(line.text)}`));
+  return [`*${escapeSlack(notice.number)}* ${escapeSlack(notice.headline)}`, ...lines, `<${notice.link}|${notice.linkLabel}>`].join('\n');
 }
 
-export function renderNotice(content: NoticeContent, webBaseUrl: string): RenderedNotice {
+export function renderNotice(content: NoticeContent | DigestNotice, webBaseUrl: string): RenderedNotice {
   const notice = composeNotice(content, webBaseUrl);
   return { headline: notice.headline, link: notice.link, text: slackText(notice) };
 }

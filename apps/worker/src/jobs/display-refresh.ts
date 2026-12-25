@@ -5,12 +5,13 @@
 // minute later from where it stopped; rewriting the same names writes nothing, so a rerun is harmless.
 import { refreshRequestNames, type LifecycleDirectories } from '@gm/api/commands';
 import { transactionCompanyCalendar } from '@gm/api/directories';
+import { OPEN_STATUSES } from '@gm/domain';
 import type { Instant } from '@gm/time';
 import { JobFailed, type JobContext, type JobHandler } from '../scheduled-work';
 
 export const REFRESH_PAGE = 50;
 export const REFRESH_PAGES_PER_RUN = 4;
-const NOT_CLOSED = ['queued', 'in_progress', 'waiting', 'completed'] as const;
+const NOT_CLOSED = [...OPEN_STATUSES, 'completed'] as const;
 
 const strings = (value: unknown): readonly string[] => (Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : []);
 

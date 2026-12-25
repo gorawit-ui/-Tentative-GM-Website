@@ -1,14 +1,14 @@
-/* Shared mapping for v3, or v4 with explicit @config. Pin dependencies in Part 6. */
+/* U01: the v3 design tokens (tokens.json) as Tailwind v4 utilities through @config; from the Part 4 mapping. */
 const tokens = require('./tokens.json');
 const color = (name) => `rgb(var(--gm-${name}) / <alpha-value>)`;
 const cssVar = (name) => `var(--gm-${name})`;
 const status = Object.fromEntries(Object.keys(tokens.status_labels).map((key) => {
   const name = key.replaceAll('_', '-');
-  return [key, Object.fromEntries(['base', 'fg', 'bg'].map((part) => [part, color(`status-${name}-${part}`)]))];
+  return [key, Object.fromEntries(['base', 'fg', 'bg', 'border', 'dot'].map((part) => [part, color(`status-${name}-${part}`)]))];
 }));
 const fontSize = Object.fromEntries(Object.keys(tokens.font.sizes).map((key) => [key, [cssVar(`font-size-${key}`), {
-  lineHeight: cssVar(`line-height-${key.startsWith('h') ? 'heading' : key === 'metric' ? 'metric' : key === 'caption' ? 'label' : 'body'}`),
-  fontWeight: key.startsWith('h') || key === 'metric' ? '600' : '400'
+  lineHeight: cssVar(`line-height-${key.startsWith('h') ? 'heading' : key.startsWith('metric') ? 'metric' : key === 'caption' ? 'label' : 'body'}`),
+  fontWeight: key.startsWith('h') || key.startsWith('metric') ? '600' : '400'
 }]]));
 
 module.exports = {
@@ -29,7 +29,7 @@ module.exports = {
         progress: {track: color('progress-track')}, skeleton: {base: color('skeleton-base'), highlight: color('skeleton-highlight')}, status
       },
       fontFamily: {sans: tokens.font.family}, fontSize,
-      spacing: Object.fromEntries(Object.keys(tokens.spacing).map((k) => [k, cssVar(`space-${k}`)])),
+      spacing: Object.fromEntries(Object.keys(tokens.spacing).map((k) => [k, cssVar(`space-${k.replace('.', '-')}`)])),
       borderRadius: Object.fromEntries(Object.keys(tokens.radius).map((k) => [k, cssVar(`radius-${k}`)])),
       borderWidth: {DEFAULT: cssVar('border-width-default'), emphasis: cssVar('border-width-emphasis')},
       boxShadow: Object.fromEntries(Object.keys(tokens.shadow).map((k) => [k, cssVar(`shadow-${k}`)])),

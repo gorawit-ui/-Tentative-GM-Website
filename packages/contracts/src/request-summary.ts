@@ -119,6 +119,29 @@ export const PRIVATE_REQUEST_FIELDS = [
   'confidential_grant_ids',
   'auto_close_due_at',
   'revision',
+  // TP02/TP04: never in this summary; topic/priority reach viewers only through viewer_jobs (D-TP-44)
+  'topic',
+  'priority',
+  'held_from_status',
+  'hold_started_at',
+  'hold_interval_seq',
+  // M01: the SLA is for GM only (D-TP-35 leaves a coarse one for viewers to a later switch)
+  'sla',
+  'sla_snapshot',
+  'sla_adjustment',
+  'sla_standing',
+  'sla_breached_at',
+  'coordinate_at',
+  'stopped_intervals',
+  // M05: the technician is personal data (D-TP-51); the kind is shown to GM only
+  'repair_details',
+  'has_repair_details',
+  'repair_type_label',
+  'technician_name',
+  'technician_phone',
+  // U10 (D-TP-59): who does the work next to the main owner is the GM team's own
+  'handler_id',
+  'handler_label',
   // D-S10-1 / D-S11-1: name pairs in requests/{id}
   'created_by_display',
   'requester_display',

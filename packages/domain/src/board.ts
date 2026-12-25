@@ -21,6 +21,7 @@ export function boardSection(request: BoardFacts, now: Instant): BoardSection {
     case 'queued':
     case 'in_progress':
     case 'waiting':
+    case 'on_hold':
       return 'open';
     case 'completed':
       if (request.closedAt === undefined) return 'awaiting_confirmation';

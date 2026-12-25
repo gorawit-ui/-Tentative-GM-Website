@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
   businessDuration, effectiveWaitingEnd, mergeIntervals, slaElapsed, waitingElapsed,
-  HOUR_MS, BUSINESS_DAY_MS, type CalendarSnapshot, type SlaClock, type WaitingInterval,
+  HOUR_MS, BUSINESS_DAY_MS, type CalendarSnapshot, type HoldInterval, type SlaClock, type WaitingInterval,
 } from './index';
 
 const at = (date: string) => Date.parse(date);
@@ -137,5 +137,36 @@ describe('slaElapsed: count elapsed in the SLA unit minus the union of effective
     { now: h(10), request: clock([], { calendarSnapshot: { ...CALENDAR, timeZone: 'UTC' } }) },
   ])('rejects invalid SLA clock input %j', ({ request, now }) => {
     expect(() => slaElapsed(request, now)).toThrow(RangeError);
+  });
+});
+
+describe('slaElapsed: on_hold pauses the SLA like waiting (D-TP-17)', () => {
+  const holds = (holdIntervals: readonly HoldInterval[]) => clock([], { holdIntervals });
+  it('a released hold is subtracted in the SLA unit', () => {
+    expect(slaElapsed(holds([{ startedAt: h(2), releasedAt: h(5) }]), h(8))).toBe(5 * HOUR_MS);
+  });
+  it('an ongoing hold pauses until the evaluation time', () => {
+    expect(slaElapsed(holds([{ startedAt: h(2) }]), h(8))).toBe(2 * HOUR_MS);
+  });
+  it('hold and waiting overlapping are not subtracted twice', () => {
+    const request = clock([{ startedAt: h(1), exitedAt: h(4) }], { holdIntervals: [{ startedAt: h(3), releasedAt: h(6) }] });
+    expect(slaElapsed(request, h(10))).toBe(5 * HOUR_MS);
+  });
+  it('a hold before the clock or after the milestone stop is ignored, and is clipped at the stop', () => {
+    expect(slaElapsed(holds([{ startedAt: h(-3), releasedAt: h(-1) }, { startedAt: h(12) }]), h(10))).toBe(10 * HOUR_MS);
+    expect(slaElapsed(clock([], { stoppedAt: h(6), holdIntervals: [{ startedAt: h(4) }] }), h(20))).toBe(4 * HOUR_MS);
+  });
+  it('business_days does not count a weekend hold twice and continuous_24h counts it', () => {
+    const startedAt = at('2026-10-02T09:00:00+07:00');
+    const now = at('2026-10-05T12:00:00+07:00');
+    const holdIntervals = [{ startedAt: at('2026-10-02T12:00:00+07:00'), releasedAt: at('2026-10-05T09:00:00+07:00') }];
+    expect(slaElapsed(clock([], { startedAt, holdIntervals }), now)).toBe(6 * HOUR_MS);
+    expect(slaElapsed(clock([], { startedAt, holdIntervals, unit: 'continuous_24h' }), now)).toBe(6 * HOUR_MS);
+  });
+  it('rejects a release before its start', () => {
+    expect(() => slaElapsed(holds([{ startedAt: h(5), releasedAt: h(4) }]), h(8))).toThrow(RangeError);
+  });
+  it('no hold list behaves exactly as before', () => {
+    expect(slaElapsed(clock([{ startedAt: h(3), exitedAt: h(4) }]), h(10))).toBe(9 * HOUR_MS);
   });
 });

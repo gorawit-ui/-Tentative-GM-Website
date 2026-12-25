@@ -1,9 +1,11 @@
 // Lifecycle commands (S05): accept, complete, confirm, not resolved, auto-close, cancel, reopen
 // (F04, F06, PRD §6.5, US-08/09, C2, C5, Part 6 §6.6/§6.9). Pure: callers pass `now` and the
 // calendar snapshot; persistence, revision checks and notifications are elsewhere.
-// Waiting / follow-up / waiting-party response belong to S06; assignment and leave to S07.
+// Waiting / follow-up / waiting-party response belong to S06; first assignment and leave to S07.
+// U04 / FU-04 (D-TP-50): `assignRequest` — a GM gives an open request to a GM.
 import { autoCloseDue, type CalendarSnapshot, type Instant } from '@gm/time';
 import {
+  OPEN_STATUSES,
   reject,
   requireGmActor,
   requireReason,
@@ -11,10 +13,12 @@ import {
   requireWritable,
   type RequestStatus,
 } from './command-guards';
+import { isOnLeave } from './presence';
 import type { Actor } from './request-creation';
+import type { GmMember } from './routing';
 import { endWaitingInterval, type EndedWaitingInterval } from './waiting';
 
-export { LifecycleRejected, REQUEST_STATUSES, type RequestStatus } from './command-guards';
+export { LifecycleRejected, OPEN_STATUSES, REQUEST_STATUSES, isOpenStatus, type OpenStatus, type RequestStatus } from './command-guards';
 
 /** How a completed request was closed; history keeps them apart (F06). */
 export type ClosureKind = 'requester_confirmed' | 'auto_closed' | 'gm_closed';
@@ -24,7 +28,10 @@ export interface LifecycleState {
   readonly status: RequestStatus;
   /** Present only for a real requester account; decides whether completion needs confirmation (F06). */
   readonly requesterId?: string;
+  /** The GM responsible (“เจ้าของหลัก”). */
   readonly assigneeId?: string;
+  /** U10 (D-TP-52): the GM it was handed to (“ผู้รับงานต่อ”) — never without a main owner, never the same person. */
+  readonly handlerId?: string;
   /** GM progress clock used for stale (Part 6 §6.4.1). */
   readonly lastUpdatedAt: Instant;
   /** Completion round (`completion_cycle_id`); 0 before the first completion, never reset. */
@@ -36,17 +43,40 @@ export interface LifecycleState {
   readonly closedAt?: Instant;
   readonly closureKind?: ClosureKind;
   readonly cancelledAt?: Instant;
+  /** D-TP-8: present only while `on_hold` — the status a release returns to. */
+  readonly heldFromStatus?: HeldFromStatus;
+  /** D-TP-17: start of the open hold (pauses the SLA); present only while `on_hold`. */
+  readonly holdStartedAt?: Instant;
+  /** M01: when a technician was arranged (“ประสานช่างแล้ว”); once per request, kept through reopening. */
+  readonly coordinatedAt?: Instant;
+}
+
+/** Statuses a hold can start from (D-TP-8; not from waiting — Q-TP-5). */
+export type HeldFromStatus = 'queued' | 'in_progress';
+/** A finished hold, for the SLA pause (`@gm/time` HoldInterval) and history. */
+export interface EndedHoldInterval {
+  readonly startedAt: Instant;
+  readonly releasedAt: Instant;
 }
 
 export type LifecycleEventKind =
   | 'accepted'
+  /** D-TP-50: a GM made someone (or themself) responsible; the status does not change. */
+  | 'assigned'
+  /** U10 (D-TP-59): “จ่ายงาน” — a second GM was added, changed or taken out; GM only, the status does not change. */
+  | 'delegated'
   | 'completed'
   | 'closed'
   | 'not_resolved'
   | 'cancelled'
   | 'reopened'
   /** D-A10-2: the assignee's account was switched off; the request waits for any GM again. */
-  | 'unassigned';
+  | 'unassigned'
+  /** D-TP-8: GM put the request on hold / released it. */
+  | 'held'
+  | 'hold_released'
+  /** M01 (PRD US-06): a technician was arranged; the status does not change. */
+  | 'coordinated';
 
 /** History entry produced by a command (the caller persists it). */
 export interface LifecycleEvent {
@@ -58,10 +88,21 @@ export interface LifecycleEvent {
   readonly closureKind?: ClosureKind;
   readonly reason?: string;
   readonly resolutionSummary?: string;
-  /** Accept that took the request over from another GM (D-S05-5). */
+  /** D-TP-50: who is responsible after `assigned`. */
+  readonly assigneeId?: string;
+  /** Who had the request before: a take-over (D-S05-5), `assigned` or `unassigned`. */
   readonly previousAssigneeId?: string;
+  /** U10: the second person after `delegated` (none = taken out), and who was before. */
+  readonly handlerId?: string;
+  readonly previousHandlerId?: string;
   /** Cancel from waiting closes the open waiting interval (S06). */
   readonly endedWaitingInterval?: EndedWaitingInterval;
+  /** D-TP-8: where a hold started from. */
+  readonly heldFromStatus?: HeldFromStatus;
+  /** D-TP-17: release or cancel ends the open hold. */
+  readonly endedHoldInterval?: EndedHoldInterval;
+  /** M01: who was arranged and what was agreed (GM only). */
+  readonly note?: string;
 }
 
 /** Commands return the whole request with only lifecycle fields changed, so history-adjacent
@@ -72,7 +113,6 @@ export interface LifecycleResult<S extends LifecycleState = LifecycleState> {
 }
 
 export type AutoCloseSkipReason =
-  | 'read_only_source'
   | 'not_completed'
   | 'already_closed'
   | 'stale_completion_cycle'
@@ -125,25 +165,40 @@ function requireOpenConfirmation(state: LifecycleState, actor: Actor, completion
   }
 }
 
+/** U10: the GMs who have a request — the main owner, then the second person. */
+export function ownerIds(request: { readonly assigneeId?: string | undefined; readonly handlerId?: string | undefined }): readonly string[] {
+  return [request.assigneeId, request.handlerId].filter((id) => id !== undefined);
+}
+
 /** D-A10-2: statuses whose assignee is still working on the request (completed waits for the requester). */
-const RELEASED_STATUSES: readonly RequestStatus[] = ['queued', 'in_progress', 'waiting'];
+const RELEASED_STATUSES: readonly RequestStatus[] = OPEN_STATUSES;
 
 /**
  * D-A10-2: the Admin switched off `personId`, a GM still assigned to this request — it becomes
  * “ยังไม่มอบหมาย”: no assignee; in progress goes back to queued; waiting keeps waiting on the same
- * party (the interval is not touched). Not GM progress, so the stale clock does not move. Nothing to do
- * (undefined) when the request is someone else's, already unassigned, past the work, or from Trello —
+ * party (the interval is not touched); on hold stays on hold but will be released to queued. Not GM progress, so the stale clock does not move. Nothing to do
+ * (undefined) when the request is someone else's, already unassigned or past the work (Trello cards
+ * included, D-TP-2) —
  * so running it again is harmless.
+ * U10 (D-TP-59): with a second person, they become the main owner and the work goes on as it was; a
+ * second person switched off is only taken out.
  */
 export function releaseAssignment<S extends LifecycleState>(
   state: S,
-  command: { readonly personId: string; readonly now: Instant },
+  command: { readonly personId: string; readonly now: Instant; /** Why, when it is not the Admin who switched them off. */ readonly reason?: string | undefined },
 ): LifecycleResult<S> | undefined {
-  if (state.source !== 'web' || state.assigneeId !== command.personId || !RELEASED_STATUSES.includes(state.status)) return undefined;
-  const { assigneeId: previousAssigneeId, ...rest } = state;
+  if (!ownerIds(state).includes(command.personId) || !RELEASED_STATUSES.includes(state.status)) return undefined;
+  const { assigneeId: previousAssigneeId, handlerId, ...rest } = state;
+  const event = { at: command.now, actorId: 'system', reason: command.reason ?? 'ASSIGNEE_INACTIVE' };
+  if (handlerId === command.personId) return { state: { ...rest, assigneeId: previousAssigneeId } as S, event: { kind: 'delegated', ...event, previousHandlerId: handlerId } };
+  if (handlerId !== undefined) return { state: { ...rest, assigneeId: handlerId } as S, event: { kind: 'assigned', ...event, assigneeId: handlerId, previousAssigneeId: command.personId } };
   return {
-    state: { ...rest, status: state.status === 'in_progress' ? 'queued' : state.status } as S,
-    event: { kind: 'unassigned', at: command.now, actorId: 'system', previousAssigneeId, reason: 'ASSIGNEE_INACTIVE' },
+    state: {
+      ...rest,
+      status: state.status === 'in_progress' ? 'queued' : state.status,
+      ...(state.heldFromStatus === undefined ? {} : { heldFromStatus: 'queued' }),
+    } as S,
+    event: { kind: 'unassigned', ...event, previousAssigneeId: command.personId },
   };
 }
 
@@ -158,19 +213,108 @@ export function acceptRequest<S extends LifecycleState>(
   requireGmActor(command.actor);
   requireStatus(state, ['queued'], 'accept');
   const previousAssigneeId = state.assigneeId;
-  const takesOver = previousAssigneeId !== undefined && previousAssigneeId !== command.actor.personId;
+  const { personId } = command.actor;
+  // U10: the second person accepts for both; the main owner stays.
+  const takesOver = previousAssigneeId !== undefined && !ownerIds(state).includes(personId);
   if (takesOver && command.takeOver !== true) {
     reject('TAKEOVER_CONFIRMATION_REQUIRED', 'The request is assigned to another GM; confirm the take-over explicitly');
   }
   return {
-    state: { ...state, status: 'in_progress', assigneeId: command.actor.personId, lastUpdatedAt: command.now },
+    state: { ...state, status: 'in_progress', assigneeId: state.handlerId === personId ? previousAssigneeId : personId, lastUpdatedAt: command.now },
     event: {
       kind: 'accepted',
       at: command.now,
-      actorId: command.actor.personId,
+      actorId: personId,
       ...(takesOver ? { previousAssigneeId } : {}),
     },
   };
+}
+
+/**
+ * D-TP-50 (FU-04, Part 6 §6.6 `assign`): one active GM becomes responsible for an open request. The
+ * status stays (a queued one still waits for them to accept it), and nothing else of the request
+ * changes. Someone on leave now may be chosen; the result says so for the screen to show (A3) — not
+ * for a GM taking it themself (D-S07-4). A GM action, so `last_updated_at` moves (D-S05-3).
+ * U10 (“โอนงาน”): only the main owner changes; when the second person gets it, one person has it again.
+ */
+export function assignRequest<S extends LifecycleState>(
+  state: S,
+  command: ActorCommand & {
+    /** The chosen person among the GMs, as the server reads them now; `undefined` = not a GM. */
+    readonly assignee: GmMember | undefined;
+  },
+): LifecycleResult<S> & { readonly assigneeOnLeave: boolean } {
+  const { actor, now, assignee } = command;
+  requireWritable(state);
+  requireGmActor(actor);
+  requireStatus(state, OPEN_STATUSES, 'assign');
+  if (assignee === undefined || !assignee.active) reject('ASSIGNEE_NOT_AVAILABLE', 'Only an active GM can be responsible for a request');
+  const previousAssigneeId = state.assigneeId;
+  if (previousAssigneeId === assignee.personId) reject('ALREADY_ASSIGNED', 'This GM is already responsible for the request');
+  const { handlerId, ...rest } = state;
+  return {
+    state: { ...rest, ...(handlerId === undefined || handlerId === assignee.personId ? {} : { handlerId }), assigneeId: assignee.personId, lastUpdatedAt: now } as S,
+    event: {
+      kind: 'assigned',
+      at: now,
+      actorId: actor.personId,
+      assigneeId: assignee.personId,
+      ...(previousAssigneeId === undefined ? {} : { previousAssigneeId }),
+    },
+    assigneeOnLeave: assignee.personId !== actor.personId && isOnLeave(assignee.profile, now),
+  };
+}
+
+/**
+ * U10 (D-TP-52/54, “จ่ายงาน”): the main owner stays and one more active GM does the work; without
+ * `handlerId` the second person is taken out. Nothing else changes, not even the SLA. The same rules as
+ * `assignRequest` for who may be chosen and for leave.
+ */
+export function delegateRequest<S extends LifecycleState>(
+  state: S,
+  command: ActorCommand & {
+    readonly handlerId: string | undefined;
+    /** That person among the GMs, as the server reads them now; `undefined` = not a GM. */
+    readonly handler: GmMember | undefined;
+  },
+): LifecycleResult<S> & { readonly handlerOnLeave: boolean } {
+  const { actor, now, handlerId, handler } = command;
+  requireWritable(state);
+  requireGmActor(actor);
+  requireStatus(state, OPEN_STATUSES, 'delegate');
+  if (state.assigneeId === undefined) reject('NO_MAIN_OWNER', 'Choose who is responsible before handing the request on');
+  const { handlerId: previousHandlerId, ...rest } = state;
+  if (handlerId === undefined && previousHandlerId === undefined) reject('NOT_DELEGATED', 'Nobody else has this request');
+  if (handlerId !== undefined) {
+    if (handler === undefined || !handler.active) reject('ASSIGNEE_NOT_AVAILABLE', 'Only an active GM can be given a request');
+    if (ownerIds(state).includes(handlerId)) reject('ALREADY_ASSIGNED', 'This GM already has the request');
+  }
+  return {
+    state: { ...rest, ...(handlerId === undefined ? {} : { handlerId }), lastUpdatedAt: now } as S,
+    event: {
+      kind: 'delegated',
+      at: now,
+      actorId: actor.personId,
+      ...(handlerId === undefined ? {} : { handlerId }),
+      ...(previousHandlerId === undefined ? {} : { previousHandlerId }),
+    },
+    handlerOnLeave: handlerId !== undefined && handlerId !== actor.personId && isOnLeave(handler?.profile, now),
+  };
+}
+
+/**
+ * M01 (PRD US-06, Part 6 §6.6 `coordinateTechnician`): the GM arranged a technician. Accepting is not that,
+ * so it is recorded on its own, once, with who or what was agreed. GM progress (PRD §6.4).
+ */
+export function coordinateRequest<S extends LifecycleState>(state: S, command: ActorCommand & { readonly note: string }): LifecycleResult<S> {
+  const { actor, now } = command;
+  requireWritable(state);
+  requireGmActor(actor);
+  requireStatus(state, ['in_progress', 'waiting', 'on_hold'], 'coordinate');
+  if (state.coordinatedAt !== undefined) reject('ALREADY_COORDINATED', 'A technician was already recorded for this request');
+  const note = command.note.trim();
+  if (note === '') reject('NOTE_REQUIRED', 'Say who was arranged or what was agreed');
+  return { state: { ...state, coordinatedAt: now, lastUpdatedAt: now }, event: { kind: 'coordinated', at: now, actorId: actor.personId, note } };
 }
 
 /**
@@ -264,7 +408,6 @@ export function autoCloseRequest<S extends LifecycleState>(
   command: { readonly now: Instant; readonly completionCycleId: number },
 ): AutoCloseResult<S> {
   const skip = (skipReason: AutoCloseSkipReason): AutoCloseResult<S> => ({ applied: false, state, skipReason });
-  if (state.source === 'trello') return skip('read_only_source');
   if (state.status !== 'completed') return skip('not_completed');
   if (state.closedAt !== undefined) return skip('already_closed');
   if (command.completionCycleId !== state.completionCycleId) return skip('stale_completion_cycle');
@@ -288,18 +431,21 @@ export function cancelRequest<S extends LifecycleState>(
 ): LifecycleResult<S> {
   requireWritable(state);
   requireGmActor(command.actor);
-  requireStatus(state, ['queued', 'in_progress', 'waiting'], 'cancel');
+  requireStatus(state, ['queued', 'in_progress', 'waiting', 'on_hold'], 'cancel');
   const reason = requireReason(command.reason);
   // S06: cancelling while waiting ends the open waiting interval; history keeps it.
   const { state: ended, endedInterval } = endWaitingInterval(state, command.now);
+  // D-TP-17: cancelling while on hold ends the open hold the same way.
+  const { state: unheld, endedHoldInterval } = endHold(ended, command.now);
   return {
-    state: { ...ended, status: 'cancelled', cancelledAt: command.now, lastUpdatedAt: command.now },
+    state: { ...unheld, status: 'cancelled', cancelledAt: command.now, lastUpdatedAt: command.now },
     event: {
       kind: 'cancelled',
       at: command.now,
       actorId: command.actor.personId,
       reason,
       ...(endedInterval === undefined ? {} : { endedWaitingInterval: endedInterval }),
+      ...(endedHoldInterval === undefined ? {} : { endedHoldInterval }),
     },
   };
 }
@@ -319,5 +465,56 @@ export function reopenRequest<S extends LifecycleState>(
   return {
     state: { ...reopened, status: 'in_progress' },
     event: { ...event, completionCycleId: state.completionCycleId },
+  };
+}
+
+/** Drops the hold fields and reports the ended interval (nothing when the request is not on hold). */
+export function endHold<S extends LifecycleState>(state: S, now: Instant): { readonly state: S; readonly endedHoldInterval?: EndedHoldInterval } {
+  if (state.holdStartedAt === undefined) return { state };
+  const { heldFromStatus: _from, holdStartedAt, ...rest } = state;
+  return { state: rest as S, endedHoldInterval: { startedAt: holdStartedAt, releasedAt: now } };
+}
+
+/**
+ * D-TP-8: GM puts a queued or in-progress request on hold (Trello label `Hold`). Not from `waiting`
+ * (a party is already waited on — Q-TP-5) nor after the work. A GM action, so `last_updated_at` moves
+ * (D-S05-3); the stale clock keeps running while held (D-TP-17), only the SLA pauses.
+ */
+export function holdRequest<S extends LifecycleState>(
+  state: S,
+  command: ActorCommand & { readonly reason?: string | undefined },
+): LifecycleResult<S> {
+  requireWritable(state);
+  requireGmActor(command.actor);
+  requireStatus(state, ['queued', 'in_progress'], 'hold');
+  const heldFromStatus: HeldFromStatus = state.status === 'queued' ? 'queued' : 'in_progress';
+  const reason = command.reason?.trim();
+  return {
+    state: { ...state, status: 'on_hold', heldFromStatus, holdStartedAt: command.now, lastUpdatedAt: command.now },
+    event: {
+      kind: 'held',
+      at: command.now,
+      actorId: command.actor.personId,
+      heldFromStatus,
+      ...(reason === undefined || reason === '' ? {} : { reason }),
+    },
+  };
+}
+
+/** D-TP-8: release the hold — back to where it came from (queued when nobody is assigned any more). */
+export function releaseHold<S extends LifecycleState>(state: S, command: ActorCommand): LifecycleResult<S> {
+  requireWritable(state);
+  requireGmActor(command.actor);
+  requireStatus(state, ['on_hold'], 'release hold');
+  const back: HeldFromStatus = state.heldFromStatus === 'in_progress' && state.assigneeId !== undefined ? 'in_progress' : 'queued';
+  const { state: unheld, endedHoldInterval } = endHold(state, command.now);
+  return {
+    state: { ...unheld, status: back, lastUpdatedAt: command.now },
+    event: {
+      kind: 'hold_released',
+      at: command.now,
+      actorId: command.actor.personId,
+      ...(endedHoldInterval === undefined ? {} : { endedHoldInterval }),
+    },
   };
 }

@@ -4,7 +4,7 @@
 // so the next read is refused. Recipients of an open waiting interval are not touched (FU-03): the
 // access check in respondWaitingParty refuses a removed person instead. Pure: the caller persists.
 import type { Instant } from '@gm/time';
-import { LifecycleRejected } from './command-guards';
+import { LifecycleRejected, requireWritable } from './command-guards';
 import { isGm, type Actor } from './request-creation';
 
 export interface RelatedPeopleState {
@@ -47,7 +47,7 @@ function reject(code: string, message: string): never {
 }
 
 function guard(state: RelatedPeopleState, actor: Actor): void {
-  if (state.source === 'trello') reject('READ_ONLY_SOURCE', 'Trello cards are read-only on the web');
+  requireWritable(state);
   if (!isGm(actor)) reject('GM_ONLY', 'Only GM can change who is related to a request');
 }
 

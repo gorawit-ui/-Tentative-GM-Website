@@ -22,6 +22,18 @@ W0 ตาม [WEEK-0](WEEK-0.md) มาก่อน `S00`; ระหว่าง
 | S11 | S10 | BL: **Rules + Emulator private/children** tests-first | `requester`/related only private; watcher/team-label alone deny; revoke fail next read; direct history/comments unauthorized deny |
 | S12 | S11 | BL: **API/Storage authorization emulator** + rules gate | Admin SDK endpoints ตรวจ ACL เอง; upload/finalize/signed URL foreign path deny; dev secrets/logs/private payload ไม่รั่ว; S10–12 green ก่อน UI |
 
+## Trello Pivot — ขั้น 2.2 (domain/Rules/ACL) — ทำก่อนงานที่เหลือของด่าน A
+
+| ID | Depends | งาน | Acceptance test เฉพาะงาน |
+|---|---|---|---|
+| TP01 ✓ | — | `packages/time` hold พัก SLA; `packages/domain` สถานะ `on_hold` + `holdRequest`/`releaseHold` + `OPEN_STATUSES`, Trello เขียนได้ (D-TP-37), ชุด label 42 ตัว + `classifyCardLabels`, `publicDisclosure` (D-TP-35) | unit test-first ([บันทึก](sessions/TP01.md)); ทุกรายการเปิดใน api/worker/contracts ใช้ `OPEN_STATUSES` |
+| TP02 ✓ | TP01 | contracts + API: ฟิลด์ `topic`, `priority`, `held_from_status`, `hold_started_at`, ช่วง hold (เหมือน waiting intervals), คำสั่ง hold/release + history/outbox, projection GM มี priority/topic | revision/idempotent; hold interval ปิดตอน release/cancel; SLA ใช้ hold; ACL เดิมไม่เปลี่ยน ([บันทึก](sessions/TP02.md)) |
+| TP03 ✓ | TP01 | feature flag ปิดฟอร์มแจ้งซ่อม/QR/บริเวณ/คำขอของฉัน (D-TP-18) ค่าเริ่มต้นปิด | flag ปิด: route ไม่แสดงและ API ปฏิเสธ; flag เปิด: e2e เดิม (รวม FAC17) ผ่าน ([บันทึก](sessions/TP03.md)) |
+| TP04 ✓ | TP02 | viewer projection แยก (D-TP-35) + Rules/API deny | viewer ไม่ได้ชื่องาน count_only / ไม่เห็น HR & Payroll และงานลับแม้ในจำนวน; ขอ ID ตรงถูกปฏิเสธ ([บันทึก](sessions/TP04.md), D-TP-44) |
+| TP05 ✓ | TP02 | ทะเบียนบอร์ด/label ID/member (Admin) + Member บนการ์ดลับ = รอยืนยัน (D-TP-29) | label ID map ต่อบอร์ด; member ใหม่บนงานลับไม่ได้สิทธิ์จน GM ยืนยัน ([บันทึก](sessions/TP05.md), D-TP-45) |
+
+> **ลำดับงานถัดไป:** [build plan 2.3](spec/Trello-Build-Plan-2.3.md) (ยืนยันแล้ว `D-TP-46`; U01–U04, การ์ดงาน Round 2 `D-TP-49`, M01, M02, M03, M05, U10, M06, U05, U06, U09, Y01, Y02, Y03, Y04, U07, U08, M04 และ G01 เสร็จ; ถัดไป G02 — [งานโค้ดเตรียมขึ้น dev](sessions/G02-prep.md) และ[สำรอง/กู้คืน](sessions/FU89.md) ([กับการ์ด Trello](sessions/FU92.md)) เสร็จแล้ว รอคำตอบพี่ทิมและอนุมัติ deploy dev (Y05 เมื่อเงื่อนไขครบ)) — แทนลำดับ A15–A27, ด่าน B และ T01–T03 แถวเดิมด้านล่างยังไม่ลบ
+
 ## ด่าน A — W3–W5, candidate W6 / buffer W7
 
 > **Trello Pivot ธ.ค. 2569** ([Trello-Pivot-2026-12](spec/Trello-Pivot-2026-12.md), `D-TP-1`–`D-TP-15`): การ์ด Trello เป็นต้นทางของทุกงาน ผู้ใช้เฉพาะทีม GM คนนอกดูอย่างเดียว — task ที่ติด **(หยุดไว้: Trello Pivot …)** ห้ามเริ่มจนกว่าคำถามที่ระบุจะตอบ; build plan ใหม่แทน A15–A27 และด่าน B (brief ขั้น 2.3) ทำหลังตอบ D1–D13 / Q-TP ที่เกี่ยวข้อง ยังไม่ลบ task เดิม
@@ -89,7 +101,7 @@ W0 ตาม [WEEK-0](WEEK-0.md) มาก่อน `S00`; ระหว่าง
 | B27 | S10,B14 | BL: **Rules/ACL งานตามรอบ, บริษัท, ช่าง, วันลา, ผังสถานที่** tests-first (SC-4) | ACL matrix fixture + Rules + emulator ทุก role: ต่ออายุ/ภาระประจำ GM เท่านั้น; PM อ่านได้ทุกคนที่ active (projection อ่านอย่างเดียว ไม่มีช่าง/ข้อมูลภายใน), เขียนเฉพาะ GM; ช่าง/วันลา/ผังสถานที่ GM เท่านั้น; client เขียนตรงไม่ได้; ขอบเขตงานบนบอร์ดตาม Q-SC-14 |
 | B28 | B27,A11 | BL: รายการบริษัท (Admin ตั้งค่า) + หน้าแผน PM อ่านอย่างเดียวสำหรับทุกคน (SC-1, SC-4) | เพิ่ม/เปลี่ยนชื่อ/ปิดบริษัท (ปิดแล้วรายการเดิมยังชื่อเดิม); พนักงานทั่วไปเห็นแผน PM (ชื่อ สถานที่ บริเวณ รอบถัดไป) ไม่เห็นปุ่มแก้ ไม่เห็นช่าง; 4 ขนาดจอไม่มี horizontal scroll |
 | B29 | A23,S07,B27 | BL: **วันลาเป็นช่วงวันที่** (SC-6) | GM เพิ่ม/แก้/ลบช่วงลาให้ตัวเองและเพื่อน GM; ไม่มีช่องเหตุผล; วันในช่วงลา `presence_status` เป็น “ลา” อัตโนมัติ (รวมวันสุดท้าย, Asia/Bangkok) และกติกาส่งงาน A3 เห็นว่าลา; หลังช่วงกลับ “ไม่ระบุ”; ไม่ทับค่าที่ GM ตั้งเองนอกช่วง; คนที่ไม่ใช่ GM อ่านไม่ได้ (Q-SC-15) |
-| B30 | B27,A20 | BL: **รายชื่อช่าง** + เลือกช่างตอน “รอผู้รับเหมา” + ช่างประจำ PM (SC-7) | ฟอร์ม/รายการช่าง (ชื่อร้าน หมวด ที่อยู่ โทร LINE FB ผู้ติดต่อ Link หมายเหตุ); “รอผู้รับเหมา” เลือกจากรายชื่อหรือพิมพ์เอง; สรุปสาธารณะยัง “ผู้รับเหมา” (D-S09-1) ไม่มีชื่อร้าน/เบอร์; ช่างที่ปิดไม่โผล่ในตัวเลือกใหม่ |
+| B30 (ทำแล้วใน M06 ยกเว้นช่างประจำ PM และเลือกช่างตอน “รอผู้รับเหมา”) | B27,A20 | BL: **รายชื่อช่าง** + เลือกช่างตอน “รอผู้รับเหมา” + ช่างประจำ PM (SC-7) | ฟอร์ม/รายการช่าง (ชื่อร้าน หมวด ที่อยู่ โทร LINE FB ผู้ติดต่อ Link หมายเหตุ); “รอผู้รับเหมา” เลือกจากรายชื่อหรือพิมพ์เอง; สรุปสาธารณะยัง “ผู้รับเหมา” (D-S09-1) ไม่มีชื่อร้าน/เบอร์; ช่างที่ปิดไม่โผล่ในตัวเลือกใหม่ |
 | B31 | B14,B20 | BL: CSV parser ภาระประจำ + PM tests-first (SC-3) | แท็บ “รายการส่ง report/ชำระ”: period ข้อความเก็บดิบ ไม่เดาวัน; แท็บ “แผนบำรุงรักษา” ตารางรายสัปดาห์ทั้งปี → เสนอความถี่ (ทุกสัปดาห์/เดือน/3 เดือน/6 เดือน/ปี/ไม่สม่ำเสมอ) และวันถัดไปจากสัปดาห์ที่มีเครื่องหมาย; ไม่สม่ำเสมอไม่เดา |
 | B32 | B31,B21 | BL+GM Admin: preview นำเข้าภาระประจำ + PM | Admin กำหนดวัน/ช่วงวันของแต่ละ period เอง; PM ยืนยันความถี่และวันถัดไปทีละรายการ (แก้ได้ก่อนยืนยัน); ไม่บันทึกก่อนยืนยัน; จับคู่สถานที่/บริเวณ/ช่าง |
 | B33 | A23,A19,B16,B27 | BL: **หน้าแรก GM desktop: กล่องสรุป + feed + `planned_date`** (SC-5) | `gm_task` มี `planned_date` ไม่บังคับ (contract + ฟอร์มสร้าง/แก้); กล่อง 5 กล่อง ตัวเลขตรงกับแหล่ง (แจ้งซ่อมค้าง, รอผู้อื่น, ต่ออายุใกล้ถึง/เลยกำหนด, PM สัปดาห์นี้/เลยกำหนด, ไม่ขยับ/เกินเวลา); เลยกำหนดเป็นสีแดง (SC-2); feed ความเคลื่อนไหวล่าสุด bounded + แบ่งหน้า ไม่เปิดข้อมูลลับเกินสิทธิ์; 1366/1440 ครบในจอแรก มือถือตาม Q-SC-16 |

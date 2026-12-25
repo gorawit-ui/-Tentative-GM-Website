@@ -8,6 +8,7 @@ import {
   INTERNAL_WORK_LABEL,
   LifecycleRejected,
   NO_CURRENT_WORK_LABEL,
+  clearFocus,
   currentWork,
   releaseFocusIfNotInProgress,
   setFocus,
@@ -86,13 +87,8 @@ describe('setFocus — “กำลังทำตอนนี้” (C7, US-21)
     expect(Object.keys(result).sort()).toEqual(['event', 'profile']);
   });
 
-  it('a Trello card cannot be pinned in Phase 1: it is read-only (D-S07-7)', () => {
-    expect(
-      rejectionCode(() => setFocus(gm, { actor: GM, now: NOW, request: request('trello-1', { source: 'trello' }) })),
-    ).toBe('READ_ONLY_SOURCE');
-    expect(
-      rejectionCode(() => setFocus(gm, { actor: GM_ADMIN, now: NOW, request: request('trello-1', { source: 'trello' }) })),
-    ).toBe('READ_ONLY_SOURCE');
+  it('D-TP-2: a Trello card can be pinned like any request (replaces D-S07-7)', () => {
+    expect(() => setFocus(gm, { actor: GM, now: NOW, request: request('trello-1', { source: 'trello' }) })).not.toThrow();
   });
 
   it('two GMs may pin the same request (F07)', () => {
@@ -108,6 +104,18 @@ describe('setFocus — “กำลังทำตอนนี้” (C7, US-21)
     expect(rejectionCode(() => setFocus(gm, { actor: EMPLOYEE, now: NOW, request: request('req-1') }))).toBe(
       'PROFILE_OWNER_ONLY',
     );
+  });
+});
+
+describe('clearFocus (U08)', () => {
+  it('the owner takes the pin off; presence stays; nothing pinned = nothing changes', () => {
+    const { profile, event } = clearFocus({ ...gm, focusRequestId: 'req-1' }, { actor: GM, now: NOW });
+    expect(profile).toEqual(gm);
+    expect(event).toEqual({ kind: 'focus_released', at: NOW, personId: GM.personId, requestId: 'req-1' });
+    expect(clearFocus(gm, { actor: GM, now: NOW })).toEqual({ profile: gm });
+  });
+  it('not another GM’s', () => {
+    expect(rejectionCode(() => clearFocus({ ...gm, focusRequestId: 'req-1' }, { actor: GM_2, now: NOW }))).toBe('PROFILE_OWNER_ONLY');
   });
 });
 

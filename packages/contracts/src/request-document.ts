@@ -5,15 +5,20 @@
 // `requests/{id}` (`RequestDocument`) leaves out the watcher list and the confidential note, which live
 // in `gm_request_details/{id}` (`GmRequestDetailDocument`, GM only).
 import type { CalendarSnapshotDocument } from './calendar';
+import type { RepairDetailsDocument } from './repair-details';
+import type { SlaAdjustmentDocument, SlaSnapshotDocument, SlaStandingDocument, StoppedIntervalDocument } from './sla';
 import type {
   RequesterNoticeReason,
   RequesterNoticeState,
   ClosureKind,
   GmCategory,
+  HeldFromStatus,
+  Priority,
   RequestOrigin,
   RequestStatus,
   RequestType,
   SensitivityReason,
+  TopicCode,
 } from '@gm/domain';
 
 export interface RequestRecord {
@@ -29,12 +34,18 @@ export interface RequestRecord {
   readonly summary_title: string;
   readonly description?: string;
   readonly category: GmCategory;
+  /** TP02 (D-TP-10): master topic of the category; absent = none chosen. */
+  readonly topic?: TopicCode;
+  /** TP02 (D-TP-7): absent = P4 “7 days”. */
+  readonly priority?: Priority;
   readonly location_id?: string;
   readonly area_id?: string;
   readonly symptom_key?: string;
   readonly attachment_ids?: readonly string[];
   /** Absent = “ยังไม่มอบหมาย”. */
   readonly assignee_id?: string;
+  /** U10 (D-TP-59): the second GM (“ผู้รับงานต่อ”), GM only; only with an `assignee_id`. */
+  readonly handler_id?: string;
   readonly is_confidential: boolean;
   readonly sensitivity_reason?: SensitivityReason;
   readonly sensitivity_note?: string;
@@ -65,6 +76,12 @@ export interface RequestRecord {
   readonly waiting_since?: number;
   readonly waiting_party_responded?: boolean;
   readonly responded_at?: number;
+  /** TP02 (D-TP-38): where the request was when held; only while `status` is `on_hold`. */
+  readonly held_from_status?: HeldFromStatus;
+  /** TP02: start of the current hold; only while `status` is `on_hold`. */
+  readonly hold_started_at?: number;
+  /** TP02: hold intervals ever opened (`hold_intervals/h{n}`, the current one is this number); absent = 0. */
+  readonly hold_interval_seq?: number;
   /** A04: waiting intervals ever opened on the request (the next one is + 1); absent = 0. */
   readonly waiting_interval_seq?: number;
   /** A04: business-date bucket of the last reminder (1 per business day per request, C3 / Part 6 §6.14). */
@@ -75,6 +92,17 @@ export interface RequestRecord {
   readonly requester_notified_seq?: number;
   /** D-A13-2: GM-only steps (a watcher’s note) for “มีอัปเดตใหม่” on the GM side; absent = none yet. */
   readonly gm_activity_seq?: number;
+  // M01: the SLA (GM only, ./sla.ts); all absent = “ยังไม่กำหนด SLA”.
+  readonly sla_snapshot?: SlaSnapshotDocument;
+  readonly sla_adjustment?: SlaAdjustmentDocument;
+  readonly sla_standing?: SlaStandingDocument;
+  /** The moment the target was passed; never cleared (PRD §6.5). */
+  readonly sla_breached_at?: number;
+  /** “ประสานช่างแล้ว” (Part 6 §6.4.1). */
+  readonly coordinate_at?: number;
+  readonly stopped_intervals?: readonly StoppedIntervalDocument[];
+  /** M05: of a repair job; the technician's name and phone are GM only (D-TP-51). */
+  readonly repair_details?: RepairDetailsDocument;
 }
 
 /** A06: the GM-only badge as stored (snake_case of `RequesterNoticeIssue`). */
@@ -86,21 +114,28 @@ export interface RequesterNotNotifiedDocument {
 }
 
 /** Fields kept out of `requests/{id}` (readable by the requester and related persons), D-S09-5 / A06. */
-export const GM_ONLY_REQUEST_FIELDS = ['watcher_ids', 'sensitivity_note', 'requester_not_notified', 'requester_notified_seq', 'gm_activity_seq'] as const satisfies readonly (keyof RequestRecord)[];
+export const GM_ONLY_REQUEST_FIELDS = [
+  'watcher_ids',
+  'sensitivity_note',
+  'requester_not_notified',
+  'requester_notified_seq',
+  'gm_activity_seq',
+  'sla_snapshot',
+  'sla_adjustment',
+  'sla_standing',
+  'sla_breached_at',
+  'coordinate_at',
+  'stopped_intervals',
+  'repair_details',
+  'handler_id',
+] as const satisfies readonly (keyof RequestRecord)[];
 export type GmOnlyRequestField = (typeof GM_ONLY_REQUEST_FIELDS)[number];
 
 /** `requests/{id}`: the detail layer for GM, the requester and related persons. */
 export type RequestDocument = Omit<RequestRecord, GmOnlyRequestField>;
 
 /** `gm_request_details/{id}`: GM-only part of the request (D-S09-5). */
-export interface GmRequestDetailDocument {
-  readonly watcher_ids: readonly string[];
-  readonly sensitivity_note?: string;
-  readonly requester_not_notified?: RequesterNotNotifiedDocument;
-  readonly requester_notified_seq?: number;
-  /** D-A13-2: GM-only steps (a watcher’s note). */
-  readonly gm_activity_seq?: number;
-}
+export type GmRequestDetailDocument = Pick<RequestRecord, GmOnlyRequestField>;
 
 /** A06: the stored badge fields as the domain state (`requesterNoticeAfter`). */
 export function requesterNoticeStateOf(record: Pick<RequestRecord, 'requester_not_notified' | 'requester_notified_seq'>): RequesterNoticeState {
@@ -153,6 +188,8 @@ export const REQUEST_DOCUMENT_FIELDS = [
   'summary_title',
   'description',
   'category',
+  'topic',
+  'priority',
   'location_id',
   'area_id',
   'symptom_key',
@@ -182,7 +219,16 @@ export const REQUEST_DOCUMENT_FIELDS = [
   'responded_at',
   'waiting_interval_seq',
   'last_reminder_business_date',
+  'held_from_status',
+  'hold_started_at',
+  'hold_interval_seq',
 ] as const satisfies readonly (keyof RequestDocument)[];
+
+/** Known GM-only fields that have a value; anything else on a stored document is dropped. */
+function pickGmOnly(source: Partial<GmRequestDetailDocument>): GmRequestDetailDocument {
+  const picked = Object.fromEntries(GM_ONLY_REQUEST_FIELDS.filter((field) => source[field] !== undefined).map((field) => [field, source[field]]));
+  return { watcher_ids: [], ...picked };
+}
 
 /** Splits a request into its two stored documents (D-S09-5); unknown fields are dropped. */
 export function splitRequestRecord(record: RequestRecord): {
@@ -194,13 +240,7 @@ export function splitRequestRecord(record: RequestRecord): {
   ) as unknown as RequestDocument;
   return {
     request,
-    gmDetail: {
-      watcher_ids: record.watcher_ids,
-      ...(record.sensitivity_note === undefined ? {} : { sensitivity_note: record.sensitivity_note }),
-      ...(record.requester_not_notified === undefined ? {} : { requester_not_notified: record.requester_not_notified }),
-      ...(record.requester_notified_seq === undefined ? {} : { requester_notified_seq: record.requester_notified_seq }),
-      ...(record.gm_activity_seq === undefined ? {} : { gm_activity_seq: record.gm_activity_seq }),
-    },
+    gmDetail: pickGmOnly(record),
   };
 }
 
@@ -210,12 +250,5 @@ export function joinRequestRecord(request: RequestDocument, gmDetail: GmRequestD
   const known = Object.fromEntries(
     REQUEST_DOCUMENT_FIELDS.filter((field) => request[field] !== undefined).map((field) => [field, request[field]]),
   ) as unknown as RequestDocument;
-  return {
-    ...known,
-    watcher_ids: gmDetail?.watcher_ids ?? [],
-    ...(gmDetail?.sensitivity_note === undefined ? {} : { sensitivity_note: gmDetail.sensitivity_note }),
-    ...(gmDetail?.requester_not_notified === undefined ? {} : { requester_not_notified: gmDetail.requester_not_notified }),
-    ...(gmDetail?.requester_notified_seq === undefined ? {} : { requester_notified_seq: gmDetail.requester_notified_seq }),
-    ...(gmDetail?.gm_activity_seq === undefined ? {} : { gm_activity_seq: gmDetail.gm_activity_seq }),
-  };
+  return { ...known, watcher_ids: [], ...(gmDetail === undefined ? {} : pickGmOnly(gmDetail)) };
 }

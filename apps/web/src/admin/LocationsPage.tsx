@@ -6,6 +6,7 @@ import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import type { AdminAreaView, AdminLocationView, AdminPlacesView } from '@gm/contracts';
 import { Icon } from '../components/Icon';
+import { features } from '../features';
 import { adminPath, locationPath } from '../routes';
 import { adminCommand, adminErrorText, getPlaces } from './api';
 import { ActiveBadge, AdminHead, LoadFailed, Loading, SaveLine, useAdminData, useWide, type Saved } from './common';
@@ -44,6 +45,16 @@ function SeedOffer({ onDone }: { readonly onDone: () => Promise<void> }) {
   );
 }
 
+/** TP03 (D-TP-18): areas belong to the repair intake — with it off, a location has no area page. */
+function LocationName({ location }: { readonly location: AdminLocationView }) {
+  if (!features.repairIntake) return <span className="font-semibold">{location.label}</span>;
+  return (
+    <Link className="gm-text-link text-brand-fg font-semibold" to={locationPath(location.id)}>
+      {location.label}
+    </Link>
+  );
+}
+
 function LocationList({ places }: { readonly places: AdminPlacesView }) {
   const wide = useWide();
   if (wide) {
@@ -53,7 +64,7 @@ function LocationList({ places }: { readonly places: AdminPlacesView }) {
           <thead>
             <tr>
               <th scope="col">สถานที่</th>
-              <th scope="col">บริเวณ</th>
+              {features.repairIntake && <th scope="col">บริเวณ</th>}
               <th scope="col">สถานะ</th>
             </tr>
           </thead>
@@ -61,11 +72,9 @@ function LocationList({ places }: { readonly places: AdminPlacesView }) {
             {places.locations.map((location) => (
               <tr key={location.id}>
                 <td>
-                  <Link className="gm-text-link text-brand-fg font-semibold" to={locationPath(location.id)}>
-                    {location.label}
-                  </Link>
+                  <LocationName location={location} />
                 </td>
-                <td>{areaCount(location)}</td>
+                {features.repairIntake && <td>{areaCount(location)}</td>}
                 <td>
                   <ActiveBadge active={location.active} />
                 </td>
@@ -81,12 +90,10 @@ function LocationList({ places }: { readonly places: AdminPlacesView }) {
       {places.locations.map((location) => (
         <li key={location.id} className="gm-admin-card">
           <div className="gm-admin-card-head">
-            <Link className="gm-text-link text-brand-fg font-semibold" to={locationPath(location.id)}>
-              {location.label}
-            </Link>
+            <LocationName location={location} />
             <ActiveBadge active={location.active} />
           </div>
-          <p className="gm-admin-muted">{areaCount(location)}</p>
+          {features.repairIntake && <p className="gm-admin-muted">{areaCount(location)}</p>}
         </li>
       ))}
     </ul>
@@ -110,7 +117,7 @@ function AddLocation({ onDone }: { readonly onDone: () => Promise<void> }) {
             await adminCommand('add_location', { label });
             setLabel('');
             await onDone();
-            setSaved({ kind: 'done', text: 'เพิ่มสถานที่แล้ว เพิ่มบริเวณของสถานที่นี้ต่อได้เลย' });
+            setSaved({ kind: 'done', text: features.repairIntake ? 'เพิ่มสถานที่แล้ว เพิ่มบริเวณของสถานที่นี้ต่อได้เลย' : 'เพิ่มสถานที่แล้ว' });
           } catch (error) {
             setSaved({ kind: 'error', text: adminErrorText(error) });
           } finally {
@@ -135,8 +142,12 @@ export function LocationsPage() {
   const { state, reload } = useAdminData(getPlaces);
   return (
     <>
-      <AdminHead title="สถานที่และบริเวณ">
-        <p>เลือกสถานที่เพื่อเพิ่ม แก้ชื่อ หรือปิดใช้งานบริเวณ — บริเวณที่ปิดแล้วไม่ถูกลบ งานเก่ายังแสดงชื่อเดิม</p>
+      <AdminHead title={features.repairIntake ? 'สถานที่และบริเวณ' : 'สถานที่'}>
+        <p>
+          {features.repairIntake
+            ? 'เลือกสถานที่เพื่อเพิ่ม แก้ชื่อ หรือปิดใช้งานบริเวณ — บริเวณที่ปิดแล้วไม่ถูกลบ งานเก่ายังแสดงชื่อเดิม'
+            : 'สถานที่ที่ใช้กับงานของทีม GM — สถานที่ที่ปิดแล้วไม่ถูกลบ งานเก่ายังแสดงชื่อเดิม'}
+        </p>
       </AdminHead>
       {state.kind === 'loading' && <Loading what="กำลังโหลดสถานที่…" />}
       {state.kind === 'failed' && <LoadFailed onRetry={() => void reload()} />}
@@ -274,7 +285,7 @@ function AreaList({ location, areas, run }: { readonly location: AdminLocationVi
         <table className="gm-admin-table" aria-label={`บริเวณของ ${location.label}`}>
           <thead>
             <tr>
-              <th scope="col">บริเวณ</th>
+              {features.repairIntake && <th scope="col">บริเวณ</th>}
               <th scope="col">สถานะ</th>
               <th scope="col">QR</th>
               <th scope="col">

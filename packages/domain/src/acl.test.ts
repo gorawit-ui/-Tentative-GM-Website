@@ -1,4 +1,5 @@
-// S09 — read access (Part 6 §6.5, C4, U1): summaries for every active corporate account; request
+// S09 — read access (Part 6 §6.5, C4, U1): the viewer projection for every active corporate account
+// (TP04; the old public summary is GM-only, D-TP-44); request
 // detail for GM, the requester and related persons only; watchers, Viewer by role, team labels,
 // inactive and non-corporate accounts get nothing more. Person IDs are emails (D-S08-4).
 import { describe, expect, it } from 'vitest';
@@ -8,6 +9,7 @@ import {
   canReadGmProjections,
   canReadPublicSummaries,
   canReadRequestDetail,
+  canReadViewerJobs,
   isActiveViewer,
   type AccessViewer,
   type RequestAclFacts,
@@ -50,13 +52,24 @@ describe('isActiveViewer', () => {
 });
 
 describe('summaries', () => {
-  it.each([REQUESTER, RELATED, WATCHER, EMPLOYEE, VIEWER, GM, GM_ADMIN])('%o reads public summaries', (who) => {
+  it.each([REQUESTER, RELATED, WATCHER, EMPLOYEE, VIEWER, GM, GM_ADMIN])('%o reads the viewer projection (TP04)', (who) => {
+    expect(canReadViewerJobs(who)).toBe(true);
+  });
+
+  it.each([INACTIVE_REQUESTER, INACTIVE_GM, OUTSIDER, undefined])('%o does not read the viewer projection', (who) => {
+    expect(canReadViewerJobs(who)).toBe(false);
+  });
+
+  it.each([GM, GM_ADMIN])('TP04 (D-TP-44): %o still reads the old public summaries', (who) => {
     expect(canReadPublicSummaries(who)).toBe(true);
   });
 
-  it.each([INACTIVE_REQUESTER, INACTIVE_GM, OUTSIDER, undefined])('%o does not', (who) => {
-    expect(canReadPublicSummaries(who)).toBe(false);
-  });
+  it.each([REQUESTER, RELATED, WATCHER, EMPLOYEE, VIEWER, INACTIVE_REQUESTER, INACTIVE_GM, OUTSIDER, undefined])(
+    'TP04 (D-TP-44): %o no longer reads the old public summaries (every non-confidential title)',
+    (who) => {
+      expect(canReadPublicSummaries(who)).toBe(false);
+    },
+  );
 
   it('GM projections are for active GM Staff / GM Admin only', () => {
     expect(canReadGmProjections(GM)).toBe(true);

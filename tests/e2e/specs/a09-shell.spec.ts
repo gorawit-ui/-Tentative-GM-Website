@@ -1,14 +1,13 @@
-// A09 — the route shell after login (Part 2 §2–3, Part 3 §0.1–0.2, Part 4 Patch P2, Part 5 Patch F6,
-// D-S04-6). Mobile: bottom navigation หน้าแรก / คำขอของฉัน / [แจ้งซ่อม] / บอร์ด / ติดต่อ GM; desktop:
-// sidebar + top bar. GM and Admin menus and routes are hidden from people without the role, and the
+// A09 — the route shell after login with the repair intake on (Part 2 §2–3, Part 5 Patch F6, D-S04-6),
+// in the two layouts of U02 (D-TP-47); the shell as it ships, intake off, is u02-shell.spec.ts. GM and Admin menus and routes are hidden from people without the role, and the
 // URL is refused too — the screens only follow what the API and Rules already enforce.
 import { expect, test, type Page } from '@playwright/test';
-import { isMobileWidth, keepLocal, signInToShell, storedAuthUsers, watchErrors, type AccountKey } from '../support/app';
+import { isMobileWidth, keepLocal, logout, signInToShell, storedAuthUsers, watchErrors, type AccountKey } from '../support/app';
 
-const PRIMARY_MOBILE = ['หน้าแรก', 'คำขอของฉัน', 'แจ้งซ่อม', 'บอร์ด', 'ติดต่อ GM'];
-const PRIMARY_DESKTOP = ['หน้าแรก', 'คำขอของฉัน', 'แจ้งซ่อม', 'บอร์ดทีม', 'ติดต่อ GM'];
-const ADMIN_LINKS = ['สถานที่และบริเวณ', 'QR ของบริเวณ', 'รายชื่อพนักงานและสิทธิ์', 'ปฏิทินบริษัท', 'เนื้อหาติดต่อทีม GM / FAQ', 'สุขภาพระบบ'];
-const GM_BUTTON = 'สร้างงาน GM / เปิดแทน';
+const PRIMARY_MOBILE = ['ภาพรวม', 'คำขอของฉัน', 'แจ้งซ่อม', 'รายการงาน', 'ซ่อมบำรุง'];
+const PRIMARY_DESKTOP = ['ภาพรวม', 'คำขอของฉัน', 'แจ้งซ่อม', 'งานของทีม', 'ซ่อมบำรุง', 'ติดต่อ GM'];
+const ADMIN_LINKS = ['สถานที่และบริเวณ', 'QR ของบริเวณ', 'รายชื่อพนักงานและสิทธิ์', 'ปฏิทินบริษัท', 'นโยบาย SLA', 'ทะเบียน Trello', 'เนื้อหาติดต่อทีม GM / FAQ', 'สุขภาพระบบ'];
+const GM_BUTTON = 'สร้างงาน GM';
 const REPAIR_URL = /\/requests\/new\?type=maintenance&origin=requester$/;
 
 let problems: string[] = [];
@@ -42,7 +41,7 @@ async function roleEntries(page: Page): Promise<{ gm: boolean; admin: string[] }
   return { gm, admin: admin.map((text) => text.trim()) };
 }
 
-test('mobile: bottom nav in the Part 3 order, “แจ้งซ่อม” in the middle with icon and text, one tap to the repair form', async ({ page }) => {
+test('mobile: five items in the bottom nav, “แจ้งซ่อม” in the middle with icon and text, one tap to the repair form', async ({ page }) => {
   test.skip(!isMobileWidth(page), 'mobile layout only');
   await signInToShell(page, 'requester');
   const nav = bottomNav(page);
@@ -56,7 +55,7 @@ test('mobile: bottom nav in the Part 3 order, “แจ้งซ่อม” in 
   const [first, middle] = [await links.nth(0).boundingBox(), await repair.boundingBox()];
   expect(middle?.x).toBeGreaterThan(first?.x ?? 0);
   // Prominent: the brand fill, not the plain item colour.
-  expect(await repair.evaluate((element) => getComputedStyle(element).backgroundColor)).toBe('rgb(87, 121, 55)');
+  expect(await repair.evaluate((element) => getComputedStyle(element).backgroundColor)).toBe('rgb(15, 76, 129)');
   await repair.click();
   await expect(page).toHaveURL(REPAIR_URL);
   await expect(page.getByRole('heading', { level: 1, name: 'แจ้งซ่อม' })).toBeVisible();
@@ -66,20 +65,20 @@ test('mobile: bottom nav in the Part 3 order, “แจ้งซ่อม” in 
   await expect(bottomNav(page)).toBeVisible();
 });
 
-test('desktop: sidebar as in the prototype and a top bar that always has “แจ้งซ่อม”; no bottom nav', async ({ page }) => {
+test('desktop (GM): the sidebar and a top bar that always has “แจ้งซ่อม”; no bottom nav', async ({ page }) => {
   test.skip(isMobileWidth(page), 'desktop layout only');
-  await signInToShell(page, 'requester');
+  await signInToShell(page, 'gm');
   await expect(bottomNav(page)).toBeHidden();
   const side = sidebar(page);
   await expect(side).toBeVisible();
   expect((await side.getByRole('link').allTextContents()).map((text) => text.trim())).toEqual(PRIMARY_DESKTOP);
-  // P2: 232px from 1366px wide.
-  expect((await page.getByTestId('sidebar').boundingBox())?.width).toBe(232);
+  // U01 (design v3): 220px from 1366px wide.
+  expect((await page.getByTestId('sidebar').boundingBox())?.width).toBe(220);
   const topRepair = page.getByRole('banner').getByRole('link', { name: 'แจ้งซ่อม' });
   await expect(topRepair).toBeVisible();
-  await side.getByRole('link', { name: 'บอร์ดทีม' }).click();
+  await side.getByRole('link', { name: 'งานของทีม' }).click();
   await expect(page).toHaveURL(/\/board$/);
-  await expect(side.getByRole('link', { name: 'บอร์ดทีม' })).toHaveAttribute('aria-current', 'page');
+  await expect(side.getByRole('link', { name: 'งานของทีม' })).toHaveAttribute('aria-current', 'page');
   await topRepair.click();
   await expect(page).toHaveURL(REPAIR_URL);
 });
@@ -120,17 +119,16 @@ for (const [key, path] of FORBIDDEN) {
     await signInToShell(page, key);
     await page.goto(path);
     await expect(page.getByRole('heading', { level: 1, name: 'ไม่มีสิทธิ์เข้าหน้านี้' })).toBeVisible();
-    for (const heading of ['รายชื่อพนักงานและสิทธิ์', 'ปฏิทินบริษัท', 'QR ของบริเวณ', 'เนื้อหาติดต่อทีม GM / FAQ', 'สร้างงาน GM / เปิดแทน', 'เปิดแทนผู้ขอ', 'สุขภาพระบบ', 'WH300', 'พิมพ์ QR']) {
+    for (const heading of ['รายชื่อพนักงานและสิทธิ์', 'ปฏิทินบริษัท', 'QR ของบริเวณ', 'เนื้อหาติดต่อทีม GM / FAQ', 'สร้างงาน GM', 'เปิดแทนผู้ขอ', 'สุขภาพระบบ', 'WH300', 'พิมพ์ QR']) {
       await expect(page.getByRole('heading', { name: heading })).toHaveCount(0);
     }
-    await expect(page.getByRole('link', { name: 'กลับหน้าแรก' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'กลับหน้าภาพรวม' })).toBeVisible();
   });
 }
 
 const ALLOWED: readonly [AccountKey, string, string][] = [
   ['admin', '/admin/users', 'รายชื่อพนักงานและสิทธิ์'],
   ['admin', '/admin/locations', 'สถานที่และบริเวณ'],
-  ['gm', '/requests/new?type=gm_task&origin=gm_initiated', 'สร้างงาน GM / เปิดแทน'],
   ['gm', '/requests/new?type=maintenance&origin=gm_on_behalf', 'เปิดแทนผู้ขอ'],
   ['viewer', '/requests/new?type=maintenance&origin=requester', 'แจ้งซ่อม'],
 ];
@@ -160,12 +158,7 @@ test('logout clears everything kept on the device (shared devices at the site): 
     await cache.put('/gm-test-entry', new Response('x'));
   });
   expect(await storedAuthUsers(page)).toBe(1);
-  if (isMobileWidth(page)) {
-    await page.getByRole('button', { name: 'เมนูเพิ่มเติม' }).click();
-    await page.getByRole('dialog', { name: 'เมนูเพิ่มเติม' }).getByRole('button', { name: 'ออกจากระบบ' }).click();
-  } else {
-    await page.getByTestId('sidebar').getByRole('button', { name: 'ออกจากระบบ' }).click();
-  }
+  await logout(page);
   await expect(page).toHaveURL(/\/login$/);
   await expect(page.getByRole('button', { name: 'เข้าสู่ระบบด้วย Google' })).toBeVisible();
   expect(await storedAuthUsers(page)).toBe(0);

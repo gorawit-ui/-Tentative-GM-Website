@@ -18,6 +18,7 @@ import { OTHER_SYMPTOM_KEY, repairTitlePreview } from '@gm/domain';
 import { ApiCallError, apiCall } from '../api-client';
 import { ContactBox } from '../components/ContactBox';
 import { Icon } from '../components/Icon';
+import { STATUS_LABELS } from '../labels';
 import { HOME_PATH, MY_REQUESTS_PATH } from '../routes';
 import { useSession } from '../session-context';
 import { DuplicateList, WatchDialog, Watched, fetchDuplicates, requestPath, watchable, type DuplicateMatch, type WatchFailure, type WatchOutcome } from './DuplicateCheck';
@@ -495,7 +496,7 @@ function RepairForm({ options, qr, personId }: { readonly options: RepairOptions
           <p className="gm-admin-muted gm-repair-sent-meta">
             {sent.isAssigned && sent.assigneeLabel !== undefined ? (
               <>
-                <span>{`ผู้รับผิดชอบ: ${sent.assigneeLabel}`}</span> · <span>สถานะ รอคิว</span>
+                <span>{`ผู้รับผิดชอบ: ${sent.assigneeLabel}`}</span> · <span>{`สถานะ ${STATUS_LABELS.queued}`}</span>
               </>
             ) : (
               <span>ยังไม่มอบหมาย — รอทีม GM รับเรื่อง</span>
@@ -506,7 +507,7 @@ function RepairForm({ options, qr, personId }: { readonly options: RepairOptions
               ดูงานของฉัน
             </Link>
             <Link to={HOME_PATH} className="gm-btn gm-btn--secondary">
-              กลับหน้าแรก
+              กลับหน้าภาพรวม
             </Link>
           </div>
         </section>

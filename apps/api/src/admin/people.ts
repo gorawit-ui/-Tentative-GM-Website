@@ -14,7 +14,7 @@ import {
   type CheckedPerson,
   type PeopleImportBody,
 } from '@gm/contracts';
-import { LifecycleRejected, ROLES, accessFor, isGmRole, linkDecision, planPersonActive, planPersonRole, type PersonFacts, type Role } from '@gm/domain';
+import { LifecycleRejected, OPEN_STATUSES, ROLES, accessFor, isGmRole, linkDecision, planPersonActive, planPersonRole, type PersonFacts, type Role } from '@gm/domain';
 import type { Instant } from '@gm/time';
 import { COMMANDS_COLLECTION, COMMAND_EXPIRY_FIELD, COMMAND_RETENTION_MS, CommandRejected } from '../commands/execute-command';
 import { releaseAssignmentOf, type LifecycleDirectories } from '../commands/lifecycle';
@@ -33,7 +33,12 @@ const MAX_ADMINS = 200;
 /** D-A10-2: the open requests of one GM read in the switch-off transaction (a GM holds tens, not hundreds). */
 export const MAX_RELEASED_REQUESTS = 300;
 /** D-A10-2: statuses whose assignee still works on them (completed waits for the requester). */
-export const OPEN_ASSIGNED_STATUSES = ['queued', 'in_progress', 'waiting'] as const;
+export const OPEN_ASSIGNED_STATUSES = OPEN_STATUSES;
+/** Where a person's requests are found. The second person is on GM-only documents (D-TP-59); nobody is both. */
+const OWNER_FIELDS = [
+  ['requests', 'assignee_id'],
+  ['gm_request_summaries', 'handler_id'],
+] as const;
 export const RELEASE_JOB_KIND = 'release_assignments';
 
 const personPath = (personId: string) => `people/${personId}`;
@@ -72,10 +77,10 @@ export interface PersonView {
   readonly open_assigned: number;
 }
 
-/** D-A10-2: how many open requests `personId` is the assignee of (a count, no request read). */
+/** D-A10-2: how many open requests `personId` has, as the main owner or (U10) the second person (a count, no request read). */
 async function openAssignedCount(api: Pick<ApiDeps, 'db'>, personId: string): Promise<number> {
-  const query = api.db.collection('requests').where('assignee_id', '==', personId).where('status', 'in', [...OPEN_ASSIGNED_STATUSES]);
-  return (await query.count().get()).data().count;
+  const counts = OWNER_FIELDS.map(async ([collection, field]) => (await api.db.collection(collection).where(field, '==', personId).where('status', 'in', [...OPEN_ASSIGNED_STATUSES]).count().get()).data().count);
+  return (await Promise.all(counts)).reduce((sum, count) => sum + count, 0);
 }
 
 async function allPeople(api: Pick<ApiDeps, 'db'>): Promise<{ readonly id: string; readonly data: StoredData }[]> {
@@ -258,7 +263,7 @@ export async function importPeople(api: Pick<ApiDeps, 'db'>, store: CommandStore
 
 // ---------- role, account, add (Admin commands, one transaction each) ----------
 
-async function activeGmAdmins(transaction: CommandTransaction): Promise<string[]> {
+export async function activeGmAdmins(transaction: CommandTransaction): Promise<string[]> {
   if (transaction.list === undefined) throw new Error('this store cannot list people');
   const rows = await transaction.list('people', 'role', 'gm_admin', MAX_ADMINS);
   return rows.filter((row) => row.data.active === true).map((row) => row.id);
@@ -309,10 +314,11 @@ function writeReleaseJob(transaction: CommandTransaction, jobId: string, personI
   transaction.set(`scheduled_work/${jobId}`, { kind: RELEASE_JOB_KIND, state: 'scheduled', next_run_at: now, attempts: 0, created_at: now, person_id: personId, request_ids: [...requestIds] });
 }
 
-/** D-A10-2: the open requests `personId` is the assignee of, read in the transaction. */
+/** D-A10-2 / U10: the open requests `personId` has, read in the transaction. */
 async function openAssignedIds(transaction: CommandTransaction, personId: string): Promise<string[]> {
   if (transaction.list === undefined) throw new Error('this store cannot list requests');
-  const rows = await transaction.list('requests', 'assignee_id', personId, MAX_RELEASED_REQUESTS);
+  const rows: { readonly id: string; readonly data: StoredData }[] = [];
+  for (const [collection, field] of OWNER_FIELDS) rows.push(...(await transaction.list(collection, field, personId, MAX_RELEASED_REQUESTS)));
   return rows.filter((row) => (OPEN_ASSIGNED_STATUSES as readonly unknown[]).includes(row.data.status)).map((row) => row.id).sort();
 }
 
@@ -359,6 +365,19 @@ export async function runReleaseJob(store: CommandStore, jobId: string, context:
   return released;
 }
 
+/**
+ * FU-89: the account as it has to be after a restore (`accountsAfterRestore`), with what follows from it — the
+ * picker, the access, and the open jobs of somebody who is no GM any more (D-A10-2, run by the worker's tick).
+ */
+export async function restorePerson(transaction: CommandTransaction, input: { readonly personId: string; readonly role: Role; readonly active: boolean; readonly uid?: string | undefined; readonly jobId: string }, now: Instant): Promise<void> {
+  const { personId, role, active, uid } = input;
+  const stored = await transaction.get(personPath(personId));
+  if (stored === undefined) return;
+  const open = active && isGmRole(role) ? [] : await openAssignedIds(transaction, personId);
+  writePerson(transaction, personId, { ...stored, role, active, ...(uid === undefined ? {} : { uid }), updated_at: now });
+  if (open.length > 0) writeReleaseJob(transaction, input.jobId, personId, open, now);
+}
+
 /** D-A10-6: name and team edited by hand (blank team = cleared); open requests follow (FU-11). */
 export async function updatePerson(transaction: CommandTransaction, input: { readonly personId: string; readonly name: string; readonly team?: string | undefined; readonly jobId: string }, now: Instant) {
   const name = input.name.replace(/\s+/g, ' ').trim();
@@ -374,7 +393,13 @@ export async function updatePerson(transaction: CommandTransaction, input: { rea
 }
 
 /** “เพิ่มเข้ารายชื่อ” from the logins not on the list (or by hand): an ordinary user, access at once. */
-export async function addPerson(transaction: CommandTransaction, input: { readonly email: string; readonly name: string; readonly team?: string | undefined }, now: Instant) {
+export async function addPerson(
+  transaction: CommandTransaction,
+  input: { readonly email: string; readonly name: string; readonly team?: string | undefined },
+  now: Instant,
+  /** Only the first set-up of an empty system names another role (first-setup.ts); the Admin page adds a requester. */
+  role: Role = 'requester',
+) {
   const name = input.name.replace(/\s+/g, ' ').trim();
   const team = (input.team ?? '').replace(/\s+/g, ' ').trim();
   if (name === '' || [...name].length > MAX_PERSON_NAME_CHARS || [...team].length > MAX_TEAM_LABEL_CHARS) throw new CommandRejected('LABEL_INVALID', 'Name 1–100 and team up to 60 characters');
@@ -386,7 +411,7 @@ export async function addPerson(transaction: CommandTransaction, input: { readon
     email: input.email,
     name,
     ...(team === '' ? {} : { team_label: team }),
-    role: 'requester',
+    role,
     active: true,
     created_at: now,
     updated_at: now,

@@ -15,7 +15,7 @@ describe('API matrix (S12)', () => {
         ['general', 'requests.general'],
         ['confidential', 'requests.confidential'],
       ] as const) {
-        for (const kind of ['request_detail', 'history', 'waiting_intervals', 'comments', 'view_url']) {
+        for (const kind of ['request_detail', 'history', 'waiting_intervals', 'comments', 'view_url', 'job_page']) {
           expect(apiDecide(subject, `${kind}.${prefix}`), `${subject} ${kind}.${prefix}`).toBe(decide(subject, resource, 'get'));
         }
       }
@@ -31,6 +31,8 @@ describe('API matrix (S12)', () => {
   it('a watcher gets the contribution upload and nothing that shows the request detail', () => {
     const allowed = API_ENDPOINTS.filter((endpoint) => apiDecide('watcher', endpoint.key) === 'allow').map((endpoint) => endpoint.key);
     // A06: marking the summary seen shows nothing more than the summary itself.
-    expect(allowed).toEqual(['my_requests', 'awaiting_confirmation', 'upload_url.watch_contribution.general', 'mark_seen.general']);
+    // U06: job_page.title is the viewer projection of a job whose title anyone may read.
+    // TP04: viewer_counts is numbers per category only — no ID, title or status of any job.
+    expect(allowed).toEqual(['my_requests', 'viewer_counts', 'job_page.title', 'awaiting_confirmation', 'upload_url.watch_contribution.general', 'mark_seen.general']);
   });
 });

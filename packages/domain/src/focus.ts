@@ -4,6 +4,7 @@
 import type { Instant } from '@gm/time';
 import type { RequestStatus } from './command-guards';
 import { reject, requireWritable } from './command-guards';
+import { ownerIds } from './lifecycle';
 import { requireProfileOwner, type GmProfile } from './presence';
 import type { Actor } from './request-creation';
 
@@ -22,6 +23,8 @@ export interface CurrentWorkCandidate extends FocusRequest {
   readonly summaryTitle: string;
   readonly isConfidential: boolean;
   readonly assigneeId?: string;
+  /** U10: the second person has it too. */
+  readonly handlerId?: string;
   readonly lastUpdatedAt: Instant;
 }
 
@@ -74,6 +77,14 @@ export function setFocus<P extends GmProfile>(
   };
 }
 
+/** U08: the GM takes their own pin off; nothing pinned = nothing changes. */
+export function clearFocus<P extends GmProfile>(profile: P, command: { readonly actor: Actor; readonly now: Instant }): { readonly profile: P; readonly event?: FocusEvent } {
+  requireProfileOwner(command.actor, profile);
+  const { focusRequestId, ...rest } = profile;
+  if (focusRequestId === undefined) return { profile };
+  return { profile: rest as P, event: { kind: 'focus_released', at: command.now, personId: profile.personId, requestId: focusRequestId } };
+}
+
 /**
  * D-S07-6: unpin as soon as the pinned request leaves in_progress — waiting for someone else, back
  * in the queue, completed (also while awaiting confirmation) or cancelled. Resuming work does not
@@ -106,7 +117,7 @@ export function currentWork(
 ): CurrentWork {
   const pinned = context.requests.find((request) => request.id === profile.focusRequestId && isInProgress(request));
   const latest = context.requests
-    .filter((request) => isInProgress(request) && request.assigneeId === profile.personId)
+    .filter((request) => isInProgress(request) && ownerIds(request).includes(profile.personId))
     .sort((a, b) => b.lastUpdatedAt - a.lastUpdatedAt || a.id.localeCompare(b.id))[0];
   const shown = pinned ?? latest;
   if (shown === undefined) return { kind: 'none', label: NO_CURRENT_WORK_LABEL };

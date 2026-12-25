@@ -39,6 +39,7 @@ import {
   DUPLICATE_OPEN_STATUSES,
   OTHER_SYMPTOM_KEY,
   duplicateMatches,
+  taskOwners,
   unansweredDuplicates,
   type RequestType,
   type Actor,
@@ -56,11 +57,15 @@ import {
 } from '@gm/domain';
 import type { CalendarSnapshot, Instant } from '@gm/time';
 import { runLifecycleCommand } from './lifecycle';
+import { runAddComment } from './comments';
 import { runWaitingCommand } from './waiting';
-import { newRequestOutbox, relatedAddedOutbox } from './outbox';
+import { givenOutbox, newRequestOutbox, relatedAddedOutbox } from './outbox';
+import { gmHistoryPath } from './request-change';
+import { withNewSla } from './sla';
+import { chosenBoard, linkNewJob, runAllowCardBoard, syncsToTrello } from './trello-links';
 import { staleJobDocument, staleJobPath } from './stale-job';
 import { commandFingerprint } from './fingerprint';
-import type { CommandStore, CommandTransaction } from './transaction-port';
+import type { CommandStore, CommandTransaction, StoredData } from './transaction-port';
 
 export const REQUEST_COUNTER_PATH = 'system_counters/request_sequence';
 export const COMMANDS_COLLECTION = 'commands';
@@ -69,6 +74,8 @@ export const REQUESTS_COLLECTION = 'requests';
 export const GM_REQUEST_DETAILS_COLLECTION = 'gm_request_details';
 export const PUBLIC_SUMMARIES_COLLECTION = 'request_summaries';
 export const GM_SUMMARIES_COLLECTION = 'gm_request_summaries';
+/** TP04 (D-TP-35/44): the viewer projection; a document only for jobs whose title a viewer may read. */
+export const VIEWER_JOBS_COLLECTION = 'viewer_jobs';
 /** A14 / FU-49: one guard per place + symptom serializes sends of the same repair (API only). */
 export const DUPLICATE_GUARDS_COLLECTION = 'duplicate_guards';
 export const BOARD_COUNTER_PATH = 'board_counters/public';
@@ -81,7 +88,7 @@ export const COMMAND_EXPIRY_FIELD = 'expire_at';
 export const OUTBOX_RETENTION_MS = 90 * 24 * 60 * 60 * 1000;
 
 /** The stored outbox entry: its data plus the time the TTL policy may delete it. */
-export function outboxDocument(data: { readonly created_at: Instant }): Record<string, unknown> {
+export function outboxDocument<Data extends { readonly created_at: Instant }>(data: Data): Record<string, unknown> {
   return { ...data, [COMMAND_EXPIRY_FIELD]: data.created_at + OUTBOX_RETENTION_MS };
 }
 
@@ -127,9 +134,19 @@ export interface RoutingFacts {
   readonly members: readonly GmMember[];
   /** Company work calendar for the GM summary's stale threshold (P7-ADMIN-04 before pilot). */
   readonly workCalendar: CalendarSnapshot;
+  /** Y02: OSS writes the GM team's jobs to Trello, so a changed job leaves a sync job. Absent = off. */
+  readonly trelloSync?: boolean;
+  /**
+   * Y03: the change was made on a Trello card and the sync brings it in: the history says so and by whom
+   * (`personId` absent = a member nobody is bound to), they are not told of it, and no further sync job is left.
+   * FU-92: `quiet` = it was so before a restore, and everybody was told then.
+   */
+  readonly fromTrello?: { readonly personId?: string; readonly quiet?: true };
 }
 
 export interface RoutingDirectory {
+  /** Y02: the same setting as in the facts it loads, for commands that need nothing else of them. */
+  readonly trelloSync?: boolean;
   load(transaction: ReadTransaction): Promise<RoutingFacts>;
   /** FU-30: the reminder time set by the Admin (`HH:MM`), or undefined for the default 09:00. */
   workingMorningTime?(transaction: ReadTransaction): Promise<string | undefined>;
@@ -161,6 +178,8 @@ export interface CommandResult {
   readonly waiting_interval_id?: number;
   /** A04 follow-up with “ส่งเตือนอีกครั้ง”: sent now, deferred to 09:00 of the next business day, or already used today. */
   readonly reminder?: { readonly status: 'send_now' | 'next_business_day' | 'quota_used'; readonly business_date: string; readonly send_at?: number };
+  /** U04 `assign_request`: the GM chosen is on leave now — allowed, but the screen says so (A3). */
+  readonly assignee_on_leave?: boolean;
   /** A14 create commands: whether a GM has it, and their name (UI-03 “รับเรื่อง GM-xxxx แล้ว”). */
   readonly is_assigned?: boolean;
   readonly assignee_label?: string;
@@ -203,7 +222,11 @@ export async function executeCommand(
         ? await runLifecycleCommand(transaction, command, context)
         : isWaitingCommand(command)
           ? await runWaitingCommand(transaction, command, context)
-          : { result: await watch(transaction, command.payload, context), outboxIds: [] };
+          : command.type === 'add_comment'
+            ? await runAddComment(transaction, command.payload, context)
+            : command.type === 'allow_card_board'
+              ? await runAllowCardBoard(transaction, command.payload, context)
+            : { result: await watch(transaction, command.payload, context), outboxIds: [] };
     transaction.set(commandPath, {
       type: command.type,
       actor_id: context.actor.personId,
@@ -232,45 +255,30 @@ async function create(
   const draft = createRequestDraft(await toDomainCommand(transaction, command, context));
   // Every read happens before the first write (Firestore transactions).
   const guard = command.type === 'create_maintenance' ? await recheckDuplicates(transaction, command.payload) : undefined;
-  const counter = await transaction.get(REQUEST_COUNTER_PATH);
-  if (counter !== undefined && counter.last_issued === undefined) {
-    throw new RangeError('request counter document has no last_issued');
-  }
+  const { requestNumber, commit } = await nextRequestNumber(transaction, context.environment);
   const facts = await context.routingDirectory.load(transaction);
-  const route = routeRequest(draft, facts, now);
+  const boardId = command.type === 'create_gm_task' ? await chosenBoard(transaction, context.routingDirectory, command.payload.board_id, { category: command.payload.category, isConfidential: draft.isConfidential }) : undefined;
+  // U05: the creating GM may give it to another GM, and to a second one (D-TP-61): they are told below.
+  const given = command.type === 'create_gm_task' ? taskOwners({ createdById: actor.personId, assigneeId: command.payload.assignee_id, handlerId: command.payload.handler_id, members: facts.members }) : {};
+  const { chosenAssignee, handlerId } = given;
+  const route = routeRequest(draft, facts, now, chosenAssignee);
   const recipients =
-    route.notice.kind === 'assignee'
-      ? [route.notice.personId]
-      : route.notice.kind === 'all_gm'
-        ? allGmNoticeRecipients(facts.members, now, actor.personId)
+    route.notice.kind === 'all_gm'
+      ? allGmNoticeRecipients(facts.members, now, actor.personId)
+      : route.notice.kind === 'assignee' && chosenAssignee === undefined
+        ? [route.notice.personId]
         : [];
   // D-S10-1 / D-S11-1: names are written with the request.
-  const people = [draft.createdById, draft.requesterId, route.assigneeId, ...(draft.relatedPersonIds ?? [])].filter(
+  const people = [draft.createdById, draft.requesterId, route.assigneeId, handlerId, ...(draft.relatedPersonIds ?? [])].filter(
     (id): id is string => id !== undefined,
   );
   const names = await context.peopleDirectory.displayNames(transaction, [...new Set(people)]);
   const boardCounter = draft.isConfidential ? await transaction.get(BOARD_COUNTER_PATH) : undefined;
 
-  const sequence = nextRequestSequence(counter?.last_issued as number | undefined);
-  const requestNumber = formatRequestNumber(sequence, context.environment);
-  transaction.set(REQUEST_COUNTER_PATH, { last_issued: sequence });
-  const record = newRequestRecord(draft, requestNumber, now, route.assigneeId);
-  const projections = buildRequestProjections(requestId, record, {
-    now,
-    workCalendar: facts.workCalendar,
-    personLabel: (personId) => names.get(personId),
-    personTeamLabel: () => undefined,
-  });
-  transaction.set(`${REQUESTS_COLLECTION}/${requestId}`, projections.detail);
-  transaction.set(`${GM_REQUEST_DETAILS_COLLECTION}/${requestId}`, projections.gmDetail);
-  transaction.set(`${GM_SUMMARIES_COLLECTION}/${requestId}`, projections.gm);
-  if (projections.public !== null) {
-    transaction.set(`${PUBLIC_SUMMARIES_COLLECTION}/${requestId}`, projections.public);
-  } else {
-    // D-S09-4: “งานภายใน X รายการ” counts open confidential work; a new request is open.
-    const previous = typeof boardCounter?.internal_board_count === 'number' ? boardCounter.internal_board_count : 0;
-    transaction.set(BOARD_COUNTER_PATH, { internal_board_count: previous + 1, as_of: now });
-  }
+  // M01: the SLA in force for its topic and priority (the last read).
+  const record = await withNewSla(transaction, newRequestRecord(draft, requestNumber, now, route.assigneeId, handlerId), { now, workCalendar: facts.workCalendar });
+  commit();
+  storeNewRequest(transaction, requestId, record, { names, boardCounter, workCalendar: facts.workCalendar, actorId: actor.personId, now });
   transaction.set(`${REQUESTS_COLLECTION}/${requestId}/history/created`, {
     kind: 'request_created',
     at: now,
@@ -280,19 +288,8 @@ async function create(
     ...(route.assigneeId === undefined ? {} : { assignee_id: route.assigneeId }),
     ...(route.assigneeOnLeave === undefined ? {} : { assignee_on_leave: route.assigneeOnLeave }),
   });
-  // A06 (D-A03-5): creating the request is unread step 1 — seen by whoever created it, new to the others.
-  const seenBy = (personId: string) => (personId === actor.personId ? 1 : 0);
-  if (record.requester_id !== undefined) {
-    transaction.set(`user_state/${record.requester_id}/requests/${requestId}`, {
-      type: 'requester',
-      activity_seq: 1,
-      last_seen_activity_seq: seenBy(record.requester_id),
-      created_at: now,
-    });
-  }
-  for (const personId of record.related_person_ids) {
-    transaction.set(`user_state/${personId}/requests/${requestId}`, { type: 'related', activity_seq: 1, last_seen_activity_seq: seenBy(personId), created_at: now });
-  }
+  // U10 (D-TP-59): who the second person is, only GM read.
+  if (handlerId !== undefined) transaction.set(gmHistoryPath(requestId, 1), { kind: 'delegated', at: now, actor_id: actor.personId, revision: 1, handler_id: handlerId });
   const outbox = newRequestOutbox({
     requestId,
     requestNumber,
@@ -304,9 +301,20 @@ async function create(
     ...(route.notice.kind === 'all_gm' ? { noticeVariant: 'unassigned' as const } : {}),
     now,
   });
+  const givenTo = givenOutbox({
+    requestId,
+    requestNumber,
+    revision: record.revision,
+    activitySeq: record.activity_seq ?? 1,
+    actorId: actor.personId,
+    assigneeId: chosenAssignee?.personId,
+    handlerId,
+    isConfidential: record.is_confidential,
+    now,
+  });
   // D-A05-1: related persons chosen at creation hear it once (D-A04-3), never the creator; someone
   // already told about the new request (a GM recipient, the requester) gets that one notice only.
-  const told = new Set(outbox.map((entry) => entry.data.recipient_id));
+  const told = new Set([...outbox, ...givenTo].map((entry) => entry.data.recipient_id));
   const related = relatedAddedOutbox({
     requestId,
     requestNumber,
@@ -317,9 +325,10 @@ async function create(
     isConfidential: record.is_confidential,
     now,
   });
-  for (const entry of [...outbox, ...related]) transaction.set(`${OUTBOX_COLLECTION}/${entry.id}`, outboxDocument(entry.data));
-  // A05: the first stale check, 3 business days + 1 ms after creation (Part 6 §6.9).
-  transaction.set(staleJobPath(requestId), staleJobDocument(requestId, record, facts.workCalendar, now));
+  const notices = [...outbox, ...givenTo, ...related];
+  for (const entry of notices) transaction.set(`${OUTBOX_COLLECTION}/${entry.id}`, outboxDocument(entry.data));
+  // Y02: its Trello card, made by the worker.
+  if (facts.trelloSync === true && syncsToTrello(record)) linkNewJob(transaction, requestId, boardId, { actorId: actor.personId, assigneeId: route.assigneeId, now });
   // FU-49: the next send of the same repair (place + symptom) waits for this one, then sees it.
   if (guard !== undefined) transaction.set(guard, { updated_at: now });
   const assigneeLabel = route.assigneeId === undefined ? undefined : names.get(route.assigneeId);
@@ -330,10 +339,58 @@ async function create(
       // UI-03 “รับเรื่อง GM-xxxx แล้ว” with the real status and whether a GM has it.
       status: record.status,
       is_assigned: route.assigneeId !== undefined,
+      // U05: what the next command on it acts on.
+      revision: record.revision,
+      ...(route.assigneeOnLeave === true ? { assignee_on_leave: true } : {}),
       ...(assigneeLabel === undefined ? {} : { assignee_label: assigneeLabel }),
     },
-    outboxIds: [...outbox, ...related].map((entry) => entry.id),
+    outboxIds: notices.map((entry) => entry.id),
   };
+}
+
+/** What every new request is stored as, whoever made it (Y04: also a card on Trello); its history and notices are the caller's. */
+export function storeNewRequest(
+  transaction: Pick<CommandTransaction, 'set'>,
+  requestId: string,
+  record: RequestRecord,
+  given: { readonly names: ReadonlyMap<string, string>; /** `BOARD_COUNTER_PATH` as read; only needed for a confidential one. */ readonly boardCounter: StoredData | undefined; readonly workCalendar: CalendarSnapshot; readonly actorId: string; readonly now: Instant },
+): void {
+  const { names, boardCounter, workCalendar, actorId, now } = given;
+  const projections = buildRequestProjections(requestId, record, { now, workCalendar, personLabel: (personId) => names.get(personId), personTeamLabel: () => undefined });
+  transaction.set(`${REQUESTS_COLLECTION}/${requestId}`, projections.detail);
+  transaction.set(`${GM_REQUEST_DETAILS_COLLECTION}/${requestId}`, projections.gmDetail);
+  transaction.set(`${GM_SUMMARIES_COLLECTION}/${requestId}`, projections.gm);
+  if (projections.viewer !== null) transaction.set(`${VIEWER_JOBS_COLLECTION}/${requestId}`, projections.viewer);
+  if (projections.public !== null) {
+    transaction.set(`${PUBLIC_SUMMARIES_COLLECTION}/${requestId}`, projections.public);
+  } else {
+    // D-S09-4: “งานภายใน X รายการ” counts open confidential work; a new request is open.
+    const previous = typeof boardCounter?.internal_board_count === 'number' ? boardCounter.internal_board_count : 0;
+    transaction.set(BOARD_COUNTER_PATH, { internal_board_count: previous + 1, as_of: now });
+  }
+  // A06 (D-A03-5): creating the request is unread step 1 — seen by whoever created it, new to the others.
+  const seenBy = (personId: string) => (personId === actorId ? 1 : 0);
+  if (record.requester_id !== undefined) {
+    transaction.set(`user_state/${record.requester_id}/requests/${requestId}`, {
+      type: 'requester',
+      activity_seq: 1,
+      last_seen_activity_seq: seenBy(record.requester_id),
+      created_at: now,
+    });
+  }
+  for (const personId of record.related_person_ids) {
+    transaction.set(`user_state/${personId}/requests/${requestId}`, { type: 'related', activity_seq: 1, last_seen_activity_seq: seenBy(personId), created_at: now });
+  }
+  // A05: the first stale check, 3 business days + 1 ms after creation (Part 6 §6.9).
+  transaction.set(staleJobPath(requestId), staleJobDocument(requestId, record, workCalendar, now));
+}
+
+/** Reads the counter before any write; `commit` writes it. */
+export async function nextRequestNumber(transaction: Pick<CommandTransaction, 'get' | 'set'>, environment: DeploymentEnvironment): Promise<{ readonly requestNumber: string; readonly commit: () => void }> {
+  const counter = await transaction.get(REQUEST_COUNTER_PATH);
+  if (counter !== undefined && counter.last_issued === undefined) throw new RangeError('request counter document has no last_issued');
+  const sequence = nextRequestSequence(counter?.last_issued as number | undefined);
+  return { requestNumber: formatRequestNumber(sequence, environment), commit: () => transaction.set(REQUEST_COUNTER_PATH, { last_issued: sequence }) };
 }
 
 /** Open requests per place + symptom read when a repair is sent (U1 “กันส่งพร้อมกัน”). */
@@ -382,7 +439,10 @@ async function recheckDuplicates(transaction: CommandTransaction, payload: Creat
 }
 
 /** Default owner facts for routeNewRequest: a gm_task creator is an active GM by definition. */
-function routeRequest(draft: RequestDraft, facts: RoutingFacts, now: Instant): RoutingResult {
+function routeRequest(draft: RequestDraft, facts: RoutingFacts, now: Instant, chosen: GmMember | undefined): RoutingResult {
+  if (chosen !== undefined) {
+    return routeNewRequest({ type: draft.type, now, settings: facts.settings, createdById: draft.createdById, chosenAssigneeId: chosen.personId, chosenAssigneeProfile: chosen.profile });
+  }
   const ownerId = draft.type === 'gm_task' ? draft.createdById : facts.settings.defaultOwnerByType[draft.type];
   const member = ownerId === undefined ? undefined : facts.members.find((candidate) => candidate.personId === ownerId);
   const defaultOwner =
@@ -431,6 +491,9 @@ async function toDomainCommand(
     }
     case 'create_gm_task': {
       const { payload } = command;
+      if (payload.location_id !== undefined && (await transaction.get(`locations/${payload.location_id}`))?.active !== true) {
+        throw new CommandRejected('LOCATION_UNAVAILABLE', 'No such place, or it is closed');
+      }
       return {
         kind: 'gm_task',
         actor,
@@ -438,6 +501,9 @@ async function toDomainCommand(
         category: payload.category,
         sensitivitySubject: payload.sensitivity_subject,
         description: payload.description,
+        topic: payload.topic,
+        priority: payload.priority,
+        locationId: payload.location_id,
         markConfidential: payload.mark_confidential,
         confidentialNote: payload.confidential_note,
         relatedPersonIds: payload.related_person_ids,
@@ -462,7 +528,7 @@ async function onBehalfDetails(
 }
 
 /** Fields of a new request (Part 6 §6.4.1); absent values are left out. Split before writing (D-S09-5). */
-function newRequestRecord(draft: RequestDraft, requestNumber: string, now: Instant, assigneeId: string | undefined): RequestRecord {
+export function newRequestRecord(draft: RequestDraft, requestNumber: string, now: Instant, assigneeId: string | undefined, handlerId: string | undefined): RequestRecord {
   if (draft.category === undefined) throw new Error('every new request has a category (D-S04-2, P7-UX-02)');
   const optional = <K extends string, V>(key: K, value: V | undefined) =>
     (value === undefined ? {} : { [key]: value }) as { readonly [P in K]?: V };
@@ -478,10 +544,13 @@ function newRequestRecord(draft: RequestDraft, requestNumber: string, now: Insta
     summary_title: draft.summaryTitle,
     ...optional('description', draft.description),
     category: draft.category,
+    ...optional('topic', draft.topic),
+    ...optional('priority', draft.priority),
     ...optional('location_id', draft.locationId),
     ...optional('area_id', draft.areaId),
     ...optional('symptom_key', draft.symptomKey),
     ...optional('assignee_id', assigneeId),
+    ...optional('handler_id', handlerId),
     is_confidential: draft.isConfidential,
     ...optional('sensitivity_reason', draft.sensitivityReason),
     ...optional('sensitivity_note', draft.sensitivityNote),

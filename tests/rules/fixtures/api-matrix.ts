@@ -10,6 +10,7 @@ import {
   GM_SUBJECTS,
   SECRET_REQUEST_ID,
   SUBJECT_KEYS,
+  VIEWER_TITLE_REQUEST_ID,
   type SubjectKey,
 } from './acl-matrix';
 
@@ -26,7 +27,16 @@ export type ApiEndpointKind =
   | 'mark_seen'
   | 'waiting_preview'
   | 'related_preview'
-  | 'gm_history';
+  | 'gm_history'
+  | 'viewer_counts'
+  | 'trello_registry'
+  | 'sla_policies'
+  | 'work_calendar'
+  | 'gm_members'
+  | 'gm_boards'
+  | 'job_page'
+  | 'gm_seen'
+  | 'gm_seen_mark';
 
 export interface ApiEndpoint {
   readonly key: string;
@@ -58,6 +68,53 @@ export const API_ENDPOINTS: readonly ApiEndpoint[] = [
   { key: 'comments.general', kind: 'comments', requestId: GENERAL_REQUEST_ID, description: 'คอมเมนต์ตามสิทธิ์รายละเอียดของงาน', allow: DETAIL_SUBJECTS },
   { key: 'comments.confidential', kind: 'comments', requestId: SECRET_REQUEST_ID, description: 'คอมเมนต์ของงานลับ', allow: CONFIDENTIAL_DETAIL_SUBJECTS },
   { key: 'my_requests', kind: 'my_requests', description: 'คำขอของฉัน: เฉพาะงานที่ยังมีสิทธิ์ ณ ตอนขอ (watcher เห็นแค่สรุป)', allow: ACTIVE_SUBJECTS },
+  {
+    key: 'viewer_counts',
+    kind: 'viewer_counts',
+    description: 'TP04: จำนวนงานเปิดที่เห็นแค่จำนวน ต่อหมวด (D-TP-35 `count_only`) — ตัวเลขเท่านั้น งานลับ/#HR & Payroll ไม่นับ: ทุกบัญชีที่ใช้งานได้',
+    allow: ACTIVE_SUBJECTS,
+  },
+  {
+    key: 'trello_registry',
+    kind: 'trello_registry',
+    description: 'TP05: ทะเบียนบอร์ด/label/member ของ Trello (GET /api/admin/trello) — GM Admin เท่านั้น ไม่ใช่ GM ทั่วไป',
+    allow: ['gm_admin'],
+  },
+  {
+    key: 'sla_policies',
+    kind: 'sla_policies',
+    description: 'M01: ตารางนโยบาย SLA หัวข้อ × ความเร่งด่วน (GET /api/admin/sla) — GM Admin เท่านั้น ไม่ใช่ GM ทั่วไป',
+    allow: ['gm_admin'],
+  },
+  {
+    key: 'work_calendar',
+    kind: 'work_calendar',
+    description: 'U03: ปฏิทินบริษัท (วันทำการ/วันหยุด ไม่มีชื่อวันหยุด) สำหรับบอร์ด GM (GET /api/gm/calendar) — GM เท่านั้น',
+    allow: GM_SUBJECTS,
+  },
+  {
+    key: 'gm_boards',
+    kind: 'gm_boards',
+    description: 'Y02: บอร์ด Trello ที่การ์ดของงานใหม่ไปอยู่ได้ (ชื่อบอร์ดและเจ้าของ, D-TP-30) สำหรับฟอร์มสร้างงาน (GET /api/gm/boards) — GM เท่านั้น',
+    allow: GM_SUBJECTS,
+  },
+  {
+    key: 'gm_members',
+    kind: 'gm_members',
+    description: 'U04: GM ที่ใช้งานอยู่ (ชื่อ, สถานะที่อยู่/ลา ตอนนี้) สำหรับ sheet มอบหมาย (GET /api/gm/members) — GM เท่านั้น',
+    allow: GM_SUBJECTS,
+  },
+  {
+    key: 'job_page.general',
+    kind: 'job_page',
+    requestId: GENERAL_REQUEST_ID,
+    description: 'U06: หน้ารายละเอียดงาน (GET /api/requests/{id}/page) ตัดตามผู้ขอ: GM เห็นส่วนเฉพาะ GM ด้วย, ผู้ขอ/ผู้เกี่ยวข้องเห็นรายละเอียด; งานนี้ไม่มี viewer_jobs คนอื่นได้ 404',
+    allow: DETAIL_SUBJECTS,
+  },
+  { key: 'job_page.confidential', kind: 'job_page', requestId: SECRET_REQUEST_ID, description: 'หน้ารายละเอียดของงานลับ: GM, ผู้ขอ, grant', allow: CONFIDENTIAL_DETAIL_SUBJECTS },
+  { key: 'job_page.title', kind: 'job_page', requestId: VIEWER_TITLE_REQUEST_ID, description: 'หน้าสรุปของงานที่เปิดเผยหัวข้อได้ (มี viewer_jobs, D-TP-35): ทุกบัญชีที่ใช้งานได้ — คนนอกทีมที่ไม่เกี่ยวข้องได้เฉพาะสรุป', allow: ACTIVE_SUBJECTS },
+  { key: 'gm_seen', kind: 'gm_seen', description: 'U06/FU-50: งานที่ GM คนนี้เปิดอ่านถึงไหนแล้ว (GET /api/gm/seen) — ของตัวเองเท่านั้น GM เท่านั้น', allow: GM_SUBJECTS },
+  { key: 'gm_seen_mark.general', kind: 'gm_seen_mark', requestId: GENERAL_REQUEST_ID, description: 'U06/FU-50: บันทึกว่า GM คนนี้เปิดอ่านแล้ว — GM เท่านั้น', allow: GM_SUBJECTS },
   { key: 'awaiting_confirmation', kind: 'awaiting_confirmation', description: 'จำนวนงานรอฉันยืนยัน (D-S10-2)', allow: ACTIVE_SUBJECTS },
   { key: 'view_url.general', kind: 'view_url', requestId: GENERAL_REQUEST_ID, description: 'ลิงก์ดูรูป GET 5 นาที: คนที่อ่านงานนั้นได้', allow: DETAIL_SUBJECTS },
   { key: 'view_url.confidential', kind: 'view_url', requestId: SECRET_REQUEST_ID, description: 'ลิงก์ดูรูปของงานลับ', allow: CONFIDENTIAL_DETAIL_SUBJECTS },

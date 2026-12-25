@@ -613,3 +613,32 @@ describe('A14 / UI-03: “อื่นๆ” must be described', () => {
     expect(createRequestDraft({ kind: 'self', actor: EMPLOYEE, details: AIRCON_FAC16 })).not.toHaveProperty('description');
   });
 });
+
+describe('TP02: a gm_task may carry a master topic and a priority (D-TP-7/10)', () => {
+  const task = (extra: Record<string, unknown>) =>
+    ({ kind: 'gm_task', actor: GM, summaryTitle: 'ต่อใบอนุญาต อย. ฉลากใหม่', category: 'government_compliance', sensitivitySubject: 'general', ...extra }) as unknown as CreateRequestCommand;
+
+  it('keeps a topic of the chosen category and the priority', () => {
+    expect(createRequestDraft(task({ topic: 'gov_fda', priority: 'urgent' }))).toMatchObject({ topic: 'gov_fda', priority: 'urgent' });
+  });
+
+  it('leaves both out when not chosen (no priority = P4 on the board)', () => {
+    const draft = createRequestDraft(task({}));
+    expect('topic' in draft).toBe(false);
+    expect('priority' in draft).toBe(false);
+  });
+
+  it.each([
+    ['a topic of another category', { topic: 'asset_it' }, 'TOPIC_CATEGORY_MISMATCH'],
+    ['an unknown topic', { topic: 'gov_unknown' }, 'TOPIC_UNKNOWN'],
+    ['an unknown priority', { priority: 'P1' }, 'PRIORITY_UNKNOWN'],
+  ])('refuses %s', (_label, extra, code) => {
+    expect(rejectionCode(() => createRequestDraft(task(extra)))).toBe(code);
+  });
+
+  it('U05: a place is optional and kept as given', () => {
+    expect(createRequestDraft(task({ locationId: 'loc-fac16' }))).toMatchObject({ type: 'gm_task', locationId: 'loc-fac16' });
+    expect(createRequestDraft(task({}))).not.toHaveProperty('locationId');
+    expect(rejectionCode(() => createRequestDraft(task({ locationId: ' ' })))).toBe('LOCATION_REQUIRED');
+  });
+});
