@@ -13,9 +13,11 @@ import {
   RequestRejected,
   SECRET_FROM_TRELLO,
   afterStep,
+  cardPeople,
   fieldsChangedBy,
   isOpenStatus,
   nextIncoming,
+  unknownCard,
   type Actor,
   type CardContext,
   type CardField,
@@ -29,7 +31,7 @@ import type { Instant } from '@gm/time';
 import { CommandRejected, type RoutingDirectory } from './execute-command';
 import { releaseAssignmentOf, runLifecycleCommand } from './lifecycle';
 import { advanced, gmHistoryPath, historyPath, loadRequest, persistChange, type LifecycleDirectories, type Loaded, type Persisted, type RecordTransaction, type RequestChange } from './request-change';
-import { allBoards, needsAttention, syncsToTrello, trelloLinkOf, trelloLinkPath } from './trello-links';
+import { allBoards, needsAttention, syncsToTrello, trelloLinkOf, trelloLinkPath, type StoredCard } from './trello-links';
 import { MAX_INCOMING_TITLE_CHARS } from './trello-intake';
 import type { CommandTransaction } from './transaction-port';
 import { runWaitingCommand } from './waiting';
@@ -71,6 +73,10 @@ const jobOf = (record: RequestRecord): IncomingJob => ({
 
 const LABEL_FIELDS: readonly CardField[] = ['category', 'topic', 'priority', 'location'];
 
+/** Whoever reads the job only because it says so, and is on its card for that. */
+const readersOnCard = (record: RequestRecord, directory: CardContext['directory']) =>
+  cardPeople({ isConfidential: record.is_confidential, relatedPersonIds: record.related_person_ids, confidentialGrantIds: record.confidential_grant_ids }, { main: true, second: false }).filter((id) => !Object.values(directory).some((one) => one.personId === id && one.isGm));
+
 /** When each label last changed in the job after OSS wrote its cards; only asked when one was changed on a card too. */
 async function changedInOss(transaction: RecordTransaction, { requestId, record }: Loaded, cards: readonly (IncomingCard & { readonly revision: number })[]): Promise<Partial<Record<CardField, Instant>>> {
   const touched = cards.filter((card) => LABEL_FIELDS.some((field) => card.touched[field] !== undefined));
@@ -94,30 +100,37 @@ export async function takeIncoming(transaction: RecordTransaction & Pick<Command
   const cards = input.cards.flatMap((card): readonly (IncomingCard & { readonly revision: number })[] => {
     const entry = link.cards[card.boardId];
     const board = boards.find((one) => one.boardId === card.boardId);
-    // Nothing known of how OSS left it: there is nothing to compare, and the card is only written.
-    if (board === undefined || entry?.state !== 'live' || entry.card_id !== card.cardId || entry.sent === undefined || entry.seen === undefined) return [];
+    if (board === undefined || entry?.state !== 'live' || entry.card_id !== card.cardId) return [];
+    const context = { board, directory };
+    // Nothing known of how OSS left it: there is nothing to compare, and the card is only written. After a restore (FU-92)
+    // it may still say who is to be kept out.
+    const { sent, seen } = entry.sent === undefined && entry.restored === true ? unknownCard(card, context, { isConfidential: record.is_confidential, readerIds: entry.main && entry.refused === undefined ? readersOnCard(record, directory) : [] }) : entry;
+    if (sent === undefined || seen === undefined) return [];
     const touched: Partial<Record<CardField, CardTouch>> = {};
     for (const [field, touch] of Object.entries(entry.touched ?? {})) {
       if (field !== 'card' && field !== 'deleted') touched[field as CardField] = { at: touch.at, personId: touch.member_id === undefined ? undefined : directory[touch.member_id]?.personId };
     }
-    return [{ main: entry.main, card, context: { board, directory }, sent: entry.sent, seen: entry.seen, touched, revision: entry.revision ?? 0 }];
+    return [{ main: entry.main, card, context, sent, seen, touched, revision: entry.revision ?? 0 }];
   });
   if (cards.length === 0) return { kind: 'none' };
   const step = nextIncoming(jobOf(record), cards, { isGm: (id) => input.gmPersonIds.includes(id), changedInOss: await changedInOss(transaction, loaded, cards), refused });
   if (step === undefined) return { kind: 'none' };
   const { boardId } = step;
   try {
-    const revision = await run(transaction, loaded, step, now, { ...directories, routingDirectory: fromTrello(directories.routingDirectory, step.by) });
-    const card = cards.find((one) => one.card.boardId === boardId)!;
     const entry = link.cards[boardId]!;
+    // FU-92: the job catches up with what was so before a restore. Nobody is told, and no card of the job.
+    const quiet = entry.restored === true;
+    const revision = await run(transaction, loaded, step, now, { ...directories, routingDirectory: fromTrello(directories.routingDirectory, step.by, quiet) });
+    const card = cards.find((one) => one.card.boardId === boardId)!;
     const { action } = step;
-    const own = revision === record.revision ? (entry.own_revisions ?? []) : [...(entry.own_revisions ?? []), revision];
+    const own = (one: StoredCard): Pick<StoredCard, 'own_revisions'> => (revision === record.revision ? {} : { own_revisions: [...(one.own_revisions ?? []), revision] });
+    const others = quiet ? Object.fromEntries(Object.entries(link.cards).map(([id, one]) => [id, one.state === 'live' ? { ...one, ...own(one) } : one])) : link.cards;
     transaction.set(trelloLinkPath(requestId), {
       ...stored,
       updated_at: now,
       // D-TP-30: whoever was put on this card has the job here, not on their own board.
       ...(action.type === 'assign_request' && action.boardId !== undefined ? { chosen: { board_id: action.boardId, assignee_id: action.personId } } : {}),
-      cards: { ...link.cards, [boardId]: { ...entry, ...afterStep(card, step, [record.assignee_id, record.handler_id]), ...(own.length === 0 ? {} : { own_revisions: own }) } },
+      cards: { ...others, [boardId]: { ...entry, ...afterStep(card, step, [record.assignee_id, record.handler_id]), ...own(entry) } },
     });
     return { kind: 'taken' };
   } catch (error) {
@@ -144,9 +157,9 @@ export async function cancelDeleted(transaction: RecordTransaction, input: { rea
   transaction.set(trelloLinkPath(requestId), { ...stored, updated_at: now, cards, attention: needsAttention(cards) });
 }
 
-const fromTrello = (directory: RoutingDirectory, personId: string | undefined): RoutingDirectory => ({
+const fromTrello = (directory: RoutingDirectory, personId: string | undefined, quiet = false): RoutingDirectory => ({
   ...directory,
-  load: async (transaction) => ({ ...(await directory.load(transaction)), fromTrello: personId === undefined ? {} : { personId } }),
+  load: async (transaction) => ({ ...(await directory.load(transaction)), fromTrello: { ...(personId === undefined ? {} : { personId }), ...(quiet ? { quiet } : {}) } }),
 });
 
 const revisionOf = ({ result }: Persisted): number => Number(result.revision);

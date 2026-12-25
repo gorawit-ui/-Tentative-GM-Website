@@ -15,3 +15,13 @@ export async function membersOf(transaction: WorkerTransaction, memberIds: Itera
   }
   return directory;
 }
+
+/** The other way round: the members these people are bound to. */
+export async function directoryOf(transaction: WorkerTransaction, personIds: Iterable<string | undefined>): Promise<CardContext['directory']> {
+  const directory: Record<string, { personId: string; isGm: boolean }> = {};
+  for (const personId of new Set(personIds)) {
+    const person = personId === undefined ? undefined : await transaction.get(`people/${personId}`);
+    if (typeof person?.trello_member_id === 'string') directory[person.trello_member_id] = { personId: personId!, isGm: isGmNow(person) };
+  }
+  return directory;
+}

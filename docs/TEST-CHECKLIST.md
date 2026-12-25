@@ -76,7 +76,7 @@
 - [ ] worker/trigger ไม่เขียนกลับ document ที่ฟังแล้วเรียกตัวเองวน; duplicate outbox/job/inbox ไม่มี unbounded retry; backoff/lease/max dispatch
 - [ ] Cloud Run min 0/max instance config; Tasks/Scheduler/Billing/Logging/export reads ที่ usage graph อาจไม่เห็น; artifact/secrets/storage retention
 - [ ] dev notification sandbox only; budgets 100/300/1000 project alerts ไม่ใช่ cap; threshold ถึงให้ Tim ตรวจ ไม่ปิดสิทธิ์ข้อมูลอัตโนมัติแบบไม่ออกแบบ
-- [ ] backup daily 7 copies/restore dev rehearsal (งานสำรองและ script กู้คืนทดสอบบน emulator แล้ว [FU89](sessions/FU89.md); ซ้อมจริงยังไม่ได้ทำ — runbook ข้อ 9.4); export one operation; image/Auth/config/secrets recovery ตาม runbook; RPO/RTO ผู้ดูแลยืนยัน
+- [ ] backup daily 7 copies/restore dev rehearsal (งานสำรองและ script กู้คืนทดสอบบน emulator แล้ว [FU89](sessions/FU89.md), กับการ์ด Trello จำลอง [FU92](sessions/FU92.md); ซ้อมจริงยังไม่ได้ทำ — runbook ข้อ 9.4); export one operation; image/Auth/config/secrets recovery ตาม runbook; RPO/RTO ผู้ดูแลยืนยัน
 
 ## 7. หลักฐาน Gate
 

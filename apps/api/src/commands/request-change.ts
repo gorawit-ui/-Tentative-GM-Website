@@ -145,7 +145,7 @@ export async function persistChange(
   const { fromTrello } = routing;
   // Y03: whoever did it on Trello; the command itself was run by the system.
   const actorId = fromTrello === undefined ? context.actorId : (fromTrello.personId ?? 'system');
-  const notices = fromTrello === undefined ? change.notices : change.notices.filter((notice) => notice.data.recipient_id !== fromTrello.personId);
+  const notices = fromTrello === undefined ? change.notices : change.notices.filter((notice) => fromTrello.quiet !== true && notice.data.recipient_id !== fromTrello.personId);
   const signed = <T extends object>(event: T) => (fromTrello === undefined ? event : { ...event, actor_id: 'system', via: 'trello', ...(fromTrello.personId === undefined ? {} : { trello_actor_id: fromTrello.personId }) });
 
   // Reads.

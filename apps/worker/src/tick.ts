@@ -11,12 +11,14 @@
 // one `stale` recompute of the open requests — so an Admin's new holiday counts at once, while a
 // normal tick reads only due work (a few reads by ID per tick, never every open request).
 // Y04: and, where this worker has a Trello, the day's `trello_reconcile`, due at 02:00 Bangkok.
+// FU-92: and at once, after a restore nobody had prepared, a round of it that looks for the cards made since the copy.
 // M04: and the day's `digest`, which itself waits for the morning time and does nothing on a closed day.
 // FU-89: and, where this worker has a backup bucket, the day's `backup`, due at 03:00 Bangkok.
 // Then the lease is released and the finish time recorded (Admin: last successful tick, §6.13). The
 // lease is shorter than the interval, so a tick that died never blocks the next one; every item has
 // its own lease, so overlapping work never sends or runs the same item twice.
 import { createHash } from 'node:crypto';
+import { TRELLO_RELINK_PATH } from '@gm/api/commands';
 import { companyCalendarOf } from '@gm/api/directories';
 import { canonicalCalendarSnapshotJson } from '@gm/contracts';
 import { TICK_LEASE_MS, TICK_WORK_BUDGET_MS, claimTick, type ScheduledWorkKind } from '@gm/domain';
@@ -24,7 +26,8 @@ import { addElapsed, backupRoundAt, bangkokDateOf, nightRoundAt, type Instant } 
 import { backupJobId } from './jobs/backup';
 import { digestJobId } from './jobs/digest';
 import { presenceResetJobId } from './jobs/presence-reset';
-import { trelloReconcileJobId } from './jobs/trello-reconcile';
+import { RELINK, trelloReconcileJobId } from './jobs/trello-reconcile';
+import { RELINK_JOB_PATH } from './jobs/trello-relink';
 import { DEFAULT_LIMITS, type WorkerDeps } from './deps';
 import { dispatchOutbox, type DispatchResult } from './outbox-dispatch';
 import { runJob, type JobResult } from './scheduled-work';
@@ -125,11 +128,17 @@ export async function runTick(deps: WorkerDeps): Promise<TickReport> {
     const leaseUntil = Number.isSafeInteger(lease?.lease_until) ? (lease?.lease_until as number) : undefined;
     if (claimTick(leaseUntil === undefined ? undefined : { lease_until: leaseUntil }, startedAt) === 'busy') return false;
     const hash = deps.jobHandlers?.stale === undefined ? undefined : calendarHash(await transaction.get(CALENDAR_PATH));
+    const relinking = deps.jobHandlers?.trello_reconcile !== undefined && (await transaction.get(TRELLO_RELINK_PATH)) !== undefined;
+    const relink = relinking ? await transaction.get(RELINK_JOB_PATH) : undefined;
     const date = bangkokDateOf(startedAt);
     const missing = [];
     for (const job of dailyJobs(startedAt)) {
       const path = `scheduled_work/${job.id(date)}`;
       if (deps.jobHandlers?.[job.kind] !== undefined && (await transaction.get(path)) === undefined) missing.push({ path, kind: job.kind, dueAt: job.dueAt });
+    }
+    // At every tick until it is done, without the longer and longer waits of other jobs: nothing else about Trello goes on before that.
+    if (relinking && !(relink?.state === 'scheduled' && (relink.lease_id !== undefined || Number(relink.next_run_at) <= startedAt))) {
+      transaction.set(RELINK_JOB_PATH, { ...(relink?.state === 'scheduled' ? relink : { kind: 'trello_reconcile', created_at: startedAt, progress: RELINK }), state: 'scheduled', next_run_at: startedAt, attempts: 0 });
     }
     if (hash !== undefined && hash !== lease?.calendar_hash) {
       // One recompute per calendar content (a first tick with no record recomputes too: safe default).

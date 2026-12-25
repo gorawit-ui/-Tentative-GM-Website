@@ -117,9 +117,9 @@ export const labelField = (code: string): CardField | undefined => {
   const group = GROUP_OF.get(code);
   return group === undefined ? undefined : GROUP_FIELD[group];
 };
-const codesOf = (side: SentCard, fields: readonly CardField[]) => side.labelCodes.filter((code) => fields.includes(labelField(code)!));
+export const codesOf = (side: SentCard, fields: readonly CardField[]) => side.labelCodes.filter((code) => fields.includes(labelField(code)!));
 
-const LABEL_FIELDS: readonly CardField[] = ['category', 'topic', 'priority', 'location'];
+export const LABEL_FIELDS: readonly CardField[] = ['category', 'topic', 'priority', 'location'];
 /** Not taken from the card of a job that ended: they wait until it is opened again. */
 const OPEN_ONLY: readonly CardField[] = ['title', 'description', ...LABEL_FIELDS, 'team', 'hold', 'members'];
 
@@ -300,7 +300,7 @@ function members(
 }
 
 /** `side` with these fields as `value` has them. */
-function withFields(side: SentCard, value: SentCard, fields: readonly CardField[]): SentCard {
+export function withFields(side: SentCard, value: SentCard, fields: readonly CardField[]): SentCard {
   const take = (field: CardField) => fields.includes(field);
   const { title, description, ...rest } = side;
   const words = { title: take('title') ? value.title : title, description: take('description') ? value.description : description };
@@ -315,7 +315,7 @@ function withFields(side: SentCard, value: SentCard, fields: readonly CardField[
   };
 }
 
-function seenFields(side: SeenCard, value: SeenCard, fields: readonly CardField[]): SeenCard {
+export function seenFields(side: SeenCard, value: SeenCard, fields: readonly CardField[]): SeenCard {
   const next = withFields(side, value, fields);
   const id = (key: string, field: CardField) => (fields.includes(field) ? (value.ids[key] ?? side.ids[key]) : (side.ids[key] ?? value.ids[key]));
   const ids = [...next.labelCodes.map((code) => [code, id(code, labelField(code)!)]), ...next.personIds.map((personId) => [personId, id(personId, 'members')])];

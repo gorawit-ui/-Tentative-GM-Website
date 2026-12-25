@@ -139,8 +139,9 @@ export interface RoutingFacts {
   /**
    * Y03: the change was made on a Trello card and the sync brings it in: the history says so and by whom
    * (`personId` absent = a member nobody is bound to), they are not told of it, and no further sync job is left.
+   * FU-92: `quiet` = it was so before a restore, and everybody was told then.
    */
-  readonly fromTrello?: { readonly personId?: string };
+  readonly fromTrello?: { readonly personId?: string; readonly quiet?: true };
 }
 
 export interface RoutingDirectory {

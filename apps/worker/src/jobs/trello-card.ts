@@ -4,6 +4,7 @@ import { takeCard, trelloUnclassifiedPath, type LifecycleDirectories } from '@gm
 import type { TrelloCard } from '../trello';
 import { JobFailed, type JobHandler } from '../scheduled-work';
 import { membersOf } from './trello-people';
+import { afterRelink, waitsForRelink } from './trello-relink';
 import type { TrelloSyncDeps } from './trello-sync';
 
 export function trelloCardJob(deps: TrelloSyncDeps, directories: LifecycleDirectories): JobHandler {
@@ -14,6 +15,7 @@ export function trelloCardJob(deps: TrelloSyncDeps, directories: LifecycleDirect
     if (!read.ok && read.kind !== 'not_found') throw new JobFailed(read.code, read.kind === 'permanent');
     const card: TrelloCard | undefined = read.ok ? read.value : undefined;
     const run = await context.runChecked(async (transaction) => {
+      if (await waitsForRelink(transaction, context.job.id)) return { kind: 'waits' } as const;
       if (card === undefined) {
         transaction.delete(trelloUnclassifiedPath(cardId));
         return undefined;
@@ -21,6 +23,7 @@ export function trelloCardJob(deps: TrelloSyncDeps, directories: LifecycleDirect
       const directory = await membersOf(transaction, card.memberIds);
       return takeCard(transaction, { card, directory, environment: deps.environment, now: deps.now() }, directories);
     });
+    if (run.kind === 'ran' && run.value?.kind === 'waits') return afterRelink(deps.now());
     if (run.kind === 'ran' && run.value?.kind === 'creating') throw new JobFailed('TRELLO_CREATE_RUNNING');
     return { kind: run.kind === 'ran' ? 'done' : 'superseded' };
   };

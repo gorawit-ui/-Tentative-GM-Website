@@ -441,11 +441,17 @@ describe('the night’s round (D-TP-14)', () => {
     expect(await record(gone)).toMatchObject({ status: 'queued' });
     expect(await link(gone)).toMatchObject({ cards: { [BOARD_1]: { state: 'lost' } } });
     expect(await link(away)).toMatchObject({ cards: { [BOARD_2]: { state: 'live' } } });
+    // FU-92: somebody taken off a card, unheard, although nobody else on that page of the board is them.
+    await act(ONE, 'add_related_persons', same, { person_ids: [STAFF] });
+    await settle();
+    expect(cardOn(same)!.memberIds).toEqual(['member0001', 'member0009']);
+    trello.personEdits(cardOn(same)!.cardId, { memberIds: ['member0001'] });
     // A finished job’s card opened again, unheard.
     trello.personEdits(cardOn(done)!.cardId, { complete: false });
     expect(await night('2027-01-13')).toBe('done');
     await settle();
     expect(await record(done)).toMatchObject({ status: 'in_progress' });
+    expect(await record(same)).toMatchObject({ related_person_ids: [] });
   });
   it('gives a card to jobs that should have one, and tries again what gave up', async () => {
     const before = await create({}, ONE, off);

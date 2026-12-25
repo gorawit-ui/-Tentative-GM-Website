@@ -299,6 +299,9 @@ export function seedDocuments(): ReadonlyMap<string, object> {
     'restore_runs/run-1': { state: 'captured', captured_at: T0 },
     'restore_runs/run-1/requests/req-1': { request_number: 'GM-0001', is_confidential: true },
     'restore_runs/run-1/people/acl.someone@tdfb.co': { role: 'gm_staff', active: true },
+    'restore_runs/run-1/trello_links/req-1': { request_id: 'req-1', cards: {} },
+    'restore_runs/run-1/trello_boards/abcd1234abcd1234abcd1234': { name: 'บอร์ด', active: true },
+    'integration_state/trello_relink': { since: T0, rule: 'jobs_follow_cards', request_ids: ['req-1'] },
     'integration_state/slack_app': { status: 'app_error', code: 'SLACK_INVALID_AUTH', since: T0 },
     'trello_boards/abcd1234abcd1234abcd1234': { name: 'GM Main', active: true, label_ids: { asset_building: 'lbl000001' }, owner_person_ids: [] },
     [`trello_links/${GENERAL_REQUEST_ID}`]: { request_id: GENERAL_REQUEST_ID, allowed: {}, cards: { abcd1234abcd1234abcd1234: { state: 'live', main: true, card_id: 'card0001' } }, created_at: T0, updated_at: T0 },
@@ -561,6 +564,21 @@ export const RESOURCES: readonly AclResource[] = [
     'restore_runs.people',
     'restore_runs/run-1/people/acl.someone@tdfb.co',
     'บัญชีและบทบาทก่อนกู้คืน (FU-89, D-TP-81) ลบทิ้งเมื่อซ่อมเสร็จ — client ทุก role ปฏิเสธ',
+  ),
+  deniedEverywhere(
+    'restore_runs.trello_links',
+    'restore_runs/run-1/trello_links/req-1',
+    'การ์ด Trello ของงานก่อนกู้คืน (FU-92, D-TP-82) ลบทิ้งเมื่อซ่อมเสร็จ — client ทุก role ปฏิเสธ (มีชื่อเรื่องที่ส่งไปบนการ์ด)',
+  ),
+  deniedEverywhere(
+    'restore_runs.trello_boards',
+    'restore_runs/run-1/trello_boards/abcd1234abcd1234abcd1234',
+    'ทะเบียนบอร์ดก่อนกู้คืน (FU-92, D-TP-82) ลบทิ้งเมื่อซ่อมเสร็จ — client ทุก role ปฏิเสธ',
+  ),
+  deniedEverywhere(
+    'integration_state.trello_relink',
+    'integration_state/trello_relink',
+    'ต้องค้นหาการ์ดที่สร้างหลังชุดสำรองก่อน (FU-92, D-TP-82): script กู้คืนเขียน worker ลบ — client ทุก role ปฏิเสธ',
   ),
   deniedEverywhere(
     'integration_state.slack_app',

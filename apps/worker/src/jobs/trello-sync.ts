@@ -7,14 +7,14 @@
 //     forgotten because the job changed meanwhile. An answer that never came is looked up on the board (OSS's own
 //     line in the text) before anything is made again: Trello has no idempotency key.
 //   - A comment is marked before it is sent and told at most once; a step is never told twice.
+//   - FU-92: after a restore the cards are looked for first (./trello-relink), and this waits.
 //   - Trello is only called between transactions. What it refuses or cannot do ends this job, which the tick tries
 //     again within bounds; the request itself is never touched. No card is ever deleted.
-import { MAX_BOARDS, cancelDeleted, gmHistoryPath, historyPath, allBoards, cardWaits, jobCardsInput, loadRequest, needsAttention, syncsToTrello, takeIncoming, trelloCardPath, trelloLinkOf, trelloLinkPath, type IncomingOutcome, type LifecycleDirectories, type StoredCard, type TrelloLink } from '@gm/api/commands';
+import { MAX_BOARDS, cancelDeleted, cardJobOf, gmHistoryPath, historyPath, allBoards, cardWaits, jobCardsInput, loadRequest, needsAttention, syncsToTrello, takeIncoming, trelloCardPath, trelloLinkOf, trelloLinkPath, type IncomingOutcome, type LifecycleDirectories, type StoredCard, type TrelloLink } from '@gm/api/commands';
 import { repairDetailsOf, type RequestRecord } from '@gm/contracts';
 import {
   JOB_LEASE_MS,
   REPAIR_TOPIC,
-  DEFAULT_PRIORITY,
   cardFor,
   cardPlace,
   cardProblems,
@@ -45,6 +45,7 @@ import { JobFailed, type JobContext, type JobHandler } from '../scheduled-work';
 import type { StoredData, WorkerStore, WorkerTransaction } from '../store';
 import { MAX_TRELLO_PAGE, type TrelloAnswer, type TrelloCard, type TrelloClient, type TrelloFailure } from '../trello';
 import { isGmNow, membersOf } from './trello-people';
+import { afterRelink, waitsForRelink } from './trello-relink';
 
 export interface TrelloSyncDeps {
   readonly store: WorkerStore;
@@ -60,7 +61,7 @@ export const MAX_COMMENTED_STEPS = 20;
 /** Pages looked through for a card whose creation got no answer; only cards made since then are asked for. */
 const MAX_LOOKED_PAGES = 20;
 /** Trello's clock may be behind this one. */
-const CLOCK_MARGIN_MS = 5 * MINUTE_MS;
+export const CLOCK_MARGIN_MS = 5 * MINUTE_MS;
 const UNKNOWN_GM = 'ทีม GM';
 const UNKNOWN_MEMBER = 'สมาชิกบน Trello';
 /** Steps taken from the cards in one run; far more than there are things to change on a card. */
@@ -253,7 +254,7 @@ export function trelloSyncJob(deps: TrelloSyncDeps, directories: LifecycleDirect
       await save(boardId, (latest) => {
         // A newer run looked at it meanwhile: what it saw is later than this.
         if (latest === undefined || JSON.stringify(latest.seen) !== JSON.stringify(entry.seen)) return latest;
-        const { refused: _refused, touched, problems: _problems, conflicts, unmapped_members: _unmapped, ...rest } = latest;
+        const { refused: _refused, touched, problems: _problems, conflicts, unmapped_members: _unmapped, restored: _restored, ...rest } = latest;
         const later = Object.fromEntries(Object.entries(touched ?? {}).filter(([field, touch]) => JSON.stringify(touch) !== JSON.stringify(given?.touched?.[field as keyof NonNullable<StoredCard['touched']>])));
         return {
           ...rest,
@@ -390,29 +391,17 @@ export function trelloSyncJob(deps: TrelloSyncDeps, directories: LifecycleDirect
       await checked(async () => undefined);
       const answer = await client.updateCard(entry.card_id!, { archived: true });
       if (!answer.ok) return answer.kind === 'not_found' ? lost(boardId) : fail(answer);
-      await save(boardId, ({ touched: _touched, problems: _problems, conflicts: _conflicts, unmapped_members: _unmapped, own_revisions: _own, ...card } = entry) => ({ ...card, state: 'retired', main: false, sent: { ...(card.sent ?? sentCard(job)), archived: true } }));
+      await save(boardId, ({ touched: _touched, problems: _problems, conflicts: _conflicts, unmapped_members: _unmapped, own_revisions: _own, restored: _restored, ...card } = entry) => ({ ...card, state: 'retired', main: false, sent: { ...(card.sent ?? sentCard(job)), archived: true } }));
     }
 
     async function round(): Promise<JobOutcome> {
-      const first = await checked(load);
+      const first = await checked(async (transaction) => ((await waitsForRelink(transaction, context.job.id)) ? 'waits' : load(transaction)));
+      if (first === 'waits') return afterRelink(now());
       if (first === undefined) return { kind: 'superseded' };
       const active = (boardId: string) => first.boards.some((board) => board.boardId === boardId && board.active);
       for (const [boardId, entry] of Object.entries(first.link.cards)) if (entry.state === 'creating' && active(boardId)) await recover(boardId, entry);
 
-      const jobOn = (record: RequestRecord, personIds: readonly string[]): CardJob => ({
-        url,
-        requestNumber: record.request_number,
-        title: record.summary_title,
-        description: record.description,
-        category: record.category,
-        topic: record.topic,
-        priority: record.priority ?? DEFAULT_PRIORITY,
-        locationId: record.location_id,
-        isConfidential: record.is_confidential,
-        teamLabels: record.team_labels ?? [],
-        status: record.status,
-        personIds,
-      });
+      const jobOn = (record: RequestRecord, personIds: readonly string[]): CardJob => cardJobOf(record, url, personIds);
       const planOf = ({ record, link, boards }: Loaded) => planJobCards(jobCardsInput(record, link), boards);
 
       let loaded = (await checked(load)) ?? first;

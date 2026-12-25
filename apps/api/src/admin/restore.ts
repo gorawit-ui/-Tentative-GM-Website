@@ -7,10 +7,10 @@
 //   repairAfterRestore     puts it right, looks again, and throws the capture away
 // The rules are in @gm/domain (restore.ts): nobody sees or may do more than just before the restore. Tells the
 // administrator numbers of jobs and counts: no titles, no names, no e-mails. Nobody is notified.
-import { createHash } from 'node:crypto';
+// Trello did not go back with the database: what becomes of the jobs' cards is in ./restore-trello.
 import { FieldPath, type DocumentReference, type Firestore } from 'firebase-admin/firestore';
 import { canonicalJson, joinRequestRecord, toBoardCountersDocument, viewerDisclosureOf, type GmRequestDetailDocument, type RequestDocument, type RequestRecord } from '@gm/contracts';
-import { accessFor, accountsAfterRestore, closedOffReaders, lastIssuedAfterRestore, narrowerReaders, type AccountState, type JobReaders, type Role } from '@gm/domain';
+import { accessFor, accountsAfterRestore, closedOffReaders, lastIssuedAfterRestore, narrowerReaders, type AccountState, type CardRule, type JobReaders, type Role } from '@gm/domain';
 import type { Instant } from '@gm/time';
 import {
   BOARD_COUNTER_PATH,
@@ -29,14 +29,15 @@ import type { CommandStore, StoredData } from '../commands/transaction-port';
 import { WAITING_INTERVALS, intervalPath } from '../commands/waiting-state';
 import { fromStored, toStored } from '../firestore/admin-store';
 import { personFacts, restorePerson } from './people';
+import { allOf, existing, hash, pagesOf, readAt, strings, text, whole, writeAll, type Row } from './restore-db';
+import { captureCards, capturedCards, restoredCards, type CardsBefore, type CardsReport, type JobAfter } from './restore-trello';
 
 export const RESTORE_RUNS_COLLECTION = 'restore_runs';
 /** In every copy of a system in use. A mark set on it before the import is gone after one. */
 const TICK_PATH = 'scheduled_work/tick';
-const PAGE = 200;
 const UNSENT = ['pending', 'processing'];
 /** What people set up by hand and may have to set up again: told, never changed here. */
-const SET_UP_BY_HAND = ['settings', 'calendars', 'sla_policies', 'locations', 'areas', 'qr_codes', 'content_pages', 'announcements', 'technicians', 'trello_boards'] as const;
+const SET_UP_BY_HAND = ['settings', 'calendars', 'sla_policies', 'locations', 'areas', 'qr_codes', 'content_pages', 'announcements', 'technicians'] as const;
 
 export interface RestoreDeps {
   readonly db: Firestore;
@@ -46,6 +47,7 @@ export interface RestoreDeps {
 }
 
 const CAPTURED_FIELDS = [
+  'type',
   'request_number',
   'status',
   'revision',
@@ -59,6 +61,14 @@ const CAPTURED_FIELDS = [
   'confidential_grant_ids',
   'watcher_ids',
   'activity_seq',
+  // FU-92: what its Trello cards would have said.
+  'created_by_id',
+  'assignee_id',
+  'handler_id',
+  'requester_id',
+  'priority',
+  'location_id',
+  'team_labels',
 ] as const satisfies readonly (keyof RequestRecord)[];
 type CapturedRequest = Pick<RequestRecord, (typeof CAPTURED_FIELDS)[number]>;
 type Account = AccountState & { readonly uid?: string };
@@ -68,6 +78,9 @@ interface Before {
   readonly runId?: string;
   readonly requests: ReadonlyMap<string, CapturedRequest>;
   readonly people: ReadonlyMap<string, Account>;
+  /** Their Trello members, for whom that is known. */
+  readonly members: ReadonlyMap<string, string | undefined>;
+  readonly cards?: CardsBefore;
   readonly unsent: ReadonlySet<string>;
   readonly setUp: ReadonlyMap<string, string>;
   readonly lastIssued?: number;
@@ -113,53 +126,9 @@ export interface RestoreReport {
   readonly technicians: number;
   readonly lastIssued: { readonly from: number; readonly to: number };
   readonly counters: number;
+  readonly cards: CardsReport;
   /** Set up by hand, and not as it was before the restore: `settings/routing`. */
   readonly setUpWentBack: readonly string[];
-}
-
-const strings = (value: unknown): string[] => (Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : []);
-const whole = (value: unknown): number => (Number.isSafeInteger(value) ? (value as number) : 0);
-const text = (value: unknown): string | undefined => (typeof value === 'string' && value !== '' ? value : undefined);
-const hash = (data: StoredData) => createHash('sha256').update(canonicalJson(data)).digest('hex');
-
-interface Row {
-  readonly id: string;
-  readonly data: StoredData;
-}
-
-/** A whole collection, a page at a time. */
-async function* pagesOf(db: Firestore, path: string): AsyncGenerator<readonly Row[]> {
-  let after: string | undefined;
-  for (;;) {
-    const ordered = db.collection(path).orderBy(FieldPath.documentId()).limit(PAGE);
-    const { docs } = await (after === undefined ? ordered : ordered.startAfter(after)).get();
-    if (docs.length > 0) yield docs.map((doc) => ({ id: doc.id, data: fromStored(doc.data()) }));
-    if (docs.length < PAGE) return;
-    after = docs.at(-1)!.id;
-  }
-}
-async function allOf(db: Firestore, path: string): Promise<Row[]> {
-  const rows: Row[] = [];
-  for await (const page of pagesOf(db, path)) rows.push(...page);
-  return rows;
-}
-async function readAt(db: Firestore, path: string): Promise<StoredData | undefined> {
-  const snapshot = await db.doc(path).get();
-  return snapshot.exists ? fromStored(snapshot.data() ?? {}) : undefined;
-}
-async function existing(db: Firestore, paths: readonly string[]): Promise<Map<string, StoredData>> {
-  const found = new Map<string, StoredData>();
-  if (paths.length === 0) return found;
-  for (const snapshot of await db.getAll(...paths.map((path) => db.doc(path)))) if (snapshot.exists) found.set(snapshot.ref.path, fromStored(snapshot.data() ?? {}));
-  return found;
-}
-async function writeAll(db: Firestore, writes: readonly { readonly ref: DocumentReference; readonly data?: object }[]): Promise<void> {
-  for (let start = 0; start < writes.length; start += PAGE) {
-    const batch = db.batch();
-    for (const { ref, data } of writes.slice(start, start + PAGE)) if (data === undefined) batch.delete(ref);
-    else batch.set(ref, toStored(data));
-    await batch.commit();
-  }
 }
 
 async function unsentNotices(db: Firestore): Promise<Row[]> {
@@ -234,10 +203,11 @@ export async function captureBeforeRestore({ db, now }: Pick<RestoreDeps, 'db' |
   const notices = await unsentNotices(db);
   const setUp = await setUpHashes(db);
   await writeAll(db, [
-    ...people.map(({ id, data }) => ({ ref: run.collection('people').doc(id), data: accountOf(id, data) })),
+    ...people.map(({ id, data }) => ({ ref: run.collection('people').doc(id), data: { ...accountOf(id, data), ...(text(data.trello_member_id) === undefined ? {} : { trello_member_id: data.trello_member_id }) } })),
     ...notices.map(({ id }) => ({ ref: run.collection('outbox').doc(id), data: {} })),
     ...[...setUp].map(([path, sha256]) => ({ ref: run.collection('set_up').doc(path.replace('/', ':')), data: { path, sha256 } })),
   ]);
+  await captureCards(db, run);
   const [sequence, visibility] = await Promise.all([readAt(db, REQUEST_COUNTER_PATH), readAt(db, PUBLIC_VISIBILITY_PATH)]);
   const batch = db.batch();
   batch.set(run, toStored({ state: 'captured', captured_at: now, last_issued: whole(sequence?.last_issued), public_visibility_epoch: whole(visibility?.public_visibility_epoch) }));
@@ -253,11 +223,13 @@ async function capturedBefore(db: Firestore): Promise<Before> {
   if (run === undefined) throw new CommandRejected('NO_CAPTURE', 'Nothing was captured before this restore (restore:before): use --without-capture');
   if (!run.imported) throw new CommandRejected('IMPORT_NOT_SEEN', 'The copy has not been imported since restore:before, or not all of it');
   const rows = (name: string) => allOf(db, `${RESTORE_RUNS_COLLECTION}/${run.id}/${name}`);
-  const [requests, people, outbox, setUp] = await Promise.all([rows('requests'), rows('people'), rows('outbox'), rows('set_up')]);
+  const [requests, people, outbox, setUp, cards] = await Promise.all([rows('requests'), rows('people'), rows('outbox'), rows('set_up'), capturedCards(db, `${RESTORE_RUNS_COLLECTION}/${run.id}`)]);
   return {
     runId: run.id,
     requests: new Map(requests.map(({ id, data }) => [id, data as unknown as CapturedRequest])),
     people: new Map(people.map(({ id, data }) => [id, accountOf(id, data)])),
+    members: new Map(people.map(({ id, data }) => [id, text(data.trello_member_id)])),
+    cards,
     unsent: new Set(outbox.map(({ id }) => id)),
     setUp: new Map(setUp.map(({ data }) => [String(data.path), String(data.sha256)])),
     lastIssued: whole(run.data.last_issued),
@@ -272,8 +244,11 @@ async function capturedBefore(db: Firestore): Promise<Before> {
  */
 async function pieceTogether(db: Firestore, lastNumberKnown: number | undefined): Promise<Before> {
   if ((await openRun(db))?.imported === true) throw new CommandRejected('CAPTURE_THERE', 'This restore was captured: run it without --without-capture');
-  const { docs } = await db.collection(COMMANDS_COLLECTION).where('type', 'in', ['admin.set_person_role', 'admin.set_person_active']).get();
-  const done = docs.map((doc) => fromStored(doc.data())).sort((a, b) => whole(a.created_at) - whole(b.created_at));
+  const { docs } = await db.collection(COMMANDS_COLLECTION).where('type', 'in', ['admin.set_person_role', 'admin.set_person_active', 'admin.set_person_trello_member']).get();
+  const all = docs.map((doc) => fromStored(doc.data())).sort((a, b) => whole(a.created_at) - whole(b.created_at));
+  const bound = all.filter((command) => command.type === 'admin.set_person_trello_member').map((command) => command.result as StoredData);
+  const members = new Map(bound.map((result) => [String(result.person_id), text(result.trello_member_id)]));
+  const done = all.filter((command) => command.type !== 'admin.set_person_trello_member');
   const people = new Map<string, Account>();
   for (const { id, data } of await allOf(db, 'people')) {
     const mine = done.map((command) => command.result as StoredData).filter((result) => result.person_id === id);
@@ -282,7 +257,7 @@ async function pieceTogether(db: Firestore, lastNumberKnown: number | undefined)
     // The last thing done to an account is how it was, whether the copy has it or not.
     if (role !== undefined || active !== undefined) people.set(id, accountOf(id, { ...data, ...(role === undefined ? {} : { role }), ...(active === undefined ? {} : { active }) }));
   }
-  return { requests: new Map(), people, unsent: new Set(), setUp: new Map(), ...(lastNumberKnown === undefined ? {} : { lastIssued: lastNumberKnown }) };
+  return { requests: new Map(), people, members, unsent: new Set(), setUp: new Map(), ...(lastNumberKnown === undefined ? {} : { lastIssued: lastNumberKnown }) };
 }
 
 const readersOf = (record: CapturedRequest): JobReaders => ({
@@ -467,11 +442,12 @@ async function technicians({ db }: RestoreDeps, write: boolean): Promise<number>
 }
 
 /** Looks at everything once; with `write` it puts right what it finds on the way. */
-async function pass(deps: RestoreDeps, before: Before, write: boolean): Promise<RestoreReport> {
+async function pass(deps: RestoreDeps, before: Before, rule: CardRule | undefined, write: boolean): Promise<RestoreReport> {
   const { db, now } = deps;
   const stopped = await notices(deps, before, write);
   const accounts = await people(deps, before, write);
   const deleted = await technicians(deps, write);
+  const cards = await restoredCards({ db, now, rule, captured: before.cards, members: before.members, write });
 
   const toRepair: JobToRepair[] = [];
   const [closedOff, unknownRepairs, narrowerThanBefore, titleWentBack] = [[], [], [], []] as string[][] as [string[], string[], string[], string[]];
@@ -479,6 +455,7 @@ async function pass(deps: RestoreDeps, before: Before, write: boolean): Promise<
   const records: RequestRecord[] = [];
   for await (const page of pagesOf(db, REQUESTS_COLLECTION)) {
     const beside = await existing(db, page.flatMap(({ id }) => [GM_REQUEST_DETAILS_COLLECTION, PUBLIC_SUMMARIES_COLLECTION, VIEWER_JOBS_COLLECTION].map((collection) => `${collection}/${id}`)));
+    const after: JobAfter[] = [];
     for (const { id, data } of page) {
       seen.add(id);
       const record = joinRequestRecord(data as unknown as RequestDocument, beside.get(`${GM_REQUEST_DETAILS_COLLECTION}/${id}`) as unknown as GmRequestDetailDocument | undefined);
@@ -487,6 +464,7 @@ async function pass(deps: RestoreDeps, before: Before, write: boolean): Promise<
       const { request_number: number } = record;
       const next = plan.next ?? record;
       records.push(next);
+      after.push({ id, record: next, before: was, undone: plan.undone });
       if (was !== undefined) {
         const [after, once] = [readersOf(next), readersOf(was)];
         if ((after.isConfidential && !once.isConfidential) || readerCount(after) < readerCount(once)) narrowerThanBefore.push(number);
@@ -503,7 +481,9 @@ async function pass(deps: RestoreDeps, before: Before, write: boolean): Promise<
         throw new CommandRejected('JOB_NOT_REPAIRED', `${number} could not be put right. Run it again; if it stops at the same job, that job is damaged in the copy`);
       }
     }
+    await cards.page(after);
   }
+  const { pending: cardsPending, report: cardsReport } = await cards.finish();
 
   const [sequence, board, visibility] = await Promise.all([readAt(db, REQUEST_COUNTER_PATH), readAt(db, BOARD_COUNTER_PATH), readAt(db, PUBLIC_VISIBILITY_PATH)]);
   const from = whole(sequence?.last_issued);
@@ -517,13 +497,14 @@ async function pass(deps: RestoreDeps, before: Before, write: boolean): Promise<
 
   const setUp = before.runId === undefined ? new Map<string, string>() : await setUpHashes(db);
   return {
-    clean: stopped + accounts.pending + deleted + toRepair.length + counters.length === 0,
+    clean: stopped + accounts.pending + deleted + toRepair.length + counters.length + cardsPending === 0,
     jobs: { checked: records.length, toRepair, closedOff, unknownRepairs, narrowerThanBefore, titleWentBack, missing: [...before.requests].filter(([id]) => !seen.has(id)).map(([, was]) => was.request_number) },
     people: accounts.report,
     notices: stopped,
     technicians: deleted,
     lastIssued: { from, to },
     counters: counters.length,
+    cards: cardsReport,
     setUpWentBack: [...new Set([...before.setUp.keys(), ...setUp.keys()])].filter((path) => setUp.get(path) !== before.setUp.get(path)).sort(),
   };
 }
@@ -533,16 +514,19 @@ export type RestoreKnowledge = { readonly kind: 'captured' } | { readonly kind: 
 const knowledge = (db: Firestore, known: RestoreKnowledge) => (known.kind === 'captured' ? capturedBefore(db) : pieceTogether(db, known.lastNumberKnown));
 
 /** What `repairAfterRestore` would do; writes nothing. */
-export async function restoreReport(deps: RestoreDeps, known: RestoreKnowledge): Promise<RestoreReport> {
-  return pass(deps, await knowledge(deps.db, known), false);
+export async function restoreReport(deps: RestoreDeps, known: RestoreKnowledge, rule?: CardRule): Promise<RestoreReport> {
+  return pass(deps, await knowledge(deps.db, known), rule, false);
 }
 
 /** Safe to run again after it was cut off: it goes on from what is there. */
-export async function repairAfterRestore(deps: RestoreDeps, known: RestoreKnowledge): Promise<RestoreReport> {
+export async function repairAfterRestore(deps: RestoreDeps, known: RestoreKnowledge, rule?: CardRule): Promise<RestoreReport> {
   const { db, now } = deps;
   const before = await knowledge(db, known);
-  const report = await pass(deps, before, true);
-  if (!(await pass(deps, before, false)).clean) throw new CommandRejected('NOT_CLEAN_YET', 'Something is still not as it should be: is the system closed? Run it again');
+  if (rule === undefined && (await pass(deps, before, rule, false)).cards.undecided) {
+    throw new CommandRejected('CARDS_UNDECIDED', 'Nothing was written. Jobs that went back have Trello cards: say --jobs-follow-cards (the database was damaged or lost) or --cards-follow-jobs (to undo something that had reached the cards)');
+  }
+  const report = await pass(deps, before, rule, true);
+  if (!(await pass(deps, before, rule, false)).clean) throw new CommandRejected('NOT_CLEAN_YET', 'Something is still not as it should be: is the system closed? Run it again');
   const runId = before.runId ?? `run-${now}`;
   for (const { id } of await capturedRuns(db)) await dropRun(db, id);
   await db.doc(`${RESTORE_RUNS_COLLECTION}/${runId}`).set(

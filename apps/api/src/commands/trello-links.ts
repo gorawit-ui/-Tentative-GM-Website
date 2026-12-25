@@ -4,7 +4,7 @@
 // changes a job stores `scheduled_work/trello_sync-{id}`, one per job however often it changes, and the worker
 // does the rest from the job as it is then. Trello being down therefore never touches a command.
 import type { CardWaitsView, RequestRecord } from '@gm/contracts';
-import { boardProblem, isGm, planJobCards, type Actor, type CardField, type CardProblem, type JobCardLink, type JobCardsInput, type SeenCard, type SentCard, type TrelloBoardFacts } from '@gm/domain';
+import { DEFAULT_PRIORITY, boardProblem, isGm, planJobCards, type Actor, type CardField, type CardJob, type CardProblem, type CardRule, type JobCardLink, type JobCardsInput, type SeenCard, type SentCard, type TrelloBoardFacts } from '@gm/domain';
 import type { Instant } from '@gm/time';
 import { CommandRejected, type CommandResult, type RoutingDirectory } from './execute-command';
 import { loadRequest, type RecordTransaction } from './request-change';
@@ -72,6 +72,8 @@ export interface StoredCard {
   readonly conflicts?: readonly StoredConflict[];
   /** Members on the card nobody is bound to. */
   readonly unmapped_members?: number;
+  /** FU-92: its job went back to an older copy of the database. Until OSS has written the card once, what is taken from it is what was so before: nobody is told again. */
+  readonly restored?: true;
 }
 
 /** `deleted` (Y04): Trello said the card was deleted, not only that it is not to be found. */
@@ -120,7 +122,7 @@ export const syncsToTrello = (record: Pick<RequestRecord, 'type'>): boolean => r
 export const trelloSyncJobPath = (requestId: string): string => `scheduled_work/trello_sync-${requestId}`;
 export const trelloSyncJobDocument = (requestId: string, now: Instant): Record<string, unknown> => ({ kind: 'trello_sync', state: 'scheduled', next_run_at: now, attempts: 0, created_at: now, request_id: requestId });
 
-export const jobCardsInput = (record: RequestRecord, link: TrelloLink): JobCardsInput => ({
+export const jobCardsInput = (record: Pick<RequestRecord, 'status' | 'is_confidential' | 'category' | 'created_by_id' | 'assignee_id' | 'handler_id' | 'related_person_ids' | 'confidential_grant_ids'>, link: TrelloLink): JobCardsInput => ({
   status: record.status,
   isConfidential: record.is_confidential,
   category: record.category,
@@ -133,6 +135,44 @@ export const jobCardsInput = (record: RequestRecord, link: TrelloLink): JobCards
   allowedBoardIds: Object.keys(link.allowed),
   links: Object.entries(link.cards).flatMap(([boardId, { state, main }]) => (state === 'creating' ? [] : [{ boardId, state, main }])),
 });
+
+/** The job as its card on one board shows it. */
+export const cardJobOf = (record: CardRecord, url: string, personIds: readonly string[]): CardJob => ({
+  url,
+  requestNumber: record.request_number,
+  title: record.summary_title,
+  description: record.description,
+  category: record.category,
+  topic: record.topic,
+  priority: record.priority ?? DEFAULT_PRIORITY,
+  locationId: record.location_id,
+  isConfidential: record.is_confidential,
+  teamLabels: record.team_labels ?? [],
+  status: record.status,
+  personIds,
+});
+type CardRecord = Pick<RequestRecord, 'request_number' | 'summary_title' | 'description' | 'category' | 'topic' | 'priority' | 'location_id' | 'is_confidential' | 'team_labels' | 'status'>;
+
+/**
+ * FU-92 (D-TP-82): a copy was put back and nobody kept which card is of which job. While this is there no card is made,
+ * written or taken in: the worker first looks for the cards made since `since` (trello-reconcile). Written by the
+ * restore script, thrown away by the worker.
+ */
+export const TRELLO_RELINK_PATH = 'integration_state/trello_relink';
+export interface TrelloRelink {
+  readonly since: Instant;
+  readonly rule: CardRule;
+  /** Open jobs that had more than one card in the copy: which of them is the main one now? */
+  readonly requestIds: readonly string[];
+}
+export const relinkOf = (stored: StoredData | undefined): TrelloRelink | undefined =>
+  stored === undefined
+    ? undefined
+    : {
+        since: Number.isSafeInteger(stored.since) ? (stored.since as number) : 0,
+        rule: stored.rule === 'cards_follow_jobs' ? 'cards_follow_jobs' : 'jobs_follow_cards',
+        requestIds: Array.isArray(stored.request_ids) ? stored.request_ids.filter((id): id is string => typeof id === 'string') : [],
+      };
 
 /** D-TP-30: the board the GM chose for a new job, checked before anything is written. */
 export async function chosenBoard(

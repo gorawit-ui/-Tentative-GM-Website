@@ -72,6 +72,14 @@ export interface JobCardsPlan {
   readonly noBoard: boolean;
 }
 
+/** Who belongs on the main owner's card, or on the second owner's where that is another one; the owner first. */
+export function cardPeople(job: Pick<JobCardsInput, 'isConfidential' | 'assigneeId' | 'handlerId' | 'relatedPersonIds' | 'confidentialGrantIds'>, on: { readonly main: boolean; /** The second owner has a card of their own. */ readonly second: boolean }): readonly string[] {
+  const { assigneeId, handlerId } = job;
+  const readers = job.isConfidential ? job.relatedPersonIds.filter((id) => (job.confidentialGrantIds ?? []).includes(id)) : job.relatedPersonIds;
+  const people = on.main ? [assigneeId, ...(on.second ? [] : [handlerId]), ...readers.filter((id) => !on.second || id !== handlerId)] : [handlerId];
+  return [...new Set(people.filter((id) => id !== undefined))];
+}
+
 const ended = (status: RequestStatus) => status === 'completed' || status === 'cancelled';
 
 /** Why a new card cannot be made on this board for now; `undefined` = it can. */
@@ -120,11 +128,9 @@ export function planJobCards(job: JobCardsInput, boards: readonly TrelloBoardFac
   const mainOk = usable(mainBoard);
   const secondOk = usable(secondBoard);
 
-  const readers = job.isConfidential ? job.relatedPersonIds.filter((id) => (job.confidentialGrantIds ?? []).includes(id)) : job.relatedPersonIds;
-  const ids = (list: readonly (string | undefined)[]) => [...new Set(list.filter((id) => id !== undefined))];
   const targets: PlannedCard[] = [
-    ...(mainOk ? [{ boardId: mainBoard!, main: true, personIds: ids([assigneeId, ...(secondOk ? [] : [handlerId]), ...readers.filter((id) => !secondOk || id !== handlerId)]) }] : []),
-    ...(secondOk ? [{ boardId: secondBoard!, main: false, personIds: ids([handlerId]) }] : []),
+    ...(mainOk ? [{ boardId: mainBoard!, main: true, personIds: cardPeople(job, { main: true, second: secondOk }) }] : []),
+    ...(secondOk ? [{ boardId: secondBoard!, main: false, personIds: cardPeople(job, { main: false, second: true }) }] : []),
   ];
   const left = live.filter((link) => !targets.some((card) => card.boardId === link.boardId) && !blocked.some((one) => one.boardId === link.boardId));
   // While the new main card cannot be made, the old one stays: the job is never without one because of a move.
